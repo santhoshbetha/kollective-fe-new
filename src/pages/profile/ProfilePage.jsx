@@ -7,11 +7,20 @@ import { PinnedPostsSection } from '../../features/profile/PinnedPostsSection';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useDirectMessageStore } from '../../store/useDirectMessageStore';
 import { UserAvatar } from '../../components/accounts/UserAvatar';
+import { FollowedTagsList } from '../../components/posts/FollowedTagsList';
 
 export const ProfilePage = () => {
     const { username } = useParams();
     const navigate = useNavigate();
     const openDM = useDirectMessageStore((state) => state.openDM);
+    const [activeProfileTab, setActiveProfileTab] = useState('posts');
+
+    const profileTabs = [
+        { id: 'posts', label: 'Posts', icon: 'article' },
+        { id: 'replies', label: 'Replies', icon: 'forum' },
+        { id: 'media', label: 'Media', icon: 'perm_media' },
+        { id: 'tags', label: 'Followed Tags', icon: 'hash_badge' }
+    ];
 
     // Connect session stores to toggle administrative edit credentials hooks inline
     const currentUser = useAuthStore((state) => state.user);
@@ -177,16 +186,47 @@ export const ProfilePage = () => {
                 </div>
             </div>
 
-            {/* ========================================================================= */}
-            {/* 🏆 DECOUPLED PINNED HIGHLIGHTS STREAM INJECTION POINT */}
-            {/* ========================================================================= */}
-            <PinnedPostsSection
-                accountId={profile.id}
-                isOwnProfile={isOwnProfile}
-            />
+            {/* 🧭 Horizontal Dashboard Navigation Tab Bar */}
+            <div className="flex border-b border-white/5 bg-surface-container-lowest/30 p-1 rounded-xl select-none" role="tablist">
+                {profileTabs.map((tab) => (
+                    <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeProfileTab === tab.id}
+                        onClick={() => setActiveProfileTab(tab.id)}
+                        className={`flex-1 py-2.5 rounded-lg text-xs font-bold transition-all border border-transparent cursor-pointer flex items-center justify-center gap-1.5 ${
+                            activeProfileTab === tab.id
+                                ? 'bg-surface-container-high text-text-primary border-white/5 font-black shadow-sm'
+                                : 'text-text-secondary hover:text-text-primary bg-transparent'
+                        }`}
+                    >
+                        {tab.icon && tab.icon !== 'hash_badge' && (
+                            <span className="material-symbols-outlined text-sm">{tab.icon}</span>
+                        )}
+                        {tab.icon === 'hash_badge' && (
+                            <span className="font-mono text-sm font-black text-primary-container">#</span>
+                        )}
+                        <span>{tab.label}</span>
+                    </button>
+                ))}
+            </div>
 
-            {/* 🏆 DECOUPLED INFINITE ACTION FEED CONTAINER INJECTION POINT */}
-            <ProfileFeed username={targetUsername || profile?.id || 'me'} />
+            <div className="profile-content w-full">
+                {activeProfileTab === 'tags' ? (
+                    <div className="animate-in fade-in duration-200">
+                        <FollowedTagsList />
+                    </div>
+                ) : (
+                    <div className="flex flex-col gap-4">
+                        <PinnedPostsSection
+                            accountId={profile.id}
+                            isOwnProfile={isOwnProfile}
+                        />
+                        <ProfileFeed username={targetUsername || profile?.id || 'me'} />
+                    </div>
+                )}
+            </div>
 
         </div>
     );

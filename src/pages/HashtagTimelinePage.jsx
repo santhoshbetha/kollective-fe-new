@@ -9,7 +9,8 @@ import { PostCard } from '../components/posts/PostCard';
 
 export const HashtagTimelinePage = () => {
     const { tag: routeTag, id: routeId } = useParams();
-    const tag = (routeTag || routeId || '').toLowerCase();
+    const rawTag = (routeTag || routeId || '').replace(/^#/, '').trim();
+    const tag = rawTag.toLowerCase();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
 

@@ -109,6 +109,8 @@ export function useToggleFollowUser() {
             queryClient.invalidateQueries({ queryKey: ['profile', targetUserId] });
             queryClient.invalidateQueries({ queryKey: ['profile'] });
             queryClient.invalidateQueries({ queryKey: ['notifications', 'history'] });
+            queryClient.invalidateQueries({ queryKey: ['followed_tags'] });
+            queryClient.invalidateQueries({ queryKey: ['followed-tags'] });
         },
     });
 }

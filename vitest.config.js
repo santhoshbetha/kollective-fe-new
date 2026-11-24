@@ -20,5 +20,6 @@ export default defineConfig({
         globals: true,
         css: false,
         maxWorkers: 1,
+        exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**', '**/.{idea,git,cache,output,temp}/**'],
     },
 });

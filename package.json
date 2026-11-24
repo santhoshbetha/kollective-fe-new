@@ -11,11 +11,11 @@
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
-    "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui",
-    "test:e2e:run": "playwright test --run",
-    "test:e2e:trace": "playwright test --trace",
-    "test:e2e:ui:trace": "playwright test --ui --trace",
+    "test:e2e": "playwright test -c e2e/playwright.config.js",
+    "test:e2e:ui": "playwright test -c e2e/playwright.config.js --ui",
+    "test:e2e:run": "playwright test -c e2e/playwright.config.js",
+    "test:e2e:trace": "playwright test -c e2e/playwright.config.js --trace",
+    "test:e2e:ui:trace": "playwright test -c e2e/playwright.config.js --ui --trace",
     "postinstall": "playwright install"
   },
   "dependencies": {
@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.1",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",

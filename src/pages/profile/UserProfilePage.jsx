@@ -8,6 +8,7 @@ import { Virtuoso } from 'react-virtuoso';
 import { cn } from '../../lib/utils';
 import { resolveUserPersona } from '../../utils/accountMapper';
 import { PostCard } from '../../components/posts/PostCard';
+import { FollowedTagsList } from '../../components/posts/FollowedTagsList';
 import VerificationBadge from '../../components/VerificationBadge';
 import UserAvatar from '../../components/accounts/UserAvatar';
 import { TrendingWidget } from '../../components/TrendingWidget';
@@ -192,7 +193,7 @@ export function UserProfilePage() {
       : ['Posts', 'Posts & Replies', 'Media'];
 
     if (isOwnProfile) {
-      return [...baseTabs, 'My Events', 'My Businesses'];
+      return [...baseTabs, 'My Events', 'My Businesses', 'Followed Tags'];
     }
     return baseTabs;
   }, [profile.type, profile.badge_type, isOwnProfile]);
@@ -823,6 +824,12 @@ export function UserProfilePage() {
               )}
             </div>
           )
+            /* 🏷️ Followed Tags Tab */
+            : activeTab === 'Followed Tags' ? (
+              <div className="animate-in fade-in duration-200">
+                <FollowedTagsList />
+              </div>
+            )
             /* 🗓️ User's Events Tab (ONLY visible to user on own profile) */
             : activeTab === 'My Events' && isOwnProfile ? (
               <div data-testid="my-events-section" className="flex flex-col gap-4">
