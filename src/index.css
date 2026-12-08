@@ -450,8 +450,9 @@ html:not(.dark) [class*=":shadow-2xl"] {
     box-shadow: 0 0 20px rgba(200, 13, 68, 0.2);
 }
 
+/* Light Mode is flat: primary CTAs use the solid Rebel fill with no coloured halo. */
 html:not(.dark) .crimson-glow {
-    box-shadow: 0 4px 16px rgba(200, 13, 68, 0.28) !important;
+    box-shadow: none !important;
 }
 
 
