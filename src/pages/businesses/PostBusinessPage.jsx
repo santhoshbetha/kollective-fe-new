@@ -380,21 +380,24 @@ export function PostBusinessPage() {
                 <div className="lg:col-span-8 space-y-6">
 
                     {/* Section Matrix: Basic Information */}
-                    <section className="bg-white dark:bg-surface-container p-6 sm:p-8 rounded-2xl border border-black/10 dark:border-white/5 relative overflow-hidden text-left">
+                    <section className="bg-card p-6 sm:p-8 rounded-xl border border-border shadow-sm relative overflow-hidden text-left">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-primary-container/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
-                        <div className="flex items-center gap-3 mb-6 select-none font-mono">
-                            <span className="material-symbols-outlined text-primary-container">info</span>
-                            <h3 className="font-headline-md text-sm font-bold uppercase tracking-wider text-text-primary dark:text-white">Basic Information</h3>
+                        <div className="flex items-center gap-3 mb-6 select-none">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">01</span>
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container/10 text-primary-container shrink-0">
+                                <span className="material-symbols-outlined text-[18px]">info</span>
+                            </span>
+                            <h3 className="font-bold text-sm sm:text-base tracking-wide text-foreground">Basic Information</h3>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div className="md:col-span-2 space-y-2">
-                                <label className="text-xs font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Business Name *</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Business Name *</label>
                                 <input
                                     name="name"
                                     value={formData.name}
                                     onChange={handleInputChange}
-                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                    className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm font-medium"
                                     placeholder="e.g. Iron & Grain Cooperative"
                                     type="text"
                                     required
@@ -402,42 +405,42 @@ export function PostBusinessPage() {
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Category *</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Category *</label>
                                 <div className="relative group">
                                     <select
                                         name="category"
                                         value={formData.category}
                                         onChange={handleInputChange}
-                                        className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm appearance-none cursor-pointer outline-none font-medium pr-10"
+                                        className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm appearance-none cursor-pointer outline-none font-medium pr-10"
                                     >
-                                        {CATEGORIES.map(cat => <option key={cat} value={cat} className="bg-white dark:bg-[#141414] text-text-primary dark:text-white">{cat}</option>)}
+                                        {CATEGORIES.map(cat => <option key={cat} value={cat} className="bg-background text-foreground">{cat}</option>)}
                                     </select>
                                     <ChevronDown className="w-4 h-4 text-text-secondary absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none group-focus-within:text-primary-container" />
                                 </div>
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Legal Structure *</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Legal Structure *</label>
                                 <div className="relative group">
                                     <select
                                         name="legalStructure"
                                         value={formData.legalStructure}
                                         onChange={handleInputChange}
-                                        className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm appearance-none cursor-pointer outline-none font-medium pr-10"
+                                        className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm appearance-none cursor-pointer outline-none font-medium pr-10"
                                     >
-                                        {LEGAL_STRUCTURES.map(struct => <option key={struct} value={struct} className="bg-white dark:bg-[#141414] text-text-primary dark:text-white">{struct}</option>)}
+                                        {LEGAL_STRUCTURES.map(struct => <option key={struct} value={struct} className="bg-background text-foreground">{struct}</option>)}
                                     </select>
                                     <ChevronDown className="w-4 h-4 text-text-secondary absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none group-focus-within:text-primary-container" />
                                 </div>
                             </div>
 
                             <div className="md:col-span-2 space-y-2">
-                                <label className="text-xs font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Business Description *</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Business Description *</label>
                                 <textarea
                                     name="description"
                                     value={formData.description}
                                     onChange={handleInputChange}
-                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm placeholder:text-text-secondary/30 min-h-[120px] h-32 resize-none font-normal"
+                                    className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm placeholder:text-text-secondary/30 min-h-[120px] h-32 resize-none font-normal"
                                     placeholder="Tell the community about your mission, values, and what makes your business unique..."
                                     required
                                 ></textarea>
@@ -445,92 +448,95 @@ export function PostBusinessPage() {
                         </div>
                     </section>
                     {/* Section Matrix: Contact & Location */}
-                    <section className="bg-surface-container p-6 sm:p-8 rounded-2xl border border-black/10 dark:border-white/5 text-left">
-                        <div className="flex items-center gap-3 mb-6 select-none font-mono">
-                            <span className="material-symbols-outlined text-primary-container">location_on</span>
-                            <h3 className="font-headline-md text-sm font-bold uppercase tracking-wider text-text-primary dark:text-white">Contact & Location</h3>
+                    <section className="bg-card p-6 sm:p-8 rounded-xl border border-border shadow-sm text-left">
+                        <div className="flex items-center gap-3 mb-6 select-none">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">02</span>
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container/10 text-primary-container shrink-0">
+                                <span className="material-symbols-outlined text-[18px]">location_on</span>
+                            </span>
+                            <h3 className="font-bold text-sm sm:text-base tracking-wide text-foreground">Contact &amp; Location</h3>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                             <div className="md:col-span-2 lg:col-span-3 space-y-2">
-                                <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Street Address</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Street Address</label>
                                 <input
                                     name="address"
                                     value={formData.address}
                                     onChange={handleInputChange}
-                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                    className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm font-medium"
                                     placeholder="e.g. 542 Syndicate Blvd"
                                     type="text"
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">City</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">City</label>
                                 <input
                                     name="city"
                                     value={formData.city}
                                     onChange={handleInputChange}
-                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                    className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm font-medium"
                                     placeholder="New Haven"
                                     type="text"
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">State/Province</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">State/Province</label>
                                 <input
                                     name="state"
                                     value={formData.state}
                                     onChange={handleInputChange}
-                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                    className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm font-medium"
                                     placeholder="Connecticut"
                                     type="text"
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Postal Code</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Postal Code</label>
                                 <input
                                     name="zip"
                                     value={formData.zip}
                                     onChange={handleInputChange}
-                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                    className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm font-medium"
                                     placeholder="06511"
                                     type="text"
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Business Email</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Business Email</label>
                                 <input
                                     name="email"
                                     value={formData.email}
                                     onChange={handleInputChange}
-                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                    className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm font-medium"
                                     placeholder="contact@enterprise.coop"
                                     type="email"
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Phone Number</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Phone Number</label>
                                 <input
                                     name="phone"
                                     value={formData.phone}
                                     onChange={handleInputChange}
-                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                    className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm font-medium"
                                     placeholder="+1 (555) 000-0000"
                                     type="tel"
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Website</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Website</label>
                                 <input
                                     name="website"
                                     value={formData.website}
                                     onChange={handleInputChange}
-                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                    className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm font-medium"
                                     placeholder="https://enterprise.coop"
                                     type="url"
                                 />
@@ -558,33 +564,36 @@ export function PostBusinessPage() {
                     </section>
 
                     {/* Section Matrix: Additional Details Layout */}
-                    <section className="bg-surface-container p-6 sm:p-8 rounded-2xl border border-black/10 dark:border-white/5 text-left">
-                        <div className="flex items-center gap-3 mb-6 select-none font-mono">
-                            <span className="material-symbols-outlined text-primary-container">add_chart</span>
-                            <h3 className="font-headline-md text-sm font-bold uppercase tracking-wider text-text-primary dark:text-white">Additional Details</h3>
+                    <section className="bg-card p-6 sm:p-8 rounded-xl border border-border shadow-sm text-left">
+                        <div className="flex items-center gap-3 mb-6 select-none">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">03</span>
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container/10 text-primary-container shrink-0">
+                                <span className="material-symbols-outlined text-[18px]">add_chart</span>
+                            </span>
+                            <h3 className="font-bold text-sm sm:text-base tracking-wide text-foreground">Additional Details</h3>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div className="space-y-2">
-                                <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Year Established</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Year Established</label>
                                 <input
                                     name="established"
                                     value={formData.established}
                                     onChange={handleInputChange}
-                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                    className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm font-medium"
                                     placeholder="2026"
                                     type="number"
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Number of Employees</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Number of Employees</label>
                                 <div className="relative group">
                                     <select
                                         name="employees"
                                         value={formData.employees}
                                         onChange={handleInputChange}
-                                        className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm appearance-none cursor-pointer outline-none font-medium pr-10"
+                                        className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm appearance-none cursor-pointer outline-none font-medium pr-10"
                                     >
                                         <option value="1-5" className="bg-white dark:bg-[#141414]">1-5 Employees</option>
                                         <option value="6-20" className="bg-white dark:bg-[#141414]">6-20 Employees</option>
@@ -596,20 +605,20 @@ export function PostBusinessPage() {
                             </div>
                             {/* 🚀 REFACTOR LOCK: Replaced raw text hours box with dual precise time dropdown panels */}
                             <div className="md:col-span-2 space-y-2 select-none font-mono">
-                                <label className="text-[14px] font-bold uppercase tracking-wider text-text-secondary block mb-1">Operational Business Hours *</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block mb-1">Operational Business Hours *</label>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
                                     {/* Start Opening Time Picker */}
                                     <div className="space-y-1">
-                                        <span className="text-[12px] text-text-secondary/60 uppercase tracking-widest block">Opening Hours</span>
+                                        <span className="text-sm text-foreground/80 leading-relaxed/60 uppercase tracking-widest block">Opening Hours</span>
                                         <Popover>
                                             <PopoverTrigger asChild>
-                                                <button type="button" className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-2.5 text-text-primary dark:text-white focus:border-primary-container transition-all text-xs flex items-center justify-between cursor-pointer font-sans font-medium outline-none">
+                                                <button type="button" className="w-full bg-background border border-input rounded-xl px-4 py-2.5 text-text-primary dark:text-white focus:border-primary transition-all text-xs flex items-center justify-between cursor-pointer font-sans font-medium outline-none">
                                                     <span className="flex items-center gap-2"><Clock className="w-4 h-4 text-primary-container" /> {formatTimeDisplay(startTime)}</span>
                                                     <ChevronDown className="w-4 h-4 text-text-secondary" />
                                                 </button>
                                             </PopoverTrigger>
-                                            <PopoverContent className="w-44 p-1 border border-black/10 dark:border-white/10 bg-white dark:bg-[#141414] shadow-2xl rounded-2xl max-h-56 overflow-y-auto custom-scrollbar z-50 animate-in fade-in slide-in-from-top-1 duration-150 text-text-primary dark:text-white" align="start">
+                                            <PopoverContent className="w-44 p-1 border border-input bg-white dark:bg-[#141414] shadow-2xl rounded-2xl max-h-56 overflow-y-auto custom-scrollbar z-50 animate-in fade-in slide-in-from-top-1 duration-150 text-text-primary dark:text-white" align="start">
                                                 {TIME_OPTIONS.map(t => (
                                                     <button key={`start-${t.value}`} type="button" onClick={() => setStartTime(t.value)} className={cn("w-full px-3 py-2 text-xs font-bold text-left rounded-xl transition-all cursor-pointer font-sans border-none", startTime === t.value ? "bg-primary-container text-white" : "text-text-primary dark:text-white hover:bg-black/5 dark:hover:bg-white/5")}>
                                                         {t.label}
@@ -621,15 +630,15 @@ export function PostBusinessPage() {
 
                                     {/* End Closing Time Picker */}
                                     <div className="space-y-1">
-                                        <span className="text-[12px] text-text-secondary/60 uppercase tracking-widest block">Closing Hours</span>
+                                        <span className="text-sm text-foreground/80 leading-relaxed/60 uppercase tracking-widest block">Closing Hours</span>
                                         <Popover>
                                             <PopoverTrigger asChild>
-                                                <button type="button" className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-2.5 text-text-primary dark:text-white focus:border-primary-container transition-all text-xs flex items-center justify-between cursor-pointer font-sans font-medium outline-none">
+                                                <button type="button" className="w-full bg-background border border-input rounded-xl px-4 py-2.5 text-text-primary dark:text-white focus:border-primary transition-all text-xs flex items-center justify-between cursor-pointer font-sans font-medium outline-none">
                                                     <span className="flex items-center gap-2"><Clock className="w-4 h-4 text-primary-container" /> {formatTimeDisplay(endTime)}</span>
                                                     <ChevronDown className="w-4 h-4 text-text-secondary" />
                                                 </button>
                                             </PopoverTrigger>
-                                            <PopoverContent className="w-44 p-1 border border-black/10 dark:border-white/10 bg-white dark:bg-[#141414] shadow-2xl rounded-2xl max-h-56 overflow-y-auto custom-scrollbar z-50 animate-in fade-in slide-in-from-top-1 duration-150 text-text-primary dark:text-white" align="start">
+                                            <PopoverContent className="w-44 p-1 border border-input bg-white dark:bg-[#141414] shadow-2xl rounded-2xl max-h-56 overflow-y-auto custom-scrollbar z-50 animate-in fade-in slide-in-from-top-1 duration-150 text-text-primary dark:text-white" align="start">
                                                 {TIME_OPTIONS.map(t => (
                                                     <button key={`end-${t.value}`} type="button" onClick={() => setEndTime(t.value)} className={cn("w-full px-3 py-2 text-xs font-bold text-left rounded-xl transition-all cursor-pointer font-sans border-none", endTime === t.value ? "bg-primary-container text-white" : "text-text-primary dark:text-white hover:bg-black/5 dark:hover:bg-white/5")}>
                                                         {t.label}
@@ -643,7 +652,7 @@ export function PostBusinessPage() {
 
                             {/* Tag Selection Taxonomies Array Layout */}
                             <div className="md:col-span-2 space-y-4 pt-2">
-                                <label className="text-xs font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Services & Offerings (Tags)</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Services & Offerings (Tags)</label>
                                 <div className="flex flex-wrap gap-2 mb-2 select-none">
                                     {selectedTags.map((tag) => (
                                         <button key={tag} type="button" onClick={() => toggleTag(tag, true)} className="px-3.5 py-1.5 bg-primary-container/10 text-primary-container border border-primary-container/20 rounded-full flex items-center gap-2 text-xs cursor-pointer font-bold transition-all shadow-sm">
@@ -665,7 +674,7 @@ export function PostBusinessPage() {
                                         value={customTag}
                                         onChange={(e) => setCustomTag(e.target.value)}
                                         placeholder="Enter custom service..."
-                                        className="flex-1 dark:bg-[#0d1117] bg-white border border-white/10 rounded-xl px-4 py-2 dark:text-white text-md focus:border-primary-container focus:outline-none transition-all font-medium" type="text" />
+                                        className="flex-1 bg-background border border-input rounded-xl px-4 py-2 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none transition-all" type="text" />
                                     <button type="button" onClick={handleAddCustomTag}
                                         className="px-4 py-2 dark:bg-[#262626] border border-white/5 rounded-xl text-md dark:text-white hover:text-primary-container hover:bg-white/5 transition-all font-bold cursor-pointer">
                                         Add
@@ -675,10 +684,10 @@ export function PostBusinessPage() {
 
                             {/* 🖼️ Gallery Photos Intake (rendered on the Business Details page) */}
                             <div className="md:col-span-2 space-y-3 pt-4 border-t border-black/5 dark:border-white/5">
-                                <label className="text-xs font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">
                                     Gallery Photos
                                 </label>
-                                <p className="text-[12px] text-text-secondary/60 font-sans">
+                                <p className="text-sm text-foreground/80 leading-relaxed/60 font-sans">
                                     Upload multiple JPG, PNG, or WEBP photos. They appear in the business Gallery section; the first image becomes the directory thumbnail fallback.
                                 </p>
 
@@ -717,7 +726,7 @@ export function PostBusinessPage() {
                                 {(galleryFiles.length > 0 || galleryImages.length > 0) && (
                                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                                         {galleryFiles.map((item) => (
-                                            <div key={item.id} className="relative aspect-square rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 group">
+                                            <div key={item.id} className="relative aspect-square rounded-xl overflow-hidden border border-input bg-black/5 dark:bg-white/5 group">
                                                 <img src={item.preview} alt={item.file.name} className="w-full h-full object-cover" />
                                                 <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider text-white truncate max-w-[85%]">
                                                     Queued
@@ -735,7 +744,7 @@ export function PostBusinessPage() {
                                         ))}
 
                                         {galleryImages.map((imgUrl) => (
-                                            <div key={`gallery-preview-${imgUrl}`} className="relative aspect-square rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 group">
+                                            <div key={`gallery-preview-${imgUrl}`} className="relative aspect-square rounded-xl overflow-hidden border border-input bg-black/5 dark:bg-white/5 group">
                                                 <img src={imgUrl} alt="Gallery preview" className="w-full h-full object-cover" />
                                                 <button
                                                     type="button"
@@ -758,7 +767,7 @@ export function PostBusinessPage() {
                                         onChange={(e) => setGalleryUrlInput(e.target.value)}
                                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddGalleryImage(); } }}
                                         placeholder="https://example.com/storefront.jpg"
-                                        className="flex-1 dark:bg-[#0d1117] bg-white border border-black/10 dark:border-white/10 rounded-xl px-4 py-2 dark:text-white text-sm focus:border-primary-container focus:outline-none transition-all font-mono"
+                                        className="flex-1 bg-background border border-input rounded-xl px-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none transition-all"
                                         type="url"
                                     />
                                     <button
@@ -778,8 +787,8 @@ export function PostBusinessPage() {
                 <div className="lg:col-span-4 space-y-6">
 
                     {/* Section Matrix: Image Upload & Preview */}
-                    <section className="bg-[#141414] p-6 rounded-2xl border border-white/5 space-y-4 text-left">
-                        <h3 className="font-headline-md text-sm font-bold uppercase tracking-wider dark:text-white font-mono select-none">
+                    <section className="bg-card p-6 rounded-xl border border-border shadow-sm space-y-4 text-left">
+                        <h3 className="font-bold text-sm sm:text-base tracking-wide text-foreground select-none">
                             Business Profile Image
                         </h3>
 
@@ -797,14 +806,14 @@ export function PostBusinessPage() {
                         </div>
 
                         <div className="space-y-1.5 pt-2">
-                            <label className="text-[14px] font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">
+                            <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">
                                 Or enter Image URL directly
                             </label>
                             <input
                                 name="image"
                                 value={formData.image.startsWith('data:') ? '[Cropped Upload Image]' : formData.image}
                                 onChange={handleInputChange}
-                                className="w-full dark:bg-[#0d1117] bg-white border border-white/10 rounded-xl px-4 py-2.5 dark:text-white text-md focus:border-primary-container focus:outline-none transition-all font-medium"
+                                className="w-full bg-background border border-input rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none transition-all font-medium"
                                 placeholder="Enter image URL..."
                                 type="text"
                             />
@@ -846,11 +855,11 @@ export function PostBusinessPage() {
                             {/* Dynamic Metadata Attributes Row */}
                             <div className="grid grid-cols-2 gap-4 pt-3 border-t border-white/5 font-sans">
                                 <div>
-                                    <p className="text-[14px] uppercase font-bold tracking-wider text-text-secondary/50 font-mono select-none">Category</p>
+                                    <p className="text-xs uppercase font-semibold tracking-wide text-muted-foreground select-none">Category</p>
                                     <p className="text-white font-bold text-xs truncate mt-0.5">{formData.category}</p>
                                 </div>
                                 <div>
-                                    <p className="text-[14px] uppercase font-bold tracking-wider text-text-secondary/50 font-mono select-none">Location</p>
+                                    <p className="text-xs uppercase font-semibold tracking-wide text-muted-foreground select-none">Location</p>
                                     <p className="text-white font-bold text-xs truncate mt-0.5">
                                         {formData.city || 'City'}{formData.state ? `, ${formData.state}` : ''}
                                     </p>
@@ -858,7 +867,7 @@ export function PostBusinessPage() {
                             </div>
 
                             {/* Dynamic Hours Selector Reflection */}
-                            <div className="pt-2 font-mono text-[14px] text-text-secondary/60 flex items-center gap-1.5 select-none">
+                            <div className="pt-2 text-xs text-muted-foreground flex items-center gap-1.5 select-none">
                                 <span className="material-symbols-outlined text-sm text-primary-container">schedule</span>
                                 <span>Hours: {formatTimeDisplay(startTime)} - {formatTimeDisplay(endTime)}</span>
                             </div>

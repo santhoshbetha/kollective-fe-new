@@ -359,20 +359,21 @@ export function CreateEventPage() {
             {/* Master Event Form */}
             <form onSubmit={handleCreate} className="space-y-6 font-sans">
                 {/* Scope & posting identity */}
-                <section className="bg-surface-container border border-border rounded-2xl p-5 sm:p-6 space-y-5 text-left transition-colors">
-                    <div className="flex items-center gap-2 pb-3 border-b border-border select-none">
-                        <div className="w-8 h-8 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0 shadow-inner">
+                <section className="bg-card border border-border rounded-xl p-5 sm:p-6 shadow-sm space-y-5 text-left">
+                    <div className="flex items-center gap-3 pb-3 border-b border-border select-none">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">01</span>
+                        <div className="w-8 h-8 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
                             <Layers className="w-4 h-4" />
                         </div>
                         <div>
-                            <h4 className="font-extrabold text-text-primary text-sm uppercase tracking-wider font-mono">Scope &amp; Host</h4>
-                            <p className="text-xs text-text-secondary font-medium mt-0.5">Decide who is hosting and how far this event reaches.</p>
+                            <h4 className="font-bold text-sm sm:text-base tracking-wide text-foreground">Scope &amp; Host</h4>
+                            <p className="text-sm text-foreground/80 leading-relaxed mt-0.5">Decide who is hosting and how far this event reaches.</p>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                         <div className="space-y-2">
-                            <label className="text-[12px] font-black uppercase tracking-widest text-text-secondary select-none font-mono">
+                            <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground select-none font-mono">
                                 Event Scope
                             </label>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -400,7 +401,7 @@ export function CreateEventPage() {
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-[12px] font-black uppercase tracking-widest text-text-secondary select-none font-mono">
+                            <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground select-none font-mono">
                                 Posting As
                             </label>
                             <div className="relative">
@@ -409,7 +410,7 @@ export function CreateEventPage() {
                                     value={hostId}
                                     onChange={(e) => setHostId(e.target.value)}
                                     disabled={memberships.length === 0}
-                                    className="w-full appearance-none bg-card border border-border rounded-xl pl-10 pr-4 py-3 text-sm font-semibold text-text-primary focus:border-primary-container focus:outline-none transition-colors cursor-pointer disabled:opacity-60"
+                                    className="w-full appearance-none bg-card border border-border rounded-xl pl-10 pr-4 py-3 text-sm font-semibold text-text-primary focus:border-primary focus:outline-none transition-colors cursor-pointer disabled:opacity-60"
                                 >
                                     <option value="personal">
                                         {user?.display_name || user?.name || user?.username || 'My personal profile'} (Individual)
@@ -422,7 +423,7 @@ export function CreateEventPage() {
                                 </select>
                             </div>
                             {memberships.length === 0 && (
-                                <p className="text-[11px] text-text-secondary/70">
+                                <p className="text-sm text-foreground/80 leading-relaxed/70">
                                     Join or create an organization to publish events on its behalf.
                                 </p>
                             )}
@@ -430,18 +431,19 @@ export function CreateEventPage() {
                     </div>
                 </section>
                 {/* Event Details: Title & Description Card */}
-                <section className="bg-surface-container border border-primary-container/10 rounded-2xl p-5 sm:p-6 space-y-5 text-left transition-colors">
-                    <div className="flex items-center gap-2 pb-2 border-b border-black/5 dark:border-white/5 select-none">
-                        <div className="w-8 h-8 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0 shadow-inner">
+                <section className="bg-card border border-border rounded-xl p-5 sm:p-6 shadow-sm space-y-5 text-left">
+                    <div className="flex items-center gap-3 pb-3 border-b border-border select-none">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">02</span>
+                        <div className="w-8 h-8 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
                             <Type className="w-4 h-4" />
                         </div>
-                        <h4 className="font-extrabold text-text-primary dark:text-white text-sm uppercase tracking-wider font-mono">Event Details</h4>
+                        <h4 className="font-bold text-sm sm:text-base tracking-wide text-foreground">Event Details</h4>
                     </div>
 
                     <div className="space-y-4">
                         {/* Title Input Row */}
                         <div className="space-y-1.5 font-mono text-left">
-                            <label className="text-[14px] font-black uppercase tracking-widest text-text-secondary select-none">
+                            <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground select-none">
                                 Event Title <span className="text-primary-container font-black">*</span>
                             </label>
                             <div className="relative">
@@ -452,13 +454,13 @@ export function CreateEventPage() {
                                     value={title}
                                     onChange={(e) => setTitle(e.target.value)}
                                     maxLength={100}
-                                    className="w-full bg-black/[0.01] dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-text-primary focus:border-primary-container focus:outline-none transition-colors font-sans font-semibold"
+                                    className="w-full bg-background border border-input rounded-xl pl-10 pr-4 py-2.5 text-sm text-text-primary focus:border-primary focus:outline-none transition-colors font-sans font-semibold"
                                     placeholder="e.g. Climate Action Townhall 2026..."
                                     required
                                 />
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[12px] select-none">
-                                <span className="font-black text-text-secondary uppercase tracking-wider mr-1">Ideas:</span>
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1 text-sm select-none">
+                                <span className="font-semibold text-foreground mr-1">Ideas:</span>
                                 {['Community Workshop', 'Tech Summit', 'Townhall Gathering', 'Action Rally'].map((chip) => (
                                     <button
                                         key={`title-chip-${chip}`}
@@ -475,7 +477,7 @@ export function CreateEventPage() {
                         {/* Description Textarea Row */}
                         <div className="space-y-1.5 font-mono text-left">
                             <div className="flex items-center justify-between select-none">
-                                <label className="text-[14px] font-black uppercase tracking-widest text-text-secondary">
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground">
                                     Description <span className="text-primary-container font-black">*</span>
                                 </label>
                                 <div className="flex items-center gap-1">
@@ -503,12 +505,12 @@ export function CreateEventPage() {
                                     onChange={(e) => setDescription(e.target.value)}
                                     rows={5}
                                     maxLength={2000}
-                                    className="w-full bg-black/[0.01] dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-lg text-text-primary focus:border-primary-container focus:outline-none transition-colors font-sans font-medium resize-none leading-relaxed placeholder:text-text-secondary/30"
+                                    className="w-full bg-background border border-input rounded-xl pl-10 pr-4 py-2.5 text-lg text-text-primary focus:border-primary focus:outline-none transition-colors font-sans font-medium resize-none leading-relaxed placeholder:text-text-secondary/30"
                                     placeholder="Describe your event parameters, agenda, topics, speakers, and instructions for attendees..."
                                     required
                                 />
                             </div>
-                            <div className="flex justify-between items-center text-[14px] font-mono text-text-secondary/60 select-none">
+                            <div className="flex justify-between items-center text-xs text-muted-foreground select-none">
                                 <span>Clear details improve attendee engagement metrics</span>
                                 <span className={cn(description.length > 1800 ? "text-amber-500 font-bold" : "")}>{description.length}/2000</span>
                             </div>
@@ -519,12 +521,13 @@ export function CreateEventPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start font-sans">
 
                     {/* Classification Grid Card */}
-                    <section className="bg-white dark:bg-surface-container border border-primary-container/10 rounded-2xl p-5 sm:p-6 space-y-4 h-full transition-colors">
-                        <div className="flex items-center gap-2 pb-2 border-b border-black/5 dark:border-white/5 select-none">
-                            <div className="w-8 h-8 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0 shadow-inner">
+                    <section className="bg-card border border-border rounded-xl p-5 sm:p-6 shadow-sm space-y-4 h-full">
+                        <div className="flex items-center gap-3 pb-3 border-b border-border select-none">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">03</span>
+                            <div className="w-8 h-8 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
                                 <Sparkles className="w-4 h-4" />
                             </div>
-                            <h4 className="font-extrabold text-text-primary dark:text-white text-sm uppercase tracking-wider font-mono text-left">
+                            <h4 className="font-bold text-sm sm:text-base tracking-wide text-foreground text-left">
                                 Event Classification
                             </h4>
                         </div>
@@ -532,7 +535,7 @@ export function CreateEventPage() {
                         <div className="space-y-4 text-left">
                             {/* Attendance Format Mode Selector */}
                             <div className="space-y-1.5 select-none font-mono">
-                                <label className="text-[14px] font-black uppercase tracking-widest text-text-secondary">Event Format</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground">Event Format</label>
                                 <div className="grid grid-cols-3 gap-2">
                                     {[
                                         { id: 'In-Person', label: 'In-Person', icon: MapPin },
@@ -550,7 +553,7 @@ export function CreateEventPage() {
                                                     "flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-all cursor-pointer text-[14px] font-bold outline-none",
                                                     active
                                                         ? "bg-primary-container/15 border-primary-container text-primary-container shadow-sm shadow-primary-container/10"
-                                                        : "bg-black/[0.01] dark:bg-[#0d1117] border-black/10 dark:border-white/5 text-text-secondary hover:text-text-primary dark:hover:text-white"
+                                                        : "bg-background border-black/10 dark:border-white/5 text-text-secondary hover:text-text-primary dark:hover:text-white"
                                                 )}
                                             >
                                                 <FormatIcon className="w-4 h-4 shrink-0" />
@@ -563,13 +566,13 @@ export function CreateEventPage() {
 
                             {/* Dropdown Category popovers */}
                             <div className="space-y-1.5 font-mono">
-                                <label className="text-[14px] font-black uppercase tracking-widest text-text-secondary select-none">Category Selection</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground select-none">Category Selection</label>
                                 <Popover>
                                     <PopoverTrigger asChild>
                                         <button
                                             type="button"
                                             data-testid="category-trigger"
-                                            className="w-full bg-black/[0.01] dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary focus:border-primary-container transition-colors outline-none text-xs flex items-center justify-between cursor-pointer font-sans font-semibold text-left"
+                                            className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary focus:border-primary transition-colors outline-none text-xs flex items-center justify-between cursor-pointer font-sans font-semibold text-left"
                                         >
                                             <span className="truncate flex items-center gap-2">
                                                 <Tag className="w-4 h-4 text-primary-container shrink-0" />
@@ -578,7 +581,7 @@ export function CreateEventPage() {
                                             <ChevronDown className="w-4 h-4 text-text-secondary shrink-0 ml-1" />
                                         </button>
                                     </PopoverTrigger>
-                                    <PopoverContent className="w-64 p-1 border border-black/10 dark:border-white/10 bg-white dark:bg-[#141414] shadow-2xl rounded-2xl max-h-60 overflow-y-auto custom-scrollbar z-50" align="start">
+                                    <PopoverContent className="w-64 p-1 border border-input bg-white dark:bg-[#141414] shadow-2xl rounded-2xl max-h-60 overflow-y-auto custom-scrollbar z-50" align="start">
                                         <div className="flex flex-col gap-0.5 p-1 select-none font-sans font-bold">
                                             {CATEGORIES.map((cat) => (
                                                 <button
@@ -601,12 +604,13 @@ export function CreateEventPage() {
                         </div>
                     </section>
                     {/* Timing Schedules Section Layout Card */}
-                    <section className="bg-surface-container border border-primary-container/10 rounded-2xl p-5 sm:p-6 space-y-4 h-full transition-colors">
-                        <div className="flex items-center gap-2 pb-2 border-b border-black/5 dark:border-white/5 select-none">
-                            <div className="w-8 h-8 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0 shadow-inner">
+                    <section className="bg-card border border-border rounded-xl p-5 sm:p-6 shadow-sm space-y-4 h-full">
+                        <div className="flex items-center gap-3 pb-3 border-b border-border select-none">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">04</span>
+                            <div className="w-8 h-8 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
                                 <CalendarIcon className="w-4 h-4" />
                             </div>
-                            <h4 className="font-extrabold text-text-primary dark:text-white text-sm uppercase tracking-wider font-mono text-left">
+                            <h4 className="font-bold text-sm sm:text-base tracking-wide text-foreground text-left">
                                 Timing Schedules
                             </h4>
                         </div>
@@ -615,14 +619,14 @@ export function CreateEventPage() {
                             <div className="grid grid-cols-2 gap-4">
                                 {/* Start Date Selector */}
                                 <div className="space-y-1.5 font-mono">
-                                    <label className="text-[14px] font-black uppercase tracking-widest text-text-secondary select-none">Start Date *</label>
+                                    <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground select-none">Start Date *</label>
                                     <Popover>
                                         <PopoverTrigger asChild>
                                             <button
                                                 type="button"
                                                 data-testid="start-date-trigger"
                                                 className={cn(
-                                                    "w-full bg-black/[0.01] dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary focus:border-primary-container transition-colors outline-none text-xs flex items-center justify-between cursor-pointer font-sans font-semibold text-left",
+                                                    "w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary focus:border-primary transition-colors outline-none text-xs flex items-center justify-between cursor-pointer font-sans font-semibold text-left",
                                                     !startDate && "text-text-secondary/30"
                                                 )}
                                             >
@@ -632,7 +636,7 @@ export function CreateEventPage() {
                                                 <CalendarIcon className="w-4 h-4 text-text-secondary shrink-0 ml-1 opacity-70" />
                                             </button>
                                         </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0 border border-black/10 dark:border-white/10 bg-white dark:bg-[#141414] shadow-2xl rounded-2xl z-50" align="start">
+                                        <PopoverContent className="w-auto p-0 border border-input bg-white dark:bg-[#141414] shadow-2xl rounded-2xl z-50" align="start">
                                             <ShadcnCalendar
                                                 mode="single"
                                                 selected={parseDateString(startDate)}
@@ -645,14 +649,14 @@ export function CreateEventPage() {
 
                                 {/* Start Time Dropdown */}
                                 <div className="space-y-1.5 font-mono">
-                                    <label className="text-[14px] font-black uppercase tracking-widest text-text-secondary select-none">Start Time *</label>
+                                    <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground select-none">Start Time *</label>
                                     <Popover>
                                         <PopoverTrigger asChild>
                                             <button
                                                 type="button"
                                                 data-testid="start-time-trigger"
                                                 className={cn(
-                                                    "w-full bg-black/[0.01] dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary focus:border-primary-container transition-colors outline-none text-xs flex items-center justify-between cursor-pointer font-sans font-semibold text-left",
+                                                    "w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary focus:border-primary transition-colors outline-none text-xs flex items-center justify-between cursor-pointer font-sans font-semibold text-left",
                                                     !startTime && "text-text-secondary/30"
                                                 )}
                                             >
@@ -662,7 +666,7 @@ export function CreateEventPage() {
                                                 <Clock className="w-4 h-4 text-text-secondary shrink-0 ml-1 opacity-70" />
                                             </button>
                                         </PopoverTrigger>
-                                        <PopoverContent className="w-44 p-1 border border-black/10 dark:border-white/10 bg-white dark:bg-[#141414] shadow-2xl rounded-2xl max-h-60 overflow-y-auto custom-scrollbar z-50" align="start">
+                                        <PopoverContent className="w-44 p-1 border border-input bg-white dark:bg-[#141414] shadow-2xl rounded-2xl max-h-60 overflow-y-auto custom-scrollbar z-50" align="start">
                                             <div className="flex flex-col gap-0.5 select-none font-sans font-bold">
                                                 {TIME_OPTIONS.map((t) => (
                                                     <button
@@ -685,14 +689,14 @@ export function CreateEventPage() {
                             <div className="grid grid-cols-2 gap-4">
                                 {/* End Date Selector */}
                                 <div className="space-y-1.5 font-mono">
-                                    <label className="text-[14px] font-black uppercase tracking-widest text-text-secondary select-none">End Date</label>
+                                    <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground select-none">End Date</label>
                                     <Popover>
                                         <PopoverTrigger asChild>
                                             <button
                                                 type="button"
                                                 data-testid="end-date-trigger"
                                                 className={cn(
-                                                    "w-full bg-black/[0.01] dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary focus:border-primary-container transition-colors outline-none text-xs flex items-center justify-between cursor-pointer font-sans font-semibold text-left",
+                                                    "w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary focus:border-primary transition-colors outline-none text-xs flex items-center justify-between cursor-pointer font-sans font-semibold text-left",
                                                     !endDate && "text-text-secondary/30"
                                                 )}
                                             >
@@ -702,7 +706,7 @@ export function CreateEventPage() {
                                                 <CalendarIcon className="w-4 h-4 text-text-secondary shrink-0 ml-1 opacity-70" />
                                             </button>
                                         </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0 border border-black/10 dark:border-white/10 bg-white dark:bg-[#141414] shadow-2xl rounded-2xl z-50" align="start">
+                                        <PopoverContent className="w-auto p-0 border border-input bg-white dark:bg-[#141414] shadow-2xl rounded-2xl z-50" align="start">
                                             <ShadcnCalendar
                                                 mode="single"
                                                 selected={parseDateString(endDate)}
@@ -715,14 +719,14 @@ export function CreateEventPage() {
 
                                 {/* End Time Dropdown */}
                                 <div className="space-y-1.5 font-mono">
-                                    <label className="text-[14px] font-black uppercase tracking-widest text-text-secondary select-none">End Time</label>
+                                    <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground select-none">End Time</label>
                                     <Popover>
                                         <PopoverTrigger asChild>
                                             <button
                                                 type="button"
                                                 data-testid="end-time-trigger"
                                                 className={cn(
-                                                    "w-full bg-black/[0.01] dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary focus:border-primary-container transition-colors outline-none text-xs flex items-center justify-between cursor-pointer font-sans font-semibold text-left",
+                                                    "w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary focus:border-primary transition-colors outline-none text-xs flex items-center justify-between cursor-pointer font-sans font-semibold text-left",
                                                     !endTime && "text-text-secondary/30"
                                                 )}
                                             >
@@ -732,7 +736,7 @@ export function CreateEventPage() {
                                                 <Clock className="w-4 h-4 text-text-secondary shrink-0 ml-1 opacity-70" />
                                             </button>
                                         </PopoverTrigger>
-                                        <PopoverContent className="w-44 p-1 border border-black/10 dark:border-white/10 bg-white dark:bg-[#141414] shadow-2xl rounded-2xl max-h-60 overflow-y-auto custom-scrollbar z-50" align="start">
+                                        <PopoverContent className="w-44 p-1 border border-input bg-white dark:bg-[#141414] shadow-2xl rounded-2xl max-h-60 overflow-y-auto custom-scrollbar z-50" align="start">
                                             <div className="flex flex-col gap-0.5 select-none font-sans font-bold">
                                                 {TIME_OPTIONS.map((t) => (
                                                     <button
@@ -756,15 +760,16 @@ export function CreateEventPage() {
                     </section>
                 </div>
                 {/* 📍 Location Logistics & Seating Capacity Section Card */}
-                <section className="bg-surface-container border border-primary-container/10 rounded-2xl p-5 sm:p-6 space-y-5 text-left transition-colors">
-                    <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
-                        <div className="flex items-center gap-2.5 select-none">
-                            <div className="w-8 h-8 rounded-xl bg-primary-container/15 text-primary-container flex items-center justify-center shrink-0 shadow-sm">
+                <section className="bg-card border border-border rounded-xl p-5 sm:p-6 shadow-sm space-y-5 text-left">
+                    <div className="flex items-center justify-between pb-3 border-b border-border">
+                        <div className="flex items-center gap-3 select-none">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">05</span>
+                            <div className="w-8 h-8 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
                                 <Target className="w-4 h-4" />
                             </div>
                             <div>
-                                <h4 className="font-extrabold text-text-primary dark:text-white text-sm uppercase tracking-wider font-mono">Location &amp; Capacity</h4>
-                                <p className="text-md text-text-secondary font-medium mt-0.5">Venue parameters and audience scaling strategy</p>
+                                <h4 className="font-bold text-sm sm:text-base tracking-wide text-foreground">Location &amp; Capacity</h4>
+                                <p className="text-sm text-foreground/80 leading-relaxed mt-0.5">Venue parameters and audience scaling strategy</p>
                             </div>
                         </div>
                     </div>
@@ -787,15 +792,15 @@ export function CreateEventPage() {
                                     type="text"
                                     value={location}
                                     onChange={(e) => setLocation(e.target.value)}
-                                    className="w-full bg-black/[0.01] dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-text-primary focus:border-primary-container focus:outline-none transition-all font-sans font-medium"
+                                    className="w-full bg-background border border-input rounded-xl pl-10 pr-4 py-2.5 text-sm text-text-primary focus:border-primary focus:outline-none transition-all font-sans font-medium"
                                     placeholder={formatType === 'Online' ? "https://google.com or active streaming coordinates..." : "e.g. 100 Freedom Way, Main Hall, City Center..."}
                                     required
                                 />
                             </div>
 
                             {/* Interactive Quick Presets Selector Row */}
-                            <div className="flex flex-wrap items-center gap-1.5 pt-1 select-none font-mono text-[12px]">
-                                <span className="font-bold text-text-secondary uppercase tracking-wider mr-1">Quick Presets:</span>
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1 select-none text-sm">
+                                <span className="font-semibold text-foreground mr-1">Quick Presets:</span>
                                 {[
                                     { label: 'City Hall Auditorium', val: 'City Hall Main Auditorium, 100 Civic Center Plaza' },
                                     { label: 'Community Center', val: 'Community Center - Room 204' },
@@ -827,7 +832,7 @@ export function CreateEventPage() {
                                     min="1"
                                     value={capacity}
                                     onChange={(e) => setCapacity(e.target.value)}
-                                    className="w-full bg-black/[0.01] dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-text-primary focus:border-primary-container focus:outline-none transition-all font-mono font-bold"
+                                    className="w-full bg-background border border-input rounded-xl pl-10 pr-4 py-2.5 text-sm text-text-primary focus:border-primary focus:outline-none transition-all font-mono font-bold"
                                     placeholder="Unlimited entries"
                                 />
                             </div>
@@ -867,7 +872,7 @@ export function CreateEventPage() {
                         <button
                             type="button"
                             onClick={() => navigate('/events')}
-                            className="flex-1 sm:flex-none px-6 py-3 rounded-xl border border-black/10 dark:border-white/10 text-xs font-black text-text-secondary hover:text-text-primary dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer bg-transparent outline-none"
+                            className="flex-1 sm:flex-none px-6 py-3 rounded-xl border border-input text-xs font-black text-text-secondary hover:text-text-primary dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer bg-transparent outline-none"
                         >
                             Cancel
                         </button>
@@ -888,7 +893,7 @@ export function CreateEventPage() {
             </form>
 
             {/* 📝 Copyright Page Footer Signature */}
-            <footer className="pt-12 text-center text-[14px] font-black uppercase tracking-widest text-text-secondary/20 pb-4 font-mono select-none pointer-events-none">
+            <footer className="pt-12 text-center text-xs sm:text-sm font-semibold tracking-wide text-foreground/20 pb-4 font-mono select-none pointer-events-none">
                 © {new Date().getFullYear()} Kollective. Built for revolutionary community leadership. All Rights Reserved.
             </footer>
         </div>

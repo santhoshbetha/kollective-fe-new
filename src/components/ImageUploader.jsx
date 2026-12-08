@@ -1,7 +1,7 @@
 // src/components/ImageUploader.jsx
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { cn } from '../lib/utils';
-import { Upload, Trash2, Edit2, ZoomIn, ZoomOut, RotateCcw, Image as ImageIcon } from 'lucide-react';
+import { Trash2, Edit2, ZoomIn, ZoomOut, RotateCcw, Image as ImageIcon, ImagePlus, Camera } from 'lucide-react';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/Dialog';
 
@@ -205,7 +205,7 @@ export function ImageUploader({
     // Render logic for different modes: Avatar layout vs Banner
     if (mode === 'avatar') {
         return (
-            <div className={cn("relative flex items-center gap-6 text-left", className)}>
+            <div className={cn("relative w-full text-left", className)}>
                 <input
                     ref={inputRef}
                     type="file"
@@ -218,46 +218,42 @@ export function ImageUploader({
                     onClick={() => inputRef.current?.click()}
                     onDragOver={handleDragOver}
                     onDrop={handleDrop}
-                    className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 border-white dark:border-[#141414] bg-surface-container shadow-xl cursor-pointer group shrink-0 select-none"
+                    className="rounded-xl border-2 border-dashed border-border hover:border-primary/60 bg-muted/40 hover:bg-muted/70 transition-colors p-4 shadow-none cursor-pointer flex items-center gap-4 group select-none"
                 >
-                    {previewImage ? (
-                        <img src={previewImage} alt="Avatar preview" className="w-full h-full object-cover" />
-                    ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center bg-surface-container-high text-text-secondary group-hover:text-primary-container transition-colors">
-                            <ImageIcon className="w-8 h-8 opacity-60" />
-                            <span className="text-[10px] font-bold mt-1 uppercase tracking-wider">Upload</span>
-                        </div>
-                    )}
-
-                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white gap-1">
-                        <Upload className="w-5 h-5" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider">Change</span>
-                    </div>
-                </div>
-
-                <div className="flex flex-col gap-2 font-sans">
-                    <h4 className="font-extrabold text-lg text-text-primary tracking-tight">{label}</h4>
-                    <p className="text-md text-text-secondary font-medium">{description || "Square format (400x400). Max limit 5MB."}</p>
-                    <div className="flex items-center gap-2 mt-1 select-none text-xs font-bold uppercase tracking-wider">
-                        <Button
-                            type="button"
-                            onClick={() => inputRef.current?.click()}
-                            className="px-4 py-2 bg-primary-container hover:opacity-95 text-white font-bold rounded-xl shadow-md cursor-pointer border-none"
-                        >
-                            Upload Photo
-                        </Button>
-                        {previewImage && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={handleClearImage}
-                                className="px-3 py-2 bg-transparent border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 font-bold rounded-xl cursor-pointer"
-                            >
-                                Remove
-                            </Button>
+                    <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border border-border bg-background shrink-0">
+                        {previewImage ? (
+                            <img src={previewImage} alt="Avatar preview" className="w-full h-full object-cover" />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center text-text-secondary group-hover:text-primary-container transition-colors">
+                                <ImageIcon className="w-7 h-7 opacity-60" />
+                            </div>
                         )}
+                        <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-white border-2 border-background shadow-sm">
+                            <Camera className="w-3.5 h-3.5" />
+                        </span>
                     </div>
-                    {error && <p className="text-xs text-rose-400 font-semibold mt-1 font-sans">{error}</p>}
+
+                    <div className="min-w-0 flex-1">
+                        <h4 className="font-extrabold text-base sm:text-lg text-text-primary tracking-tight">
+                            {label || 'Profile Photo'}
+                        </h4>
+                        <p className="text-sm text-muted-foreground leading-relaxed mt-0.5">
+                            Click or drag photo to upload avatar • JPG, PNG, WebP
+                        </p>
+                        {description && (
+                            <p className="text-xs text-text-secondary/80 mt-1 leading-relaxed">{description}</p>
+                        )}
+                        {previewImage && (
+                            <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); handleClearImage(); }}
+                                className="mt-2 text-xs font-bold text-rose-500 hover:underline bg-transparent border-none cursor-pointer p-0"
+                            >
+                                Remove photo
+                            </button>
+                        )}
+                        {error && <p className="text-xs text-rose-400 font-semibold mt-1 font-sans">{error}</p>}
+                    </div>
                 </div>
 
                 {renderCropModal()}
@@ -281,41 +277,36 @@ export function ImageUploader({
                 onClick={() => inputRef.current?.click()}
                 onDragOver={handleDragOver}
                 onDrop={handleDrop}
-                style={{ aspectRatio: aspectRatio }}
-                className="relative w-full bg-surface-container rounded-2xl border-2 border-dashed border-black/10 dark:border-white/10 overflow-hidden group cursor-pointer hover:border-primary-container/50 transition-all select-none shadow-inner"
+                className="relative w-full h-36 sm:h-44 rounded-xl border-2 border-dashed border-border hover:border-primary/60 bg-gradient-to-r from-primary/10 via-muted/60 to-accent/10 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all select-none overflow-hidden group"
             >
                 {previewImage ? (
                     <>
                         <img src={previewImage} alt="Header banner preview" className="w-full h-full object-cover" />
-                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                            <Button
+                        <div className="absolute top-3 right-3 flex items-center gap-2">
+                            <button
                                 type="button"
                                 onClick={(e) => { e.stopPropagation(); inputRef.current?.click(); }}
-                                className="px-4 py-2 bg-primary-container text-white font-bold text-xs rounded-xl shadow-lg flex items-center gap-1.5 cursor-pointer border-none"
+                                className="inline-flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-white backdrop-blur-sm hover:bg-black/85 border border-white/10 cursor-pointer"
                             >
-                                <Edit2 className="w-4 h-4" />
+                                <Edit2 className="w-3.5 h-3.5" />
                                 <span>Change Banner</span>
-                            </Button>
-                            <Button
+                            </button>
+                            <button
                                 type="button"
-                                onClick={handleClearImage}
-                                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-lg flex items-center gap-1.5 cursor-pointer border-none"
+                                onClick={(e) => { e.stopPropagation(); handleClearImage(); }}
+                                className="inline-flex items-center gap-1.5 rounded-full bg-rose-600/90 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-white backdrop-blur-sm hover:bg-rose-600 border border-white/10 cursor-pointer"
                             >
-                                <Trash2 className="w-4 h-4" />
+                                <Trash2 className="w-3.5 h-3.5" />
                                 <span>Remove</span>
-                            </Button>
+                            </button>
                         </div>
                     </>
                 ) : (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-text-secondary group-hover:text-primary-container transition-colors p-4 text-center">
-                        <div className="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center group-hover:bg-primary-container/20 transition-colors">
-                            <Upload className="w-6 h-6" />
-                        </div>
-                        <div>
-                            <span className="text-sm font-bold text-text-primary block font-sans tracking-tight">{label}</span>
-                            <span className="text-xs text-text-secondary font-sans font-medium">Drag &amp; drop or click to upload (1500x500 banner format)</span>
-                        </div>
-                    </div>
+                    <>
+                        <ImagePlus className="w-7 h-7 text-primary-container" />
+                        <span className="text-sm font-bold text-text-primary">Upload Profile Header Banner</span>
+                        <span className="text-xs text-muted-foreground">Recommended 1500 × 500 px • Click or drop image here</span>
+                    </>
                 )}
             </div>
             {error && <p data-testid="image-upload-error" className="text-xs text-rose-400 font-semibold mt-1 font-sans">{error}</p>}

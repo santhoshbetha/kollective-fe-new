@@ -123,21 +123,13 @@ export const LocalBusinessesPage = () => {
     const hasState = Boolean(effectiveUserState);
     const canAccessBusinesses = hasAddressOrCoords || hasState;
 
-    // 🎯 Scope Mode: '100_miles' vs 'state' (User toggleable)
-    const [scopeMode, setScopeMode] = useState(hasAddressOrCoords ? '100_miles' : 'state');
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setScopeMode((prev) => {
-            if (!hasAddressOrCoords && prev === '100_miles' && hasState) {
-                return 'state';
-            }
-            if (hasAddressOrCoords && prev === 'state') {
-                return '100_miles';
-            }
-            return prev;
-        });
-    }, [hasAddressOrCoords, hasState]);
+    // Local businesses and co-op proposals are strictly local to the user's
+    // city / local constituencies.
+    const scopeMode = '100_miles';
+    const effectiveUserCity = useMemo(() => {
+        const raw = currentUser?.city_name || currentUser?.city || '';
+        return String(raw).trim();
+    }, [currentUser]);
 
     const [isPostAdOpen, setIsPostAdOpen] = useState(false);
     const [isClassifiedsOpen, setIsClassifiedsOpen] = useState(false);
@@ -225,7 +217,7 @@ export const LocalBusinessesPage = () => {
         );
     }
 
-    const hasActiveFilters = Boolean(searchQuery.trim() || activeCategory !== 'All' || selectedDistance || scopeMode !== (hasAddressOrCoords ? '100_miles' : 'state'));
+    const hasActiveFilters = Boolean(searchQuery.trim() || activeCategory !== 'All' || selectedDistance);
 
     return (
         <div className="max-w-[1280px] mx-auto flex flex-col gap-12 pb-20 w-full relative">
@@ -237,12 +229,10 @@ export const LocalBusinessesPage = () => {
                             <span className="material-symbols-outlined text-[15px]">groups</span>
                             Community-owned · People-centered
                         </div>
-                        {effectiveUserState && (
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-text-secondary">
-                                <MapPin className="w-3 h-3 text-primary-container" />
-                                {scopeMode === '100_miles' ? '100-mile regional radius' : `Statewide ${effectiveUserState}`}
-                            </span>
-                        )}
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-container/25 bg-primary-container/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-primary-container">
+                            <MapPin className="w-3 h-3" />
+                            Local Co-Op Collaboration • {[effectiveUserCity, effectiveUserState].filter(Boolean).join(', ') || 'Your local area'}
+                        </span>
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-text-secondary">
                             <Compass className="w-3 h-3 text-primary-container" />
                             Co-op ownership verified by neighbors
@@ -372,38 +362,6 @@ export const LocalBusinessesPage = () => {
                                     <label className="text-sm font-bold text-text-secondary uppercase tracking-widest font-mono">
                                         {activeTab === 'businesses' ? 'Search Businesses' : 'Search Proposals'}
                                     </label>
-
-                                    {/* 🎛️ Scope Switcher Pill: Within 100 Miles vs Entire State */}
-                                    <div className="inline-flex items-center bg-surface-container-low p-0.5 rounded-xl border border-black/10 dark:border-white/10 text-xs font-mono font-bold select-none">
-                                        <button
-                                            type="button"
-                                            onClick={() => setScopeMode('100_miles')}
-                                            className={cn(
-                                                "px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer border-none text-[11px]",
-                                                scopeMode === '100_miles'
-                                                    ? "bg-primary-container text-white shadow-sm font-extrabold"
-                                                    : "text-text-secondary hover:text-text-primary bg-transparent"
-                                            )}
-                                            title="Limit results to 100 miles radius"
-                                        >
-                                            <Compass className="w-3.5 h-3.5" />
-                                            <span>Within 100 Miles</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setScopeMode('state')}
-                                            className={cn(
-                                                "px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer border-none text-[11px]",
-                                                scopeMode === 'state'
-                                                    ? "bg-primary-container text-white shadow-sm font-extrabold"
-                                                    : "text-text-secondary hover:text-text-primary bg-transparent"
-                                            )}
-                                            title="Limit results to your entire state"
-                                        >
-                                            <MapPin className="w-3.5 h-3.5" />
-                                            <span>Entire State {effectiveUserState ? `(${effectiveUserState})` : ''}</span>
-                                        </button>
-                                    </div>
                                 </div>
 
                                 <div className="relative group">
@@ -416,8 +374,8 @@ export const LocalBusinessesPage = () => {
                                         className="w-full bg-surface-container-low border border-black/10 dark:border-white/10 focus:border-primary-container text-sm rounded-xl pl-10 pr-9 py-3 text-text-primary placeholder:text-text-secondary/50 outline-none transition-all shadow-sm"
                                         placeholder={
                                             activeTab === 'businesses'
-                                                ? (scopeMode === '100_miles' ? 'Search local businesses within 100 miles...' : `Search businesses in ${effectiveUserState || 'state'}...`)
-                                                : (scopeMode === '100_miles' ? 'Search community proposals within 100 miles...' : `Search proposals in ${effectiveUserState || 'state'}...`)
+                                                ? 'Search local businesses in your city & constituencies...'
+                                                : 'Search community proposals in your city & constituencies...'
                                         }
                                         type="text"
                                         value={searchQuery}
@@ -453,12 +411,8 @@ export const LocalBusinessesPage = () => {
                                         {/* Header Bar */}
                                         <div className="flex items-center justify-between px-3 py-1.5 border-b border-black/10 dark:border-white/10 font-mono text-[11px] text-text-secondary select-none">
                                             <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-primary-container">
-                                                {scopeMode === '100_miles' ? <Compass className="w-3.5 h-3.5" /> : <MapPin className="w-3.5 h-3.5" />}
-                                                <span>
-                                                    {scopeMode === '100_miles'
-                                                        ? `Within 100 Miles Radius`
-                                                        : `State Scope: ${effectiveUserState || 'Local State'}`}
-                                                </span>
+                                                <Compass className="w-3.5 h-3.5" />
+                                                <span>Local City &amp; Constituency Radius</span>
                                             </div>
                                             <span className="text-[10px] text-text-secondary/60 font-mono">
                                                 {dropdownSearchResults.length} {dropdownSearchResults.length === 1 ? 'match' : 'matches'}
@@ -570,22 +524,11 @@ export const LocalBusinessesPage = () => {
                                                     {activeTab === 'businesses' ? 'storefront' : 'deck'}
                                                 </span>
                                                 <p className="uppercase tracking-widest text-[11px] font-bold text-text-secondary">
-                                                    No {activeTab} found {scopeMode === '100_miles' ? 'within 100 miles' : `in ${effectiveUserState || 'your state'}`} matching "{searchQuery}"
+                                                    No {activeTab} found in your local city &amp; constituencies matching "{searchQuery}"
                                                 </p>
                                                 <p className="text-[10px] text-text-secondary/60 normal-case">
-                                                    {scopeMode === '100_miles'
-                                                        ? 'Search is currently confined to a 100-mile commutable regional radius.'
-                                                        : `Search is strictly limited to enterprises located within ${effectiveUserState || 'your state'}.`}
+                                                    Local co-op discovery is strictly confined to your city, local constituencies, and immediate neighborhood radius.
                                                 </p>
-                                                {scopeMode === '100_miles' && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setScopeMode('state')}
-                                                        className="mt-2 px-3 py-1.5 rounded-lg bg-primary-container/20 border border-primary-container/40 text-primary-container hover:bg-primary-container hover:text-white text-xs font-bold font-mono transition-all cursor-pointer"
-                                                    >
-                                                        Switch to Entire State Scope
-                                                    </button>
-                                                )}
                                             </div>
                                         )}
 
@@ -598,58 +541,34 @@ export const LocalBusinessesPage = () => {
                             </div>
 
                             {/* Distance Filter Panel */}
-                            {scopeMode === '100_miles' ? (
-                                <div className="space-y-2 flex flex-col">
-                                    <div className="flex items-center justify-between">
-                                        <label className="text-sm font-bold text-text-secondary uppercase tracking-widest font-mono">
-                                            Filter by Distance
-                                        </label>
-                                        <span className="text-[14px] font-mono text-primary-container font-bold">
-                                            Max: {selectedDistance ? `${selectedDistance} mi` : '100 mi'}
-                                        </span>
-                                    </div>
-                                    <div className="relative group">
-                                        <select
-                                            data-testid="distance-select"
-                                            value={selectedDistance}
-                                            onChange={(e) => setSelectedDistance(e.target.value)}
-                                            className="w-full bg-surface-container-low border border-black/10 dark:border-white/10 focus:border-primary-container text-sm rounded-xl px-4 py-3 text-text-primary outline-none transition-all cursor-pointer shadow-sm"
-                                        >
-                                            <option value="" className="bg-surface text-text-primary">Within 100 miles (Default)</option>
-                                            {DISTANCE_OPTIONS.map((opt) => (
-                                                <option key={opt.value} value={opt.value} className="bg-surface text-text-primary">
-                                                    Within {opt.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <p className="text-[12px] text-text-secondary/60 italic font-mono">
-                                        Commutable regional perimeter centered on your neighborhood
-                                    </p>
-                                </div>
-                            ) : (
-                                <div className="space-y-2 flex flex-col">
+                            <div className="space-y-2 flex flex-col">
+                                <div className="flex items-center justify-between">
                                     <label className="text-sm font-bold text-text-secondary uppercase tracking-widest font-mono">
-                                        Geographical Scope
+                                        Filter by Distance
                                     </label>
-                                    <div className="flex items-center justify-between bg-primary-container/10 border border-primary-container/20 px-4 py-2.5 rounded-xl text-sm font-bold text-primary-container font-mono">
-                                        <div className="flex items-center gap-2">
-                                            <MapPin className="w-4 h-4 text-primary-container shrink-0" />
-                                            <span>Statewide: {effectiveUserState || 'Your State'}</span>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => setScopeMode('100_miles')}
-                                            className="text-[11px] uppercase tracking-wider text-primary-container hover:underline bg-transparent border-none cursor-pointer font-bold"
-                                        >
-                                            Switch to 100mi
-                                        </button>
-                                    </div>
-                                    <p className="text-[12px] text-text-secondary/60 italic font-mono">
-                                        Showing all verified enterprises across {effectiveUserState || 'your entire state'}
-                                    </p>
+                                    <span className="text-[14px] font-mono text-primary-container font-bold">
+                                        Max: {selectedDistance ? `${selectedDistance} mi` : '100 mi'}
+                                    </span>
                                 </div>
-                            )}
+                                <div className="relative group">
+                                    <select
+                                        data-testid="distance-select"
+                                        value={selectedDistance}
+                                        onChange={(e) => setSelectedDistance(e.target.value)}
+                                        className="w-full bg-surface-container-low border border-black/10 dark:border-white/10 focus:border-primary-container text-sm rounded-xl px-4 py-3 text-text-primary outline-none transition-all cursor-pointer shadow-sm"
+                                    >
+                                        <option value="" className="bg-surface text-text-primary">Within 100 miles (Default)</option>
+                                        {DISTANCE_OPTIONS.map((opt) => (
+                                            <option key={opt.value} value={opt.value} className="bg-surface text-text-primary">
+                                                Within {opt.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <p className="text-[12px] text-text-secondary/60 italic font-mono">
+                                    Local city, constituency, and neighborhood perimeter
+                                </p>
+                            </div>
                         </div>
 
                         {/* Categories Selection */}
@@ -695,8 +614,8 @@ export const LocalBusinessesPage = () => {
                     <ProposalsFeed
                         searchQuery={searchQuery}
                         activeCategory={activeCategory}
-                        scopeMode={scopeMode}
                         effectiveUserState={effectiveUserState}
+                        effectiveUserCity={effectiveUserCity}
                         userCoords={userCoords}
                     />
                 )}

@@ -230,31 +230,32 @@ export function PostBusinessProposalPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 {/* 📋 Left Column Content Block Shell */}
                 <div className="lg:col-span-8">
-                    <div className="bg-card rounded-2xl p-6 sm:p-8 border border-border shadow-sm space-y-6 relative overflow-hidden">
+                    <div className="bg-card rounded-xl p-6 sm:p-8 border border-border shadow-sm space-y-6 relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-primary-container/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
 
                         <form onSubmit={handleSubmit} className="space-y-6 text-left">
-                            <div className="flex items-center gap-2 pb-3 border-b border-border select-none">
-                                <div className="w-8 h-8 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
+                            <div className="flex items-center gap-3 pb-3 border-b border-border select-none">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">01</span>
+                                <div className="w-8 h-8 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
                                     <Building2 className="w-4 h-4" />
                                 </div>
                                 <div>
-                                    <h3 className="font-black text-text-primary text-sm uppercase tracking-wider font-mono">
+                                    <h3 className="font-bold text-sm sm:text-base tracking-wide text-foreground">
                                         Co-Op Concept
                                     </h3>
-                                    <p className="text-[11px] text-text-secondary font-medium">
+                                    <p className="text-sm text-foreground/80 leading-relaxed">
                                         Name the enterprise, describe the model, and set the category.
                                     </p>
                                 </div>
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Proposal Title *</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Proposal Title *</label>
                                 <input
                                     name="title"
                                     value={formData.title}
                                     onChange={handleInputChange}
-                                    className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                    className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary focus:outline-none transition-all text-sm font-medium"
                                     placeholder="e.g. District Solar Hydro-Grid"
                                     type="text"
                                     required
@@ -262,38 +263,39 @@ export function PostBusinessProposalPage() {
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Detailed Description *</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Detailed Description *</label>
                                 <textarea
                                     name="description"
                                     value={formData.description}
                                     onChange={handleInputChange}
-                                    className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-lg placeholder:text-text-secondary/30 min-h-[160px] h-40 resize-none font-normal"
+                                    className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary focus:outline-none transition-all text-lg placeholder:text-text-secondary/30 min-h-[160px] h-40 resize-none font-normal"
                                     placeholder="Provide a detailed breakdown of your vision, the problem it solves, and how the community stands to gain..."
                                     required
                                 ></textarea>
                             </div>
 
                             <div className="space-y-2 pb-4 border-b border-border">
-                                <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Community Need</label>
+                                <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Community Need</label>
                                 <textarea
                                     name="communityNeed"
                                     value={formData.communityNeed}
                                     onChange={handleInputChange}
-                                    className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm placeholder:text-text-secondary/30 min-h-[96px] resize-none font-normal"
+                                    className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary focus:outline-none transition-all text-sm placeholder:text-text-secondary/30 min-h-[96px] resize-none font-normal"
                                     placeholder="What local gap does this close? Who benefits, and what happens if nothing changes?"
                                     rows={3}
                                 />
                             </div>
 
-                            <div className="flex items-center gap-2 pb-3 border-b border-border select-none">
-                                <div className="w-8 h-8 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
+                            <div className="flex items-center gap-3 pb-3 border-b border-border select-none">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">02</span>
+                                <div className="w-8 h-8 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
                                     <MapPin className="w-4 h-4" />
                                 </div>
                                 <div>
-                                    <h3 className="font-black text-text-primary text-sm uppercase tracking-wider font-mono">
+                                    <h3 className="font-bold text-sm sm:text-base tracking-wide text-foreground">
                                         Location &amp; Constituencies
                                     </h3>
-                                    <p className="text-[11px] text-text-secondary font-medium">
+                                    <p className="text-sm text-foreground/80 leading-relaxed">
                                         Choose the category and target area for this proposal.
                                     </p>
                                 </div>
@@ -301,13 +303,13 @@ export function PostBusinessProposalPage() {
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <div className="space-y-2">
-                                    <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Category *</label>
+                                    <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Category *</label>
                                     <div className="relative group">
                                         <select
                                             name="category"
                                             value={formData.category}
                                             onChange={handleInputChange}
-                                            className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm appearance-none cursor-pointer outline-none font-medium pr-10"
+                                            className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary focus:outline-none transition-all text-sm appearance-none cursor-pointer outline-none font-medium pr-10"
                                         >
                                             {CATEGORIES.map(cat => <option key={cat} value={cat} className="bg-card text-text-primary">{cat}</option>)}
                                         </select>
@@ -316,13 +318,13 @@ export function PostBusinessProposalPage() {
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Target Location *</label>
+                                    <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">Target Location *</label>
                                     <div className="relative group">
                                         <input
                                             name="location"
                                             value={formData.location}
                                             onChange={handleInputChange}
-                                            className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 pl-10 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                            className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 pl-10 text-text-primary focus:border-primary focus:outline-none transition-all text-sm font-medium"
                                             placeholder="e.g. District 4, Haven City"
                                             type="text"
                                         />
@@ -346,18 +348,21 @@ export function PostBusinessProposalPage() {
                                 </div>
                             )}
                             {/* 🧠 STRATEGIC METADATA PANELS (Gap 2: proposal intake completeness) */}
-                            <div className="space-y-4 pt-4 border-t border-black/5 dark:border-white/5 font-mono">
-                                <div className="flex items-center gap-2 text-text-primary dark:text-white">
-                                    <Target className="w-4 h-4 text-primary-container" />
-                                    <h4 className="font-bold text-md uppercase tracking-wider">Strategic Metadata</h4>
+                            <div className="space-y-4 pt-4 border-t border-border font-sans">
+                                <div className="flex items-center gap-3 text-text-primary">
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">03</span>
+                                    <div className="w-8 h-8 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
+                                        <Target className="w-4 h-4" />
+                                    </div>
+                                    <h4 className="font-bold text-sm sm:text-base tracking-wide text-foreground">Strategic Metadata</h4>
                                 </div>
-                                <p className="text-xs text-text-secondary/70 font-sans leading-relaxed">
+                                <p className="text-sm text-foreground/80 leading-relaxed">
                                     These blocks render directly on your proposal detail page. Clear strategy, needs,
                                     milestones, and governance details dramatically increase community backing.
                                 </p>
 
                                 <div className="space-y-2 font-sans">
-                                    <label htmlFor="implementation_strategy" className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">
+                                    <label htmlFor="implementation_strategy" className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">
                                         Implementation Strategy
                                     </label>
                                     <textarea
@@ -365,14 +370,14 @@ export function PostBusinessProposalPage() {
                                         name="implementation_strategy"
                                         value={formData.implementationStrategy}
                                         onChange={(e) => setFormData((prev) => ({ ...prev, implementationStrategy: e.target.value }))}
-                                        className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm placeholder:text-text-secondary/30 min-h-[110px] resize-none font-normal"
+                                        className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm placeholder:text-text-secondary/30 min-h-[110px] resize-none font-normal"
                                         placeholder="How will this venture actually be rolled out? Detail deployment phases, partners, and governance..."
                                         rows={4}
                                     />
                                 </div>
 
                                 <div className="space-y-2 font-sans">
-                                    <label htmlFor="looking_for" className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">
+                                    <label htmlFor="looking_for" className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">
                                         Looking For
                                     </label>
                                     <textarea
@@ -380,15 +385,15 @@ export function PostBusinessProposalPage() {
                                         name="looking_for"
                                         value={formData.lookingFor}
                                         onChange={(e) => setFormData((prev) => ({ ...prev, lookingFor: e.target.value }))}
-                                        className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm placeholder:text-text-secondary/30 min-h-[90px] resize-none font-normal"
+                                        className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm placeholder:text-text-secondary/30 min-h-[90px] resize-none font-normal"
                                         placeholder="Cooperative farm partners, licensed electrician, seed capital, legal advisor..."
                                         rows={3}
                                     />
-                                    <p className="text-[11px] text-text-secondary/60 font-mono">Comma separated values become visible role badges.</p>
+                                    <p className="text-sm text-foreground/80 leading-relaxed/60 font-mono">Comma separated values become visible role badges.</p>
                                 </div>
 
                                 <div className="space-y-2 font-sans">
-                                    <label htmlFor="project_milestones" className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">
+                                    <label htmlFor="project_milestones" className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">
                                         Project Milestones
                                     </label>
                                     <textarea
@@ -396,14 +401,14 @@ export function PostBusinessProposalPage() {
                                         name="project_milestones"
                                         value={formData.projectMilestones}
                                         onChange={(e) => setFormData((prev) => ({ ...prev, projectMilestones: e.target.value }))}
-                                        className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm placeholder:text-text-secondary/30 min-h-[90px] resize-none font-normal"
+                                        className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm placeholder:text-text-secondary/30 min-h-[90px] resize-none font-normal"
                                         placeholder="Q1 Node Setup, Q2 Launch, Q3 Member Assembly..."
                                         rows={3}
                                     />
                                 </div>
 
                                 <div className="space-y-2 font-sans">
-                                    <label htmlFor="cooperative_model" className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">
+                                    <label htmlFor="cooperative_model" className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">
                                         Cooperative Model
                                     </label>
                                     <textarea
@@ -411,7 +416,7 @@ export function PostBusinessProposalPage() {
                                         name="cooperative_model"
                                         value={formData.cooperativeModel}
                                         onChange={(e) => setFormData((prev) => ({ ...prev, cooperativeModel: e.target.value }))}
-                                        className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm placeholder:text-text-secondary/30 min-h-[90px] resize-none font-normal"
+                                        className="w-full bg-background border border-input rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary focus:outline-none transition-all text-sm placeholder:text-text-secondary/30 min-h-[90px] resize-none font-normal"
                                         placeholder="Equal equity share model, one-member-one-vote governance, surplus redistribution rules..."
                                         rows={3}
                                     />
@@ -419,46 +424,51 @@ export function PostBusinessProposalPage() {
                             </div>
 
                             {/* Governance & Endorsement Thresholds */}
-                            <div className="space-y-4 pt-4 border-t border-border select-none font-mono">
-                                <div className="flex items-center gap-2 text-text-primary">
-                                    <Landmark className="w-4 h-4 text-primary-container" />
-                                    <h4 className="font-bold text-md uppercase tracking-wider">Target Support Threshold &amp; Governance</h4>
+                            <div className="space-y-4 pt-4 border-t border-border select-none font-sans">
+                                <div className="flex items-center gap-3 text-text-primary">
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">04</span>
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container/10 text-primary-container shrink-0">
+                                        <Landmark className="w-4 h-4" />
+                                    </span>
+                                    <h4 className="font-bold text-sm sm:text-base tracking-wide text-foreground">
+                                        Target Support Threshold &amp; Governance
+                                    </h4>
                                 </div>
-                                <p className="text-xs text-text-secondary/80 font-sans leading-relaxed">
+                                <p className="text-sm text-foreground/80 leading-relaxed">
                                     Proposals advance when neighbors endorse them. Set a realistic quorum and describe how members make decisions.
                                 </p>
 
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 font-sans">
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end font-sans">
                                     <div className="space-y-2">
-                                        <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono">
-                                            Target Support Threshold *
+                                        <label className="flex items-center gap-1 text-xs sm:text-sm font-semibold tracking-wide text-foreground whitespace-nowrap">
+                                            Target Support Threshold <span className="text-primary-container">*</span>
                                         </label>
                                         <div className="relative group">
                                             <input
                                                 name="endorsementThreshold"
                                                 value={formData.endorsementThreshold}
                                                 onChange={handleInputChange}
-                                                className="w-full bg-white dark:bg-[#0d1117] border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                                className="h-11 w-full [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none bg-background border border-input rounded-xl pl-4 pr-24 text-sm font-semibold text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none transition-all"
                                                 placeholder="e.g. 25"
                                                 type="number"
                                                 min="1"
                                                 required
                                             />
-                                            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-secondary/60 font-bold text-[10px] font-mono uppercase tracking-wider">
+                                            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
                                                 neighbors
                                             </span>
                                         </div>
                                     </div>
 
                                     <div className="space-y-2">
-                                        <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono">
+                                        <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground whitespace-nowrap block">
                                             Ownership Model
                                         </label>
                                         <select
                                             name="governanceModel"
                                             value={formData.governanceModel}
                                             onChange={handleInputChange}
-                                            className="w-full bg-white dark:bg-[#0d1117] border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm cursor-pointer"
+                                            className="h-11 w-full bg-background border border-input rounded-xl px-4 text-sm font-semibold text-foreground focus:border-primary focus:outline-none transition-all cursor-pointer"
                                         >
                                             <option>One member, one vote</option>
                                             <option>Worker-owned co-operative</option>
@@ -469,14 +479,14 @@ export function PostBusinessProposalPage() {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono">
+                                        <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground whitespace-nowrap block">
                                             Decision Model
                                         </label>
                                         <select
                                             name="decisionModel"
                                             value={formData.decisionModel}
                                             onChange={handleInputChange}
-                                            className="w-full bg-white dark:bg-[#0d1117] border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm cursor-pointer"
+                                            className="h-11 w-full bg-background border border-input rounded-xl px-4 text-sm font-semibold text-foreground focus:border-primary focus:outline-none transition-all cursor-pointer"
                                         >
                                             <option>Consensus with quorum</option>
                                             <option>Supermajority (two-thirds)</option>
@@ -517,7 +527,7 @@ export function PostBusinessProposalPage() {
                         </div>
 
                         <div className="space-y-1.5 pt-2">
-                            <label className="text-xs font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">
+                            <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground block select-none">
                                 Or enter Image URL directly
                             </label>
                             <input
@@ -526,7 +536,7 @@ export function PostBusinessProposalPage() {
                                 onChange={(e) => setFormData((prev) => ({ ...prev, image: e.target.value }))}
                                 placeholder="https://example.com/proposal-photo.jpg"
                                 type="text"
-                                className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-2.5 text-text-primary dark:text-white text-xs focus:border-primary-container focus:outline-none transition-all font-mono"
+                                className="w-full bg-background border border-input rounded-xl px-4 py-2.5 text-text-primary dark:text-white text-xs focus:border-primary focus:outline-none transition-all font-mono"
                             />
                         </div>
                     </section>
@@ -560,7 +570,7 @@ export function PostBusinessProposalPage() {
                         <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary-container/5 blur-xl rounded-full pointer-events-none"></div>
                         <div className="flex items-center gap-2.5 mb-5 text-text-secondary font-mono">
                             <span className="material-symbols-outlined text-sm">hub</span>
-                            <h3 className="text-md font-bold uppercase tracking-wider text-text-secondary">Collaboration Features</h3>
+                            <h3 className="text-sm sm:text-base font-bold tracking-wide text-foreground">Collaboration Features</h3>
                         </div>
 
                         <ul className="space-y-4 font-sans">
@@ -627,10 +637,10 @@ export function PostBusinessProposalPage() {
                     {/* Proposal Guidelines Checklist */}
                     <div className="bg-card rounded-2xl p-6 border border-border space-y-4 text-left select-none font-sans">
                         <div className="flex items-center justify-between font-mono">
-                            <h4 className="text-md font-bold dark:text-white uppercase tracking-wider">Proposal Guidelines</h4>
+                            <h4 className="text-sm sm:text-base font-bold tracking-wide text-foreground">Proposal Guidelines</h4>
                             <span className="material-symbols-outlined text-text-secondary text-base">info</span>
                         </div>
-                        <div className="space-y-2.5 text-md text-text-secondary font-medium leading-relaxed">
+                        <div className="space-y-2.5 text-sm text-foreground/80 leading-relaxed leading-relaxed">
                             <div className="flex items-start gap-2">
                                 <span className="w-1.5 h-1.5 rounded-full bg-primary-container shrink-0 mt-1.5"></span>
                                 <span>Define target outcomes and timeline metrics clearly.</span>
