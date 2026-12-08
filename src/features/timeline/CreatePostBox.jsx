@@ -1,6 +1,6 @@
 // src/components/Feed/CreatePostBox.jsx
 import { useFeatureFlagsStore } from '../../store/useFeatureFlags';
-import { Mic, Image, Sparkles } from 'lucide-react';
+import { Mic, Image } from 'lucide-react';
 
 export function CreatePostBox() {
     const isVoiceActive = useFeatureFlagsStore((state) => state.flags.voice_broadcast_active);
@@ -15,7 +15,7 @@ export function CreatePostBox() {
 
                     {/* 🚀 REAL-TIME MICROPHONE LOCKOUT */}
                     {isVoiceActive ? (
-                        <button type="button" className="text-primary-container hover:brightness-105 flex items-center gap-1 text-xs font-mono font-bold bg-primary-container/5 px-2 py-1 rounded-lg border border-primary-container/10">
+                        <button type="button" className="text-primary-container hover:brightness-105 flex items-center gap-1 text-xs font-bold bg-primary-container/5 px-2 py-1 rounded-lg border border-primary-container/10">
                             <Mic className="w-3.5 h-3.5" />
                             <span>Record Voice</span>
                         </button>
@@ -26,7 +26,7 @@ export function CreatePostBox() {
                         </span>
                     )}
                 </div>
-                <button className="bg-primary-container text-white px-4 py-1.5 rounded-xl font-bold text-xs font-mono uppercase tracking-wider">
+                <button className="bg-primary-container text-white px-4 py-1.5 rounded-xl font-bold text-xs uppercase tracking-wider">
                     Publish
                     <span className="sr-only">Broadcast</span>
                 </button>

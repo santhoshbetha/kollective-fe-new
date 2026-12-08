@@ -308,7 +308,7 @@ export const IncidentRowItem = ({
                             type="button"
                             disabled={isClaiming}
                             onClick={handleClaim}
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-primary-container text-white text-xs sm:text-sm font-mono font-black uppercase tracking-wider rounded-xl hover:brightness-105 active:scale-95 transition-all shadow-sm border-none cursor-pointer outline-none disabled:opacity-50"
+                            className="inline-flex items-center gap-2 px-4 py-2 bg-primary-container text-white text-xs sm:text-sm font-black uppercase tracking-wider rounded-xl hover:brightness-105 active:scale-95 transition-all shadow-sm border-none cursor-pointer outline-none disabled:opacity-50"
                         >
                             {isClaiming ? (
                                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -326,7 +326,7 @@ export const IncidentRowItem = ({
                                 type="button"
                                 disabled={isReleasing}
                                 onClick={handleRelease}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-neutral-200 dark:bg-zinc-800 hover:bg-neutral-300 dark:hover:bg-zinc-700 text-neutral-700 dark:text-neutral-200 text-xs sm:text-sm font-mono font-bold rounded-xl transition-all cursor-pointer border-none outline-none disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-neutral-200 dark:bg-zinc-800 hover:bg-neutral-300 dark:hover:bg-zinc-700 text-neutral-700 dark:text-neutral-200 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer border-none outline-none disabled:opacity-50"
                                 title="Voluntarily release ticket back to pool"
                             >
                                 {isReleasing ? (
@@ -340,7 +340,7 @@ export const IncidentRowItem = ({
                             <button
                                 type="button"
                                 onClick={handleResolve}
-                                className="inline-flex items-center gap-2 px-4 py-2 bg-primary-container text-white text-xs sm:text-sm font-mono font-black uppercase tracking-wider rounded-xl hover:brightness-105 active:scale-95 transition-all shadow-sm border-none cursor-pointer outline-none"
+                                className="inline-flex items-center gap-2 px-4 py-2 bg-primary-container text-white text-xs sm:text-sm font-black uppercase tracking-wider rounded-xl hover:brightness-105 active:scale-95 transition-all shadow-sm border-none cursor-pointer outline-none"
                             >
                                 <ShieldAlert className="w-4 h-4 stroke-[2.5px]" />
                                 <span>Resolve Infraction</span>

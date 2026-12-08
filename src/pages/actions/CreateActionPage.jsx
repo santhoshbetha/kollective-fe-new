@@ -513,7 +513,7 @@ export function CreateActionPage() {
                                                     type="number"
                                                     min="10"
                                                     step="10"
-                                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 text-text-primary dark:text-white focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all font-mono text-sm font-bold"
+                                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 text-text-primary dark:text-white focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all text-sm font-bold"
                                                     value={formData.supporterGoal}
                                                     onChange={(e) => handleInputChange('supporterGoal', e.target.value)}
                                                 />
@@ -645,7 +645,7 @@ export function CreateActionPage() {
                                             <label className="block font-bold text-xs text-text-secondary uppercase tracking-wider mb-2 font-mono">Start Time</label>
                                             <input
                                                 data-testid="action-time-input"
-                                                className={cn("w-full bg-white dark:bg-[#0d1117] border rounded-xl px-4 py-3.5 text-text-primary dark:text-white focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all font-sans text-sm md:text-base font-mono font-medium", errors.time ? 'border-red-500' : 'border-black/10 dark:border-white/10')}
+                                                className={cn("w-full bg-white dark:bg-[#0d1117] border rounded-xl px-4 py-3.5 text-text-primary dark:text-white focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all font-sans text-sm md:text-base font-medium", errors.time ? 'border-red-500' : 'border-black/10 dark:border-white/10')}
                                                 type="time"
                                                 value={formData.time}
                                                 onChange={(e) => handleInputChange('time', e.target.value)}

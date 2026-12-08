@@ -4,8 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useStore } from '../../store/useStore';
 import { useSwitchAccount } from '../../store/auth/useSwitchAccount';
-import { useUpdateUser } from '../profile/useProfileFeature';
-import { apiFetch } from '../../api/apiClient';
 import { UserAvatar } from '../../components/accounts/UserAvatar';
 import { getLocalJurisdictions } from '../../utils/jurisdictionUtils';
 import { RoleVerificationForm } from '../verification/RoleVerificationForm';
@@ -20,7 +18,6 @@ import {
     Loader2,
     MapPin,
     Repeat2,
-    Save,
     ShieldCheck,
     UserRound,
 } from 'lucide-react';
@@ -79,7 +76,6 @@ export function IdentitySettingsForm() {
     const user = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
     const updateActiveProfile = useAuthStore((state) => state.updateActiveProfile);
-    const updateUser = useUpdateUser();
     const switchAccount = useSwitchAccount();
     const citizenMutation = useActivateCitizenRole();
     const { applications, applicationsLoading } = useMyRoleApplicationsQuery();
@@ -95,11 +91,7 @@ export function IdentitySettingsForm() {
     const entity = isOrg ? activeAccount : user;
     const memberships = (user?.memberships || []).filter((m) => m?.status === 'active' && m?.organization);
 
-    const [displayName, setDisplayName] = useState(entity?.display_name || entity?.name || '');
-    const [bio, setBio] = useState(entity?.bio || '');
-    const [location, setLocation] = useState(entity?.location || entity?.city_name || '');
     const [status, setStatus] = useState(null);
-    const [isSaving, setIsSaving] = useState(false);
 
     const roleKey = isOrg ? 'organization' : String(user?.type || 'citizen').toLowerCase();
     const roleMeta = ROLE_META[roleKey] || ROLE_META.citizen;
@@ -146,40 +138,6 @@ export function IdentitySettingsForm() {
         setShowVerification(true);
     };
 
-    const handleSave = async (event) => {
-        event.preventDefault();
-        setIsSaving(true);
-        setStatus(null);
-
-        try {
-            if (isOrg) {
-                const payload = {
-                    name: displayName,
-                    display_name: displayName,
-                    bio,
-                    location,
-                    city_name: location,
-                };
-                await apiFetch('/org-settings/profile', { method: 'PUT', body: JSON.stringify(payload) });
-                updateActiveProfile?.(payload);
-            } else {
-                await updateUser.mutateAsync({
-                    display_name: displayName,
-                    name: displayName,
-                    bio,
-                    location,
-                    city_name: location,
-                });
-            }
-
-            setStatus({ type: 'success', text: 'Identity details saved to your civic profile.' });
-        } catch (error) {
-            setStatus({ type: 'error', text: error?.message || 'Could not save identity details.' });
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
     const handleSwitch = (id) => {
         if (id === (isOrg ? activeAccount?.id : 'personal')) return;
         switchAccount.mutate(id);
@@ -188,9 +146,9 @@ export function IdentitySettingsForm() {
     return (
         <div className="space-y-7 text-left animate-in fade-in duration-200">
             <div className="border-b border-border pb-4">
-                <h2 className="text-2xl font-black text-text-primary tracking-tight">Profile &amp; Role Identity</h2>
+                <h2 className="text-2xl font-black text-text-primary tracking-tight">Role &amp; Verification</h2>
                 <p className="text-sm text-text-secondary mt-1">
-                    Your civic role, local jurisdictions, verification status, and the identity you post as across Kollective.
+                    Your civic role, local jurisdictions, verification status, and the identity you post as across Kollective. Profile fields are edited in the Edit Profile tab.
                 </p>
             </div>
 
@@ -382,63 +340,6 @@ export function IdentitySettingsForm() {
                     )}
                 </div>
             )}
-
-            {/* Editable identity fields */}
-            <form onSubmit={handleSave} className="rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-5 shadow-sm">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                        <label className="text-[11px] font-black uppercase tracking-widest text-text-secondary">
-                            Display name
-                        </label>
-                        <input
-                            value={displayName}
-                            onChange={(e) => setDisplayName(e.target.value)}
-                            className="w-full rounded-xl border border-border bg-surface-container-low px-3.5 py-2.5 text-sm font-semibold text-text-primary outline-none focus:border-primary-container"
-                            placeholder="Your public name"
-                            maxLength={100}
-                        />
-                    </div>
-
-                    <div className="space-y-1.5">
-                        <label className="text-[11px] font-black uppercase tracking-widest text-text-secondary">
-                            City &amp; local constituencies
-                        </label>
-                        <input
-                            value={location}
-                            onChange={(e) => setLocation(e.target.value)}
-                            className="w-full rounded-xl border border-border bg-surface-container-low px-3.5 py-2.5 text-sm font-semibold text-text-primary outline-none focus:border-primary-container"
-                            placeholder="e.g. East Austin, TX"
-                            maxLength={255}
-                        />
-                    </div>
-                </div>
-
-                <div className="space-y-1.5">
-                    <label className="text-[11px] font-black uppercase tracking-widest text-text-secondary">
-                        Bio
-                    </label>
-                    <textarea
-                        value={bio}
-                        onChange={(e) => setBio(e.target.value)}
-                        rows={4}
-                        maxLength={160}
-                        className="w-full resize-none rounded-xl border border-border bg-surface-container-low px-3.5 py-2.5 text-sm text-text-primary outline-none focus:border-primary-container"
-                        placeholder="What civic work do you do?"
-                    />
-                    <p className="text-[10px] font-mono text-text-secondary/70 text-right">{bio.length}/160</p>
-                </div>
-
-                <div className="flex justify-end">
-                    <button
-                        type="submit"
-                        disabled={isSaving || updateUser.isPending}
-                        className="inline-flex items-center gap-2 rounded-xl bg-primary-container px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white hover:brightness-110 disabled:opacity-50 cursor-pointer"
-                    >
-                        {isSaving || updateUser.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                        Save identity
-                    </button>
-                </div>
-            </form>
         </div>
     );
 }

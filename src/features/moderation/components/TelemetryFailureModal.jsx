@@ -268,7 +268,7 @@ export function TelemetryFailureModal({ isOpen, job, onClose }) {
                             <button
                                 type="button"
                                 onClick={handleCopyPayload}
-                                className="px-3 py-1 bg-neutral-100 dark:bg-white/5 hover:bg-neutral-200 dark:hover:bg-white/10 rounded-lg text-xs font-mono font-bold text-neutral-600 dark:text-neutral-300 transition-colors flex items-center gap-1.5 cursor-pointer outline-none border border-neutral-200 dark:border-white/5"
+                                className="px-3 py-1 bg-neutral-100 dark:bg-white/5 hover:bg-neutral-200 dark:hover:bg-white/10 rounded-lg text-xs font-bold text-neutral-600 dark:text-neutral-300 transition-colors flex items-center gap-1.5 cursor-pointer outline-none border border-neutral-200 dark:border-white/5"
                             >
                                 {copiedPayload ? (
                                     <>

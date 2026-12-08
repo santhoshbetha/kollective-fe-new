@@ -9,14 +9,11 @@ import {
     RefreshCw,
     Trash2,
     Key,
-    Globe,
     Cpu,
     UserPlus,
     Loader2,
     AlertCircle,
-    CheckCircle2,
-    X,
-    ExternalLink
+    X
 } from 'lucide-react';
 import { apiFetch } from '../../api/apiClient';
 import { toast } from 'sonner';
@@ -85,8 +82,7 @@ export const SovereignOperatorsPanel = () => {
     // 2️⃣ Authorized Sovereign Operators Query
     const {
         data: operators = [],
-        isLoading: isOperatorsLoading,
-        refetch: refetchOperators
+        isLoading: isOperatorsLoading
     } = useQuery({
         queryKey: ['admin', 'sovereign-operators'],
         queryFn: fetchOperators,
@@ -323,7 +319,7 @@ export const SovereignOperatorsPanel = () => {
                             <button
                                 type="submit"
                                 disabled={authorizeMutation.isPending || !targetUsername.trim()}
-                                className="w-full bg-primary-container text-white py-4 px-6 rounded-2xl font-mono text-xs sm:text-sm font-black uppercase tracking-wider hover:brightness-105 active:scale-95 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2.5 shadow-md outline-none border-none"
+                                className="w-full bg-primary-container text-white py-4 px-6 rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wider hover:brightness-105 active:scale-95 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2.5 shadow-md outline-none border-none"
                             >
                                 {authorizeMutation.isPending ? (
                                     <>

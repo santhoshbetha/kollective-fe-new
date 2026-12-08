@@ -1,11 +1,11 @@
 // src/features/conversations/components/ChatKeyRecoveryDialog.jsx
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { recoverPrivateKeyFromServer } from '../../../utils/cryptoBackup';
 import { apiFetch } from '../../../api/apiClient';
 import { useAuthStore } from '../../../store/auth/useAuthStore';
-import { KeyRound, Loader2, AlertCircle, ShieldAlert, ShieldX, Lock, X } from 'lucide-react';
+import { KeyRound, Loader2, AlertCircle, ShieldX, Lock, X } from 'lucide-react';
 
 export function ChatKeyRecoveryDialog({ userUuid, onRestored, onClose }) {
     const navigate = useNavigate();
@@ -68,7 +68,7 @@ export function ChatKeyRecoveryDialog({ userUuid, onRestored, onClose }) {
             localStorage.setItem("active_session_private_key", rawPrivateKeyB64);
 
             if (onRestored) onRestored(rawPrivateKeyB64);
-        } catch (err) {
+        } catch {
             const nextStrikes = failedStrikes + 1;
             setFailedStrikes(nextStrikes);
 
@@ -163,7 +163,7 @@ export function ChatKeyRecoveryDialog({ userUuid, onRestored, onClose }) {
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="w-full py-3 bg-surface-container-low text-text-secondary hover:text-text-primary font-mono text-sm font-bold uppercase tracking-wider rounded-xl hover:bg-surface-container-high border border-black/5 dark:border-white/10 cursor-pointer flex items-center justify-center transition-all"
+                                className="w-full py-3 bg-surface-container-low text-text-secondary hover:text-text-primary text-sm font-bold uppercase tracking-wider rounded-xl hover:bg-surface-container-high border border-black/5 dark:border-white/10 cursor-pointer flex items-center justify-center transition-all"
                             >
                                 Back to Safety
                             </button>
@@ -238,7 +238,7 @@ export function ChatKeyRecoveryDialog({ userUuid, onRestored, onClose }) {
                             <button
                                 type="submit"
                                 disabled={isDecrypting || pin.length < 4}
-                                className="w-full py-3.5 bg-primary-container hover:bg-primary-container/90 text-white font-mono text-sm font-bold uppercase tracking-wider rounded-xl hover:brightness-105 border-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2 outline-none transition-all active:scale-[0.98] shadow-md shadow-primary-container/20"
+                                className="w-full py-3.5 bg-primary-container hover:bg-primary-container/90 text-white text-sm font-bold uppercase tracking-wider rounded-xl hover:brightness-105 border-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2 outline-none transition-all active:scale-[0.98] shadow-md shadow-primary-container/20"
                             >
                                 {isDecrypting && <Loader2 className="w-4 h-4 animate-spin" />}
                                 <span>Verify PIN &amp; Unlock</span>
@@ -248,7 +248,7 @@ export function ChatKeyRecoveryDialog({ userUuid, onRestored, onClose }) {
                                 <button
                                     type="button"
                                     onClick={onClose}
-                                    className="w-full py-2.5 bg-transparent text-text-secondary hover:text-text-primary font-mono text-sm font-bold uppercase tracking-wider rounded-xl hover:bg-black/5 dark:hover:bg-white/5 border border-transparent cursor-pointer flex items-center justify-center transition-all"
+                                    className="w-full py-2.5 bg-transparent text-text-secondary hover:text-text-primary text-sm font-bold uppercase tracking-wider rounded-xl hover:bg-black/5 dark:hover:bg-white/5 border border-transparent cursor-pointer flex items-center justify-center transition-all"
                                 >
                                     Cancel
                                 </button>

@@ -1,5 +1,5 @@
 // src/features/classifieds/PostAdModal.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { cn } from "@/lib/utils";
 import { apiFetch } from '../../api/apiClient';
 
@@ -206,7 +206,7 @@ export const PostAdModal = ({ isOpen, onClose, onAdCreated }) => {
                         <button
                             type="button"
                             onClick={onClose}
-                            className="text-on-surface-variant hover:text-on-surface px-4 py-2 font-mono text-xs font-bold uppercase rounded-xl transition-colors cursor-pointer bg-transparent border-none"
+                            className="text-on-surface-variant hover:text-on-surface px-4 py-2 text-xs font-bold uppercase rounded-xl transition-colors cursor-pointer bg-transparent border-none"
                         >
                             Cancel & Return
                         </button>

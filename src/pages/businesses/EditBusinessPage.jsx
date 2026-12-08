@@ -1,5 +1,5 @@
 // src/pages/businesses/EditBusinessPage.jsx
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useBusinessDetailsQuery, useUpdateBusiness } from '../../features/businesses/useBusinessesFeature';
 import { useAuthStore } from '../../store/auth/useAuthStore';
@@ -117,6 +117,7 @@ export function EditBusinessPage() {
         const hoursStr = business.hours || business.business_hours || '';
         if (hoursStr.includes('-')) {
             const [startPart, endPart] = hoursStr.split('-').map(s => s.trim());
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             if (startPart) setStartTime(parseTimeTo24(startPart));
             if (endPart) setEndTime(parseTimeTo24(endPart));
         }
@@ -154,6 +155,7 @@ export function EditBusinessPage() {
         // Gallery images
         const imgs = business.images || business.gallery || [];
         setGalleryImages(Array.isArray(imgs) ? imgs : []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [business?.id]);
 
     if (businessLoading) {
@@ -395,7 +397,7 @@ export function EditBusinessPage() {
                         data-testid="save-business-btn"
                         onClick={handleSubmit}
                         disabled={isSubmitting}
-                        className="px-6 py-3 bg-primary-container text-white rounded-xl font-black text-xs uppercase font-mono tracking-wider hover:brightness-110 active:scale-95 transition-all shadow-lg flex items-center gap-2 border-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-6 py-3 bg-primary-container text-white rounded-xl font-black text-xs uppercase tracking-wider hover:brightness-110 active:scale-95 transition-all shadow-lg flex items-center gap-2 border-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                         <span>{isSubmitting ? 'Saving Changes...' : 'Save Modifications'}</span>
@@ -676,7 +678,7 @@ export function EditBusinessPage() {
                                 <button
                                     type="button"
                                     onClick={handleAddCustomTag}
-                                    className="px-4 py-2 bg-black/10 dark:bg-white/10 rounded-xl text-xs font-mono font-bold text-text-primary dark:text-white hover:bg-black/20 dark:hover:bg-white/20 transition-all cursor-pointer border-none"
+                                    className="px-4 py-2 bg-black/10 dark:bg-white/10 rounded-xl text-xs font-bold text-text-primary dark:text-white hover:bg-black/20 dark:hover:bg-white/20 transition-all cursor-pointer border-none"
                                 >
                                     Add
                                 </button>
@@ -772,7 +774,7 @@ export function EditBusinessPage() {
                                 <button
                                     type="button"
                                     onClick={handleAddGalleryUrl}
-                                    className="px-4 py-2 bg-black/10 dark:bg-white/10 rounded-xl text-xs font-mono font-bold text-text-primary dark:text-white hover:bg-black/20 dark:hover:bg-white/20 transition-all cursor-pointer border-none"
+                                    className="px-4 py-2 bg-black/10 dark:bg-white/10 rounded-xl text-xs font-bold text-text-primary dark:text-white hover:bg-black/20 dark:hover:bg-white/20 transition-all cursor-pointer border-none"
                                 >
                                     Add Photo
                                 </button>

@@ -1,16 +1,13 @@
 // src/pages/campaigns/EndorsementHubPage.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useConsensusNomineeQuery, useSignPetitionMutation } from '../../features/campaigns/useConsensusFeature';
 import {
-    Star,
-    Gavel,
     Loader2,
     CheckCircle2,
     PenTool,
-    Tv,
-    ArrowLeft
+    Tv
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
@@ -239,7 +236,7 @@ export const EndorsementHubPage = () => {
                                     </button>
                                     <button
                                         type="button"
-                                        className="px-4 py-2 text-primary font-mono text-[10px] uppercase rounded-lg hover:bg-primary/10 transition-all border-none bg-transparent cursor-pointer"
+                                        className="px-4 py-2 text-primary text-[10px] uppercase rounded-lg hover:bg-primary/10 transition-all border-none bg-transparent cursor-pointer"
                                     >
                                         VOLUNTEER AS VETTER
                                     </button>

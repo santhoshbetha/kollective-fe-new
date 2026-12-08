@@ -439,7 +439,7 @@ export const BusinessDetailsPage = () => {
                         <button
                             data-testid="send-message-btn"
                             onClick={handleSendMessage}
-                            className="w-full bg-black/[0.03] dark:bg-[#222] border border-black/10 dark:border-white/10 text-text-primary dark:text-white py-3.5 rounded-2xl font-black text-xs hover:bg-black/5 dark:hover:bg-white/5 transition-all active:scale-95 cursor-pointer outline-none font-mono flex items-center justify-center gap-2"
+                            className="w-full bg-black/[0.03] dark:bg-[#222] border border-black/10 dark:border-white/10 text-text-primary dark:text-white py-3.5 rounded-2xl font-black text-xs hover:bg-black/5 dark:hover:bg-white/5 transition-all active:scale-95 cursor-pointer outline-none flex items-center justify-center gap-2"
                         >
                             <MessageSquare className="w-4 h-4 text-primary-container" />
                             <span>Send Message</span>

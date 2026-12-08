@@ -28,16 +28,16 @@ const Toggle = ({ checked, onChange, label }) => (
 
 function SettingRow({ icon: Icon, title, description, checked, onChange, children }) {
     return (
-        <div className="flex items-center justify-between gap-4 border-t border-border py-3.5 first:border-t-0 first:pt-0 last:pb-0">
+        <div className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
             <div className="flex items-start gap-3 min-w-0">
                 {Icon && (
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-container-low text-primary-container">
+                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-container-low text-primary-container">
                         <Icon className="h-4 w-4" />
                     </span>
                 )}
                 <div className="min-w-0">
-                    <p className="text-sm font-bold text-text-primary">{title}</p>
-                    <p className="text-xs text-text-secondary leading-relaxed">{description}</p>
+                    <p className="text-sm sm:text-base font-semibold text-foreground">{title}</p>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
                 </div>
             </div>
             {children || (onChange && <Toggle checked={checked} onChange={onChange} label={title} />)}
@@ -128,8 +128,8 @@ export function NotificationPrivacySettingsForm() {
                 </div>
             )}
 
-            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-                <div className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-text-secondary">
+            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm divide-y divide-border">
+                <div className="mb-1 flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-text-secondary">
                     <Bell className="h-4 w-4 text-primary-container" />
                     Civic activity alerts
                 </div>
@@ -164,8 +164,8 @@ export function NotificationPrivacySettingsForm() {
                 />
             </section>
 
-            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-                <div className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-text-secondary">
+            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm divide-y divide-border">
+                <div className="mb-1 flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-text-secondary">
                     <Eye className="h-4 w-4 text-primary-container" />
                     Local jurisdiction visibility
                 </div>
@@ -178,7 +178,7 @@ export function NotificationPrivacySettingsForm() {
                     <select
                         value={privacy.constituencyVisibility}
                         onChange={(e) => setPrivacyValue('constituencyVisibility')(e.target.value)}
-                        className="rounded-xl border border-border bg-surface-container-low px-3 py-2 text-xs font-bold text-text-primary outline-none focus:border-primary-container cursor-pointer"
+                        className="rounded-xl border border-border bg-surface-container-low px-3 py-2 text-sm font-semibold text-text-primary outline-none focus:border-primary-container cursor-pointer"
                     >
                         <option value="constituency">Local constituents</option>
                         <option value="state">Anyone in my state</option>

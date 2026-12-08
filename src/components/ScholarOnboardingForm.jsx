@@ -8,7 +8,7 @@ const ScholarOnboardingForm = ({ onSubmitted, onSkip }) => {
                 <button
                     type="button"
                     onClick={onSkip}
-                    className="w-full rounded-xl border border-border bg-surface-container-low px-4 py-2.5 text-xs font-black uppercase tracking-wider text-text-secondary hover:text-text-primary transition-colors cursor-pointer font-mono"
+                    className="w-full rounded-xl border border-border bg-surface-container-low px-4 py-2.5 text-xs font-black uppercase tracking-wider text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
                 >
                     Keep my current role
                 </button>

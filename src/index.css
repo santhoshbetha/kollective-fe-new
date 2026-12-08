@@ -329,6 +329,16 @@
         color: var(--text-primary);
     }
 
+    /* Buttons and form controls always use the primary sans-serif UI font,
+       even when a legacy utility class still says font-mono. */
+    button,
+    [role="button"],
+    input,
+    select,
+    textarea {
+        font-family: var(--font-sans) !important;
+    }
+
     /* Dark-mode form control normalization: replaces pure-black / mismatched
        hard-coded input surfaces with semantic theme tokens. */
     html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),

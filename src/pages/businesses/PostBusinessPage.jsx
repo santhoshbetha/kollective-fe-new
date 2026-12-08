@@ -667,7 +667,7 @@ export function PostBusinessPage() {
                                         placeholder="Enter custom service..."
                                         className="flex-1 dark:bg-[#0d1117] bg-white border border-white/10 rounded-xl px-4 py-2 dark:text-white text-md focus:border-primary-container focus:outline-none transition-all font-medium" type="text" />
                                     <button type="button" onClick={handleAddCustomTag}
-                                        className="px-4 py-2 dark:bg-[#262626] border border-white/5 rounded-xl text-md dark:text-white hover:text-primary-container hover:bg-white/5 transition-all font-mono font-bold cursor-pointer">
+                                        className="px-4 py-2 dark:bg-[#262626] border border-white/5 rounded-xl text-md dark:text-white hover:text-primary-container hover:bg-white/5 transition-all font-bold cursor-pointer">
                                         Add
                                     </button>
                                 </div>
@@ -765,7 +765,7 @@ export function PostBusinessPage() {
                                         type="button"
                                         data-testid="add-gallery-image-btn"
                                         onClick={handleAddGalleryImage}
-                                        className="px-4 py-2 dark:bg-[#262626] border border-white/5 rounded-xl text-sm dark:text-white hover:text-primary-container hover:bg-white/5 transition-all font-mono font-bold cursor-pointer"
+                                        className="px-4 py-2 dark:bg-[#262626] border border-white/5 rounded-xl text-sm dark:text-white hover:text-primary-container hover:bg-white/5 transition-all font-bold cursor-pointer"
                                     >
                                         Add Photo
                                     </button>

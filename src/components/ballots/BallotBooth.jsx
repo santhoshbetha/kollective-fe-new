@@ -67,7 +67,7 @@ const BallotBooth = ({ applicationId, authToken: propAuthToken, onVoteSuccess, o
             }
 
             onVoteSuccess(resData);
-        } catch (err) {
+        } catch {
             setErrorResponse({
                 code: 'NETWORK_FAILURE',
                 message: 'Lost connection to decentralized validation protocol.'
@@ -93,7 +93,7 @@ const BallotBooth = ({ applicationId, authToken: propAuthToken, onVoteSuccess, o
                     <div className="text-rose-500 font-bold text-sm mb-3">⚠️ ACCESS RESTRICTED: VOTE CONCLUDED</div>
                     <p className="text-text-secondary text-sm leading-relaxed mb-5">{errorResponse.message}</p>
                     <button
-                        className="bg-surface-container-high border border-white/5 hover:border-white/10 text-text-primary px-6 py-3 cursor-pointer font-mono text-sm tracking-wider uppercase"
+                        className="bg-surface-container-high border border-white/5 hover:border-white/10 text-text-primary px-6 py-3 cursor-pointer text-sm tracking-wider uppercase"
                         onClick={onCancel}
                     >
                         RETURN TO DASHBOARD
@@ -191,8 +191,7 @@ const BallotBooth = ({ applicationId, authToken: propAuthToken, onVoteSuccess, o
                             type="button"
                             onClick={onCancel}
                             disabled={isSubmitting}
-                            className="bg-surface-container-high border border-white/5 text-text-secondary hover:text-text-primary px-6 py-3 cursor-pointer 
-                            font-mono text-md tracking-wider uppercase"
+                            className="bg-surface-container-high border border-white/5 text-text-secondary hover:text-text-primary px-6 py-3 cursor-pointer text-md tracking-wider uppercase"
                         >
                             ABSTAIN & EXIT
                         </button>

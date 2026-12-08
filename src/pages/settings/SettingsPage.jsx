@@ -120,7 +120,7 @@ export const SettingsPage = () => {
         }
 
         return [
-            { id: 'identity', label: 'Profile & Role Identity', icon: 'badge', desc: 'Bio, local jurisdictions, role badge and posting identity', section: 'Identity' },
+            { id: 'identity', label: 'Role & Verification', icon: 'badge', desc: 'Verified badge status, role selection, and credential submissions', section: 'Identity' },
             { id: 'profile', label: 'Edit Profile', icon: 'account_circle', desc: 'Update profile picture, banner, and info', section: 'Identity' },
             { id: 'invitations', label: 'Organization Invitations', icon: 'mail_lock', desc: 'Pending team invites and access grants', section: 'Identity' },
             { id: 'notifications_privacy', label: 'Notifications & Privacy', icon: 'notifications', desc: 'Email/in-app alerts and local jurisdiction visibility', section: 'Preferences' },

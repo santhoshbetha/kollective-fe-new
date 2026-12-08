@@ -803,7 +803,7 @@ export function EventsFeed({ navigate }) {
                             ) : null}
 
                             {(selectedDate || selectedDistance) && (
-                                <button type="button" data-testid="reset-filters-btn" onClick={handleClearFilters} className="text-xs text-text-secondary hover:text-text-primary underline font-bold bg-transparent border-none cursor-pointer font-mono">Reset filters</button>
+                                <button type="button" data-testid="reset-filters-btn" onClick={handleClearFilters} className="text-xs text-text-secondary hover:text-text-primary underline font-bold bg-transparent border-none cursor-pointer">Reset filters</button>
                             )}
                         </div>
                         {/* Event Format Selection Capsule */}
@@ -897,7 +897,7 @@ export function EventsFeed({ navigate }) {
                             <button
                                 type="button"
                                 onClick={handleToday}
-                                className="px-4 py-1.5 border border-black/10 dark:border-white/10 bg-transparent rounded-full text-xs font-bold font-mono text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer"
+                                className="px-4 py-1.5 border border-black/10 dark:border-white/10 bg-transparent rounded-full text-xs font-bold text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer"
                             >
                                 Today
                             </button>

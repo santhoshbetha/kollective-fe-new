@@ -163,7 +163,7 @@ export const EditProfilePage = () => {
                             <input
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none font-mono"
+                                className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none"
                                 type="email"
                                 placeholder="writer@domain.com"
                                 required
@@ -175,7 +175,7 @@ export const EditProfilePage = () => {
                     <div className="space-y-2">
                         <div className="flex justify-between select-none">
                             <label className="text-xs font-black text-text-secondary uppercase tracking-widest block ml-1">Profile Bio</label>
-                            <span className="text-xs font-mono font-bold text-text-secondary/60">{bio.length}/160 characters</span>
+                            <span className="text-xs font-bold text-text-secondary/60">{bio.length}/160 characters</span>
                         </div>
                         <textarea
                             value={bio}
@@ -209,7 +209,7 @@ export const EditProfilePage = () => {
                                 <input
                                     value={website}
                                     onChange={(e) => setWebsite(e.target.value)}
-                                    className="w-full bg-surface-container-low border border-border rounded-xl pl-12 pr-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none font-mono"
+                                    className="w-full bg-surface-container-low border border-border rounded-xl pl-12 pr-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none"
                                     placeholder="https://yourwebsite.com"
                                     type="url"
                                 />
@@ -218,11 +218,14 @@ export const EditProfilePage = () => {
                     </div>
 
                     {/* Master Form Control Actions Row */}
-                    <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-black/5 dark:border-white/5 select-none font-mono text-xs uppercase font-bold tracking-wider">
+                    <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-black/5 dark:border-white/5 select-none text-xs uppercase font-bold tracking-wider">
                         <button
                             type="submit"
                             disabled={isPendingTx}
-                            className="flex-1 sm:flex-none px-8 py-3.5 bg-primary-container text-white rounded-xl font-black hover:brightness-105 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 border-none cursor-pointer outline-none crimson-glow disabled:opacity-40"
+                            className="flex-1 sm:flex-none px-8 py-3.5 bg-primary-container text-white rounded-xl 
+                            font-black hover:brightness-105 active:scale-95 transition-all shadow-md 
+                            flex items-center justify-center gap-2 border-none cursor-pointer outline-none 
+                            crimson-glow disabled:opacity-40"
                         >
                             {isPendingTx ? (
                                 <>

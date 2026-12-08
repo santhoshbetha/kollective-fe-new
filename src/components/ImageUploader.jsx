@@ -1,7 +1,7 @@
 // src/components/ImageUploader.jsx
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { cn } from '../lib/utils';
-import { Upload, Trash2, Edit2, ZoomIn, ZoomOut, RotateCcw, Check, X, Image as ImageIcon } from 'lucide-react';
+import { Upload, Trash2, Edit2, ZoomIn, ZoomOut, RotateCcw, Image as ImageIcon } from 'lucide-react';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/Dialog';
 
@@ -41,6 +41,7 @@ export function ImageUploader({
 
     // Sync incoming value prop with previewImage state
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setPreviewImage(value || '');
     }, [value]);
 
@@ -390,7 +391,7 @@ export function ImageUploader({
                             type="button"
                             data-testid="apply-crop-btn"
                             onClick={handleApplyCrop}
-                            className="px-6 py-2.5 bg-primary-container text-white rounded-xl shadow-lg cursor-pointer text-xs font-black font-mono border-none outline-none crimson-glow"
+                            className="px-6 py-2.5 bg-primary-container text-white rounded-xl shadow-lg cursor-pointer text-xs font-black border-none outline-none crimson-glow"
                         >
                             Apply &amp; Save
                         </Button>

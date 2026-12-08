@@ -511,7 +511,7 @@ export function EditBusinessProposalPage() {
                                     <button
                                         type="button"
                                         onClick={handleAddCustomTag}
-                                        className="px-4 py-2 bg-black/[0.05] dark:bg-[#262626] border border-black/10 dark:border-white/5 rounded-xl text-xs text-text-primary dark:text-white hover:text-primary-container transition-all font-mono font-bold cursor-pointer"
+                                        className="px-4 py-2 bg-black/[0.05] dark:bg-[#262626] border border-black/10 dark:border-white/5 rounded-xl text-xs text-text-primary dark:text-white hover:text-primary-container transition-all font-bold cursor-pointer"
                                     >
                                         Add
                                     </button>

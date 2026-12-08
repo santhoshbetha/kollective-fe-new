@@ -1,5 +1,5 @@
 // src/pages/admin/SecurityBlacklistsPanel.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../api/apiClient';
 import { ShieldAlert, ShieldCheck, Ban, Trash2, Plus, Flame, RefreshCw, Loader2, EyeOff, Globe } from 'lucide-react';
@@ -301,7 +301,7 @@ export const SecurityBlacklistsPanel = ({ onCommandStart, onCommandComplete }) =
                             <button
                                 type="submit"
                                 disabled={addIpMutation.isPending || !ipInput.trim()}
-                                className="px-6 py-3.5 bg-rose-600 hover:bg-rose-500 text-white font-mono text-xs sm:text-sm font-black uppercase tracking-wider rounded-2xl transition-all cursor-pointer border-none outline-none active:scale-95 disabled:opacity-40 flex items-center gap-2 shrink-0 shadow-md"
+                                className="px-6 py-3.5 bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-black uppercase tracking-wider rounded-2xl transition-all cursor-pointer border-none outline-none active:scale-95 disabled:opacity-40 flex items-center gap-2 shrink-0 shadow-md"
                             >
                                 {addIpMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4 stroke-[2.5px]" />}
                                 <span>Ban IP</span>
@@ -371,7 +371,7 @@ export const SecurityBlacklistsPanel = ({ onCommandStart, onCommandComplete }) =
                             <button
                                 type="submit"
                                 disabled={addShadowbanMutation.isPending || !shadowInput.trim()}
-                                className="px-6 py-3.5 bg-amber-600 hover:bg-amber-500 text-white font-mono text-xs sm:text-sm font-black uppercase tracking-wider rounded-2xl transition-all cursor-pointer border-none outline-none active:scale-95 disabled:opacity-40 flex items-center gap-2 shrink-0 shadow-md"
+                                className="px-6 py-3.5 bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-black uppercase tracking-wider rounded-2xl transition-all cursor-pointer border-none outline-none active:scale-95 disabled:opacity-40 flex items-center gap-2 shrink-0 shadow-md"
                             >
                                 {addShadowbanMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Ban className="w-4 h-4 stroke-[2.5px]" />}
                                 <span>Shadow-Ban</span>

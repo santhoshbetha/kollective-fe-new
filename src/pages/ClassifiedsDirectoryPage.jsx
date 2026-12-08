@@ -12,7 +12,6 @@ import {
     Plus,
     MapPin,
     Clock,
-    Tag,
     AlertCircle,
     ArrowUpDown,
     ChevronLeft,
@@ -168,7 +167,6 @@ export const ClassifiedsDirectoryPage = () => {
 
     const [classifiedAds, setClassifiedAds] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [fetchError, setFetchError] = useState(null);
 
     const abortControllerRef = useRef(null);
 
@@ -182,9 +180,9 @@ export const ClassifiedsDirectoryPage = () => {
         abortControllerRef.current = controller;
 
         // 2. Identity-driven cache eviction: completely purge active listings array in memory
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setClassifiedAds([]);
         setIsLoading(true);
-        setFetchError(null);
 
         const context = activeAccount?.type === 'organization' ? 'organization' : 'personal';
         const orgId = activeAccount?.type === 'organization' ? activeAccount?.id : null;
@@ -206,7 +204,6 @@ export const ClassifiedsDirectoryPage = () => {
                     return;
                 }
                 console.error("Failed to load classified ads:", err);
-                setFetchError(err.message || 'Failed to load ads.');
                 setIsLoading(false);
             });
 
@@ -336,7 +333,7 @@ export const ClassifiedsDirectoryPage = () => {
                             value={searchQuery}
                             onChange={handleSearchChange}
                             placeholder="Filter newsprint archives..."
-                            className="w-full bg-[#fbf7f0] dark:bg-[#12100e] border border-[#c8baa6] dark:border-[#383028] rounded-xl py-2.5 pl-9 pr-4 text-sm font-mono text-[#2c221a] dark:text-[#e5dfd3] focus:outline-none focus:border-amber-700 dark:focus:border-amber-500 placeholder:text-[#8e7d6f] dark:placeholder:text-[#686050] transition-colors"
+                            className="w-full bg-[#fbf7f0] dark:bg-[#12100e] border border-[#c8baa6] dark:border-[#383028] rounded-xl py-2.5 pl-9 pr-4 text-sm text-[#2c221a] dark:text-[#e5dfd3] focus:outline-none focus:border-amber-700 dark:focus:border-amber-500 placeholder:text-[#8e7d6f] dark:placeholder:text-[#686050] transition-colors"
                         />
                     </div>
 

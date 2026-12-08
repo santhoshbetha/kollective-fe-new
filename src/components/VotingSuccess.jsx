@@ -48,7 +48,7 @@ const VotingSuccess = ({ applicationId, txTimestamp, onReturn }) => {
 
                 {/* Primary Action */}
                 <button 
-                    className="bg-rose-600 hover:bg-rose-500 text-white font-bold px-6 py-4 font-mono text-sm tracking-wider uppercase w-full cursor-pointer transition-colors" 
+                    className="bg-rose-600 hover:bg-rose-500 text-white font-bold px-6 py-4 text-sm tracking-wider uppercase w-full cursor-pointer transition-colors" 
                     onClick={onReturn}
                 >
                     RETURN TO DASHBOARD

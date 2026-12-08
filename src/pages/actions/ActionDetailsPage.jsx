@@ -313,7 +313,7 @@ export const ActionDetailsPage = () => {
         <button
           type="button"
           onClick={handleAmplify}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-text-secondary hover:text-primary-container hover:border-primary-container/40 transition-all cursor-pointer font-mono"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-text-secondary hover:text-primary-container hover:border-primary-container/40 transition-all cursor-pointer"
         >
           <Share2 className="w-3.5 h-3.5" />
           Amplify

@@ -67,7 +67,7 @@ export function DatePicker({ value, onChange, placeholder = "Pick a date", class
                     <button
                         type="button"
                         data-testid="pick-today-btn"
-                        className="text-xs text-text-secondary hover:underline px-2 py-1 font-mono cursor-pointer bg-transparent border-none"
+                        className="text-xs text-text-secondary hover:underline px-2 py-1 cursor-pointer bg-transparent border-none"
                         onClick={() => handleSelect(new Date())}
                     >
                         Today
@@ -75,7 +75,7 @@ export function DatePicker({ value, onChange, placeholder = "Pick a date", class
                     <button
                         type="button"
                         data-testid="pick-future-btn"
-                        className="text-xs text-primary-container hover:underline px-2 py-1 font-mono cursor-pointer bg-transparent border-none"
+                        className="text-xs text-primary-container hover:underline px-2 py-1 cursor-pointer bg-transparent border-none"
                         onClick={() => {
                             const future = new Date();
                             future.setDate(future.getDate() + 3);

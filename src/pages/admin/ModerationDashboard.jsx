@@ -24,8 +24,7 @@ import {
     Shield,
     Sparkles,
     Terminal,
-    Server,
-    Scale
+    Server
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
@@ -63,8 +62,10 @@ export const ModerationDashboard = ({ initialTab = "queue" } = {}) => {
     // Sync tab when searchParam changes
     useEffect(() => {
         if (queryTab && queryTab !== filter) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setFilter(queryTab);
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [queryTab]);
 
     // Core structural detail selection state references for report / scholar views
@@ -193,7 +194,7 @@ export const ModerationDashboard = ({ initialTab = "queue" } = {}) => {
                             type="button"
                             disabled={isLeaseLoading || isLeaseActionPending}
                             onClick={fetchAndLeaseNextTicket}
-                            className="flex items-center gap-2.5 px-5 py-3 bg-primary-container text-white text-sm font-mono font-black uppercase tracking-wider rounded-2xl hover:brightness-105 transition-all shadow-md disabled:opacity-40 disabled:cursor-not-allowed border-none cursor-pointer outline-none active:scale-95"
+                            className="flex items-center gap-2.5 px-5 py-3 bg-primary-container text-white text-sm font-black uppercase tracking-wider rounded-2xl hover:brightness-105 transition-all shadow-md disabled:opacity-40 disabled:cursor-not-allowed border-none cursor-pointer outline-none active:scale-95"
                         >
                             {isLeaseLoading ? (
                                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -348,7 +349,7 @@ export const ModerationDashboard = ({ initialTab = "queue" } = {}) => {
                                             type="button"
                                             disabled={isLeaseLoading || isLeaseActionPending}
                                             onClick={fetchAndLeaseNextTicket}
-                                            className="mt-3 px-6 py-3 bg-primary-container text-white text-sm font-mono font-black uppercase tracking-wider rounded-2xl hover:brightness-105 cursor-pointer shadow-md transition-all"
+                                            className="mt-3 px-6 py-3 bg-primary-container text-white text-sm font-black uppercase tracking-wider rounded-2xl hover:brightness-105 cursor-pointer shadow-md transition-all"
                                         >
                                             Lease Next Incident
                                         </button>
