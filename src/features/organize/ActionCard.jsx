@@ -147,16 +147,18 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                     </span>
                 </div>
 
-                <div className="flex items-center gap-2 min-w-0 rounded-xl border border-border bg-muted/50 px-2.5 py-2">
-                    <UserHoverCard author={author}>
-                        <span className="text-sm text-muted-foreground truncate">
-                            Organized by{' '}
-                            <span className="font-semibold text-foreground hover:underline">
-                                {author?.name || getOrganizerName(author)}
+                <div className="flex items-center gap-2 min-w-0 overflow-hidden rounded-xl border border-border bg-muted/50 px-2.5 py-2">
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                        <UserHoverCard author={author}>
+                            <span className="block min-w-0 truncate text-sm text-muted-foreground">
+                                Organized by{' '}
+                                <span className="inline-block max-w-full align-bottom truncate min-w-0 font-semibold text-foreground hover:underline">
+                                    {author?.name || getOrganizerName(author)}
+                                </span>
                             </span>
-                        </span>
-                    </UserHoverCard>
-                    <RoleBadge user={author} size="xs" className="ml-auto" />
+                        </UserHoverCard>
+                    </div>
+                    <RoleBadge user={author} size="xs" className="shrink-0 ml-auto" />
                 </div>
 
                 <div className="space-y-2">
@@ -184,14 +186,14 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                 </div>
             </div>
 
-            <div className="relative flex items-center gap-2.5 pt-4 mt-auto border-t border-border/60 select-none">
+            <div className="relative flex flex-col gap-2.5 pt-4 mt-auto border-t border-border/60 select-none">
                 <button
                     type="button"
                     data-testid="support-campaign-btn"
                     disabled={isOrgNonAdmin || rsvpMutation.isPending}
                     onClick={handleSupport}
                     className={cn(
-                        'flex-1 h-10 px-4 rounded-xl text-sm font-semibold tracking-normal flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap',
+                        'w-full h-10 px-4 rounded-xl text-sm font-semibold tracking-normal flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap',
                         isOrgNonAdmin
                             ? 'opacity-40 cursor-not-allowed bg-muted text-muted-foreground border border-border'
                             : isInterested
@@ -203,55 +205,57 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                     <span>{rsvpMutation.isPending ? 'Saving…' : isInterested ? 'Joined' : 'Support Issue'}</span>
                 </button>
 
-                <button
-                    type="button"
-                    data-testid="attend-btn"
-                    disabled={isOrgNonAdmin || rsvpMutation.isPending}
-                    title={isOrgNonAdmin ? orgNonAdminTooltip : undefined}
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        if (isOrgNonAdmin) return;
-                        const targetStatus = isAttending ? 'None' : 'Attending';
-                        rsvpMutation.mutate({ actionId: action?.id, status: targetStatus });
-                        triggerToast(targetStatus === 'Attending' ? 'Marked as Attending!' : 'RSVP Cancelled');
-                    }}
-                    className={cn(
-                        'h-10 px-3.5 rounded-xl border text-sm font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer',
-                        isOrgNonAdmin
-                            ? 'opacity-40 cursor-not-allowed border-border bg-muted text-muted-foreground'
-                            : isAttending
-                                ? 'border-primary/40 bg-primary/10 text-primary'
-                                : 'border-border bg-muted/50 hover:bg-muted text-foreground'
-                    )}
-                >
-                    <CalendarDays className="w-4 h-4" />
-                    <span>{isAttending ? 'Attending ✓' : 'Attend'}</span>
-                </button>
+                <div className="flex items-center gap-2.5">
+                    <button
+                        type="button"
+                        data-testid="attend-btn"
+                        disabled={isOrgNonAdmin || rsvpMutation.isPending}
+                        title={isOrgNonAdmin ? orgNonAdminTooltip : undefined}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            if (isOrgNonAdmin) return;
+                            const targetStatus = isAttending ? 'None' : 'Attending';
+                            rsvpMutation.mutate({ actionId: action?.id, status: targetStatus });
+                            triggerToast(targetStatus === 'Attending' ? 'Marked as Attending!' : 'RSVP Cancelled');
+                        }}
+                        className={cn(
+                            'flex-1 h-10 px-3.5 rounded-xl border text-sm font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer',
+                            isOrgNonAdmin
+                                ? 'opacity-40 cursor-not-allowed border-border bg-muted text-muted-foreground'
+                                : isAttending
+                                    ? 'border-primary/40 bg-primary/10 text-primary'
+                                    : 'border-border bg-muted/50 hover:bg-muted text-foreground'
+                        )}
+                    >
+                        <CalendarDays className="w-4 h-4" />
+                        <span>{isAttending ? 'Attending ✓' : 'Attend'}</span>
+                    </button>
 
-                <button
-                    type="button"
-                    data-testid="interested-btn"
-                    disabled={isOrgNonAdmin || rsvpMutation.isPending}
-                    title={isOrgNonAdmin ? orgNonAdminTooltip : undefined}
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        if (isOrgNonAdmin) return;
-                        const targetStatus = isInterested ? 'None' : 'Interested';
-                        rsvpMutation.mutate({ actionId: action?.id, status: targetStatus });
-                        triggerToast(targetStatus === 'Interested' ? 'Marked as Interested!' : 'RSVP Cancelled');
-                    }}
-                    className={cn(
-                        'h-10 w-10 shrink-0 rounded-xl border flex items-center justify-center transition-colors cursor-pointer',
-                        isOrgNonAdmin
-                            ? 'opacity-40 cursor-not-allowed border-border bg-muted text-muted-foreground'
-                            : isInterested
-                                ? 'border-amber-500/50 bg-amber-500/15 text-amber-500'
-                                : 'border-border bg-muted/40 hover:bg-muted text-foreground'
-                    )}
-                    aria-label={isInterested ? 'Remove saved interest' : 'Save campaign'}
-                >
-                    <Star className={cn('w-4 h-4', isInterested && 'fill-current')} />
-                </button>
+                    <button
+                        type="button"
+                        data-testid="interested-btn"
+                        disabled={isOrgNonAdmin || rsvpMutation.isPending}
+                        title={isOrgNonAdmin ? orgNonAdminTooltip : undefined}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            if (isOrgNonAdmin) return;
+                            const targetStatus = isInterested ? 'None' : 'Interested';
+                            rsvpMutation.mutate({ actionId: action?.id, status: targetStatus });
+                            triggerToast(targetStatus === 'Interested' ? 'Marked as Interested!' : 'RSVP Cancelled');
+                        }}
+                        className={cn(
+                            'h-10 w-10 shrink-0 rounded-xl border flex items-center justify-center transition-colors cursor-pointer',
+                            isOrgNonAdmin
+                                ? 'opacity-40 cursor-not-allowed border-border bg-muted text-muted-foreground'
+                                : isInterested
+                                    ? 'border-amber-500/50 bg-amber-500/15 text-amber-500'
+                                    : 'border-border bg-muted/40 hover:bg-muted text-foreground'
+                        )}
+                        aria-label={isInterested ? 'Remove saved interest' : 'Save campaign'}
+                    >
+                        <Star className={cn('w-4 h-4', isInterested && 'fill-current')} />
+                    </button>
+                </div>
             </div>
         </article>
     );
