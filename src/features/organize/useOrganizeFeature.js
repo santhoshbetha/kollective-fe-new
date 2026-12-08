@@ -6,12 +6,13 @@ import * as api from '../../api/mockApi';
 /**
  * 📡 Hook A: Fetches a standard, non-paginated listing array of community actions
  */
-export function useOrganizeActionsQuery() {
+export function useOrganizeActionsQuery(scope = 'all') {
     const { data, isPending, error } = useQuery({
-        queryKey: ['organize', 'actions', 'list'],
+        queryKey: ['organize', 'actions', 'list', scope],
         queryFn: async () => {
             try {
-                const res = await apiFetch('/actions');
+                const scopeQuery = scope && scope !== 'all' ? `?scope=${encodeURIComponent(scope)}` : '';
+                const res = await apiFetch(`/actions${scopeQuery}`);
                 return res?.data || res?.actions || res;
             } catch (err) {
                 console.warn('Backend actions query failed, falling back to mockApi:', err);

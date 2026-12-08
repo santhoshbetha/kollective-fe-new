@@ -1,5 +1,6 @@
 // src/features/settings/SettingsDashboard.jsx
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import TeamManagement from './TeamManagement';
 import AuditLogs from './AuditLogs';
 import GeneralOrgSettings from './GeneralOrgSettings';
@@ -29,6 +30,7 @@ export default function SettingsDashboard({ activeOrg: propActiveOrg }) {
 
     useEffect(() => {
         if (!selectedOrgId && activeOrg?.id) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setSelectedOrgId(activeOrg.id);
         }
     }, [activeOrg, selectedOrgId]);
@@ -49,6 +51,13 @@ export default function SettingsDashboard({ activeOrg: propActiveOrg }) {
                 <p className="text-base font-medium text-text-secondary max-w-md mx-auto leading-relaxed">
                     You are not currently registered as a contributor, admin, or owner of any organizations inside the mesh network.
                 </p>
+                <Link
+                    to="/organizations/new"
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary-container px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white hover:brightness-110"
+                >
+                    <Building2 className="w-4 h-4" />
+                    Create an organization
+                </Link>
             </div>
         );
     }

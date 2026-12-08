@@ -1,12 +1,13 @@
 // src/pages/PostBusinessPage.jsx
-import React, { useState, useMemo } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCreateBusiness } from '../../features/businesses/useBusinessesFeature';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { ImageUploader } from '../../components/ImageUploader';
 import { uploadProfileImageToR2 } from '../../utils/uploadMedia';
+import { getLocalJurisdictions } from '../../utils/jurisdictionUtils';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
-import { ChevronDown, Check, Info, MapPin, Clock, Plus, X, Sparkles, Building, Briefcase, Globe } from 'lucide-react';
+import { ChevronDown, MapPin, Clock, Plus, X, UploadCloud, Trash2 } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
@@ -50,26 +51,7 @@ export function PostBusinessPage() {
     const user = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
     const isOrg = activeAccount?.type === 'organization';
-
-    if (isOrg) {
-        return (
-            <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-                <div className="p-8 rounded-2xl bg-surface-container border border-outline-variant shadow-sm space-y-4">
-                    <span className="material-symbols-outlined text-4xl text-amber-500">lock</span>
-                    <h2 className="text-2xl font-bold text-text-primary">Personal Profile Required</h2>
-                    <p className="text-text-secondary text-sm">
-                        Organizations are not permitted to register businesses. Please switch to your personal profile to register a business.
-                    </p>
-                    <button
-                        onClick={() => navigate('/businesses')}
-                        className="px-6 py-2.5 rounded-xl bg-primary-container text-white font-bold text-sm cursor-pointer hover:brightness-110"
-                    >
-                        Return to Businesses
-                    </button>
-                </div>
-            </div>
-        );
-    }
+    const localJurisdictions = getLocalJurisdictions(user);
 
     const [formData, setFormData] = useState({
         name: '',
@@ -102,7 +84,10 @@ export function PostBusinessPage() {
     // 🖼️ GALLERY INTAKE (Gap 1): the details page renders a photo gallery, so the
     // registration form must collect the gallery URLs as well.
     const [galleryImages, setGalleryImages] = useState([]);
+    const [galleryFiles, setGalleryFiles] = useState([]);
+    const [isGalleryDragging, setIsGalleryDragging] = useState(false);
     const [galleryUrlInput, setGalleryUrlInput] = useState('');
+    const galleryInputRef = useRef(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [toastMessage, setToastMessage] = useState(null);
 
@@ -148,10 +133,65 @@ export function PostBusinessPage() {
         setGalleryImages((prev) => prev.filter((img) => img !== url));
     };
 
+    const addGalleryFiles = (fileList) => {
+        const files = Array.from(fileList || []);
+        if (files.length === 0) return;
+
+        const acceptedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        const nextFiles = [];
+
+        files.forEach((file) => {
+            if (!acceptedTypes.includes(file.type)) {
+                triggerToast(`${file.name}: only JPG, PNG, and WEBP are supported.`, 'error');
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                triggerToast(`${file.name}: file exceeds the 5MB limit.`, 'error');
+                return;
+            }
+            nextFiles.push({
+                id: `${file.name}-${file.size}-${file.lastModified}-${nextFiles.length}`,
+                file,
+                preview: URL.createObjectURL(file),
+            });
+        });
+
+        if (nextFiles.length > 0) {
+            setGalleryFiles((prev) => [...prev, ...nextFiles]);
+        }
+    };
+
+    const handleGalleryFileSelect = (e) => {
+        addGalleryFiles(e.target.files);
+        if (galleryInputRef.current) galleryInputRef.current.value = '';
+    };
+
+    const handleGalleryDrop = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsGalleryDragging(false);
+        addGalleryFiles(e.dataTransfer.files);
+    };
+
+    const handleRemoveGalleryFile = (id) => {
+        setGalleryFiles((prev) => {
+            const target = prev.find((item) => item.id === id);
+            if (target) URL.revokeObjectURL(target.preview);
+            return prev.filter((item) => item.id !== id);
+        });
+    };
+
     const handleSubmit = async (e) => {
         if (e) e.preventDefault();
         if (!formData.name.trim() || !formData.description.trim()) {
             triggerToast('Please fill out the business name and description.', 'error');
+            return;
+        }
+
+        const missingContact = ['address', 'city', 'state', 'zip', 'email', 'phone']
+            .filter((field) => !String(formData[field] || '').trim());
+        if (missingContact.length > 0) {
+            triggerToast('Please complete the address, city, state, postal code, email, and phone.', 'error');
             return;
         }
 
@@ -163,13 +203,29 @@ export function PostBusinessPage() {
                 finalImageUrl = await uploadProfileImageToR2(formData.image, 'business');
             }
 
+            // Upload queued gallery files through the same R2 presign pipeline used
+            // for profile/business imagery, then persist the final CDN URLs.
+            const uploadedGalleryUrls = [];
+            for (const item of galleryFiles) {
+                try {
+                    const uploadedUrl = await uploadProfileImageToR2(item.file, 'business');
+                    if (typeof uploadedUrl === 'string' && (uploadedUrl.startsWith('http') || uploadedUrl.startsWith('/media/'))) {
+                        uploadedGalleryUrls.push(uploadedUrl);
+                    }
+                } catch (uploadError) {
+                    console.error('Gallery image upload failed:', uploadError);
+                    triggerToast(`${item.file.name} could not be uploaded.`, 'error');
+                }
+            }
+            const finalGallery = [...galleryImages, ...uploadedGalleryUrls];
+
             // Compute formatting values dynamically 
             const computedHours = `${formatTimeDisplay(startTime)} - ${formatTimeDisplay(endTime)}`;
 
             const userCoords = (() => {
                 if (user?.latitude && user?.longitude) return { latitude: user.latitude, longitude: user.longitude };
                 if (typeof user?.location === 'string') {
-                    const m = user.location.match(/POINT\(\s*([-\d\.]+)\s+([-\d\.]+)\s*\)/i);
+                    const m = user.location.match(/POINT\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
                     if (m) return { longitude: parseFloat(m[1]), latitude: parseFloat(m[2]) };
                 }
                 return null;
@@ -194,7 +250,6 @@ export function PostBusinessPage() {
                 established: parseInt(formData.established, 10) || new Date().getFullYear(),
                 year_established: parseInt(formData.established, 10) || new Date().getFullYear(),
                 employees: formData.employees,
-                number_of_employees: parseInt(formData.employees, 10) || 5,
                 hours: computedHours,
                 business_hours: computedHours,
                 image: finalImageUrl,
@@ -202,8 +257,11 @@ export function PostBusinessPage() {
                 services: selectedTags,
                 tags: selectedTags,
                 // 🖼️ GALLERY + SECONDARY MEDIA COORDINATES
-                images: galleryImages,
-                gallery: galleryImages,
+                images: finalGallery,
+                gallery: finalGallery,
+                district_l1: user?.district_l1_id || undefined,
+                district_l2: user?.district_l2_id || undefined,
+                district_l3: user?.district_l3_id || undefined,
                 owner: user?.username || 'anonymous',
                 ownerAvatar: user?.avatar_url || '',
                 rating: 5.0,
@@ -215,8 +273,8 @@ export function PostBusinessPage() {
                     hours: computedHours,
                     services: selectedTags,
                     tags: selectedTags,
-                    images: galleryImages,
-                    gallery: galleryImages,
+                    images: finalGallery,
+                    gallery: finalGallery,
                     employee_range: formData.employees,
                     established: parseInt(formData.established, 10) || new Date().getFullYear(),
                     rating: 5.0,
@@ -240,12 +298,32 @@ export function PostBusinessPage() {
                     triggerToast(err?.message || 'Failed to register business.', 'error');
                 }
             });
-        } catch (err) {
+        } catch {
             setIsSubmitting(false);
             triggerToast('Failed to upload business image. Please try again.', 'error');
         }
     };
 
+
+    if (isOrg) {
+        return (
+            <div className="max-w-2xl mx-auto px-4 py-16 text-center">
+                <div className="p-8 rounded-2xl bg-surface-container border border-outline-variant shadow-sm space-y-4">
+                    <span className="material-symbols-outlined text-4xl text-amber-500">lock</span>
+                    <h2 className="text-2xl font-bold text-text-primary">Personal Profile Required</h2>
+                    <p className="text-text-secondary text-sm">
+                        Organizations are not permitted to register businesses. Please switch to your personal profile to register a business.
+                    </p>
+                    <button
+                        onClick={() => navigate('/businesses')}
+                        className="px-6 py-2.5 rounded-xl bg-primary-container text-white font-bold text-sm cursor-pointer hover:brightness-110"
+                    >
+                        Return to Businesses
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 relative space-y-8 bg-[#090d12]X">
@@ -289,10 +367,10 @@ export function PostBusinessPage() {
                         type="button"
                         data-testid="submit-business-btn"
                         onClick={handleSubmit}
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || createBusinessMutation.isPending}
                         className="flex-1 sm:flex-none px-8 py-3 bg-primary-container text-white rounded-xl font-bold hover:brightness-110 active:scale-95 transition-all crimson-glow flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed border-none shadow-lg cursor-pointer"
                     >
-                        {isSubmitting ? 'Publishing Matrix...' : 'Publish Enterprise'}
+                        {isSubmitting || createBusinessMutation.isPending ? 'Publishing…' : 'Publish Enterprise'}
                     </button>
                 </div>
             </div>
@@ -458,6 +536,25 @@ export function PostBusinessPage() {
                                 />
                             </div>
                         </div>
+                        {localJurisdictions.items.length > 0 && (
+                            <div className="mt-5 pt-4 border-t border-black/5 dark:border-white/5 space-y-2">
+                                <p className="text-[10px] font-black uppercase tracking-widest text-text-secondary font-mono select-none">
+                                    Attached Local Constituencies
+                                </p>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {localJurisdictions.items.map((item) => (
+                                        <span
+                                            key={item.key}
+                                            className="inline-flex items-center gap-1.5 rounded-full border border-primary-container/25 bg-primary-container/10 px-2.5 py-1 text-[10px] font-bold text-primary-container"
+                                        >
+                                            <MapPin className="w-3 h-3" />
+                                            <span className="opacity-60 uppercase tracking-wider font-mono">{item.label}</span>
+                                            <span>{item.value}</span>
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </section>
 
                     {/* Section Matrix: Additional Details Layout */}
@@ -582,11 +679,61 @@ export function PostBusinessPage() {
                                     Gallery Photos
                                 </label>
                                 <p className="text-[12px] text-text-secondary/60 font-sans">
-                                    Add image URLs shown inside the business Gallery section. The first photo is the primary badge in the directory.
+                                    Upload multiple JPG, PNG, or WEBP photos. They appear in the business Gallery section; the first image becomes the directory thumbnail fallback.
                                 </p>
 
-                                {galleryImages.length > 0 && (
+                                <input
+                                    ref={galleryInputRef}
+                                    data-testid="gallery-file-input"
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    multiple
+                                    className="hidden"
+                                    onChange={handleGalleryFileSelect}
+                                />
+
+                                <div
+                                    data-testid="gallery-dropzone"
+                                    onDragOver={(e) => { e.preventDefault(); setIsGalleryDragging(true); }}
+                                    onDragLeave={(e) => { e.preventDefault(); setIsGalleryDragging(false); }}
+                                    onDrop={handleGalleryDrop}
+                                    onClick={() => galleryInputRef.current?.click()}
+                                    className={cn(
+                                        'rounded-2xl border-2 border-dashed p-5 text-center cursor-pointer transition-all select-none',
+                                        isGalleryDragging
+                                            ? 'border-primary-container bg-primary-container/10'
+                                            : 'border-border bg-surface-container-low hover:border-primary-container/40 hover:bg-surface-container'
+                                    )}
+                                >
+                                    <UploadCloud className="w-7 h-7 text-primary-container mx-auto mb-2" />
+                                    <p className="text-xs font-bold text-text-primary">
+                                        Drag &amp; drop photos here, or click to browse
+                                    </p>
+                                    <p className="text-[10px] text-text-secondary/70 mt-1 font-mono uppercase tracking-wider">
+                                        JPG, PNG, WEBP · up to 5MB each
+                                    </p>
+                                </div>
+
+                                {(galleryFiles.length > 0 || galleryImages.length > 0) && (
                                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                        {galleryFiles.map((item) => (
+                                            <div key={item.id} className="relative aspect-square rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 group">
+                                                <img src={item.preview} alt={item.file.name} className="w-full h-full object-cover" />
+                                                <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider text-white truncate max-w-[85%]">
+                                                    Queued
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    data-testid="remove-gallery-file-btn"
+                                                    onClick={() => handleRemoveGalleryFile(item.id)}
+                                                    className="absolute top-1.5 right-1.5 p-1 rounded-lg bg-black/70 text-white border-none cursor-pointer opacity-90 hover:bg-black transition-all"
+                                                    aria-label="Remove queued gallery image"
+                                                >
+                                                    <Trash2 className="w-3 h-3" />
+                                                </button>
+                                            </div>
+                                        ))}
+
                                         {galleryImages.map((imgUrl) => (
                                             <div key={`gallery-preview-${imgUrl}`} className="relative aspect-square rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 group">
                                                 <img src={imgUrl} alt="Gallery preview" className="w-full h-full object-cover" />

@@ -39,8 +39,9 @@ export function useHomeTimeline() {
                     'Voices': 'voices',
                     'Following': 'following',
                     'Popular': 'popular',
+                    'Scholars & Press': 'scholars_press',
                 };
-                const tabName = tabParamMap[activeTab] || (typeof activeTab === 'string' ? activeTab.toLowerCase() : 'all');
+                const tabName = tabParamMap[activeTab] || 'all';
 
                 let filterQuery = '';
                 let sortQuery = 'sort=newest';
@@ -51,6 +52,8 @@ export function useHomeTimeline() {
                     filterQuery = '&feed=following&filter=following';
                 } else if (tabName === 'popular') {
                     sortQuery = 'sort=top';
+                } else if (tabName === 'scholars_press') {
+                    filterQuery = '&author_role=scholars_press';
                 }
 
                 const cursorParam = pageParam ? `&cursor=${pageParam}` : '';
@@ -58,7 +61,7 @@ export function useHomeTimeline() {
                     ? `&country=${encodeURIComponent(detectedCountry)}&country_code=${encodeURIComponent(countryCode || 'US')}`
                     : '';
                 const contextParam = `context=${encodeURIComponent(accountContext)}`;
-                path = `/timeline?tab=${tabName}&${contextParam}&${sortQuery}${filterQuery}${countryParam}${cursorParam}`;
+                path = `/timeline?${contextParam}&tab=${tabName}&${sortQuery}${filterQuery}${countryParam}${cursorParam}`;
             }
 
             let rawData;

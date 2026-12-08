@@ -1,11 +1,11 @@
 // src/features/events/EventsFeed.jsx
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useEventsQuery, useToggleEventInterest, useFilterEvents } from './useEventsFeature';
 import { useStore } from '../../store/useStore';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { EventCard } from '../../components/events/EventCard';
-import { getDisplayLocation, isEventInState, normalizeState, getEventState } from '../../utils/eventUtils';
-import { Filter, ChevronDown, Search, MapPin, Calendar as CalendarIcon, X } from 'lucide-react';
+import { getDisplayLocation, isEventInState, getEventState } from '../../utils/eventUtils';
+import { Filter, ChevronDown, Search, MapPin, Calendar as CalendarIcon, X, ArrowUpDown, Landmark, Building2, Globe2, MapPinned } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Calendar as DayCalendar } from '../../components/ui/calendar';
@@ -40,6 +40,10 @@ export function EventsFeed({ navigate }) {
     // 🗺️ Location & Settings Selectors
     const userState = useStore((state) => state.userState);
     const streetAddress = useStore((state) => state.streetAddress);
+    const userCity = useStore((state) => state.userCity);
+    const districtFederal = useStore((state) => state.districtFederal);
+    const districtStateUpper = useStore((state) => state.districtStateUpper);
+    const districtStateLower = useStore((state) => state.districtStateLower);
     const currentUser = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
 
@@ -54,7 +58,7 @@ export function EventsFeed({ navigate }) {
 
     const userLocationCoords = currentUser?.location && typeof currentUser.location === 'string'
         ? (() => {
-            const match = currentUser.location.match(/POINT\(\s*([-\d\.]+)\s+([-\d\.]+)\s*\)/i);
+            const match = currentUser.location.match(/POINT\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
             return match ? { longitude: parseFloat(match[1]), latitude: parseFloat(match[2]) } : null;
         })()
         : null;
@@ -90,6 +94,11 @@ export function EventsFeed({ navigate }) {
     const canAccessLocalizedFeatures = hasAddressOrCoords || hasState;
 
     const effectiveUserState = detectedUserState;
+    const effectiveUserCity =
+        currentUser?.city_name ||
+        currentUser?.city ||
+        userCity ||
+        (typeof currentUser?.location === 'string' ? currentUser.location : '');
     const [isSearchDropdownOpen, setIsSearchDropdownOpen] = useState(false);
     const searchContainerRef = useRef(null);
 
@@ -102,6 +111,8 @@ export function EventsFeed({ navigate }) {
     const [locationQuery, setLocationQuery] = useState('');
     const [formatFilter, setFormatFilter] = useState('All Events');
     const [categoryFilter, setCategoryFilter] = useState('All');
+    const [scopeFilter, setScopeFilter] = useState('all');
+    const [sortBy, setSortBy] = useState('soonest');
     const [isSearchExpanded, setIsSearchExpanded] = useState(false);
     const [viewMode, setViewMode] = useState('grid');
     const [currentYear, setCurrentYear] = useState(2026);
@@ -205,8 +216,59 @@ export function EventsFeed({ navigate }) {
         if (!activeEventsList) return [];
         const cleanQuery = searchQuery.toLowerCase().trim();
         const isOrg = activeAccount?.type === 'organization';
+        const normalizedCity = String(effectiveUserCity || '').toLowerCase().trim();
 
-        return activeEventsList.filter((event) => {
+        const matchesScope = (event) => {
+            if (scopeFilter === 'all') return true;
+
+            const targetScope = String(
+                event?.target_scope || event?.targetScope || event?.scope || ''
+            ).toLowerCase();
+            const eventCity = String(
+                event?.location?.city || event?.city || event?.city_name || ''
+            ).toLowerCase().trim();
+
+            if (scopeFilter === 'local') {
+                const isLocalScope = ['local', 'city', 'constituency'].includes(targetScope);
+                const sameCity = normalizedCity && eventCity && (eventCity.includes(normalizedCity) || normalizedCity.includes(eventCity));
+
+                const eventDistrictIds = [
+                    event?.location?.district_l1?.id,
+                    event?.location?.district_l2?.id,
+                    event?.location?.district_l3?.id,
+                ]
+                    .filter(Boolean)
+                    .map(String);
+
+                const userDistrictIds = [
+                    currentUser?.district_l1_id,
+                    currentUser?.district_l2_id,
+                    currentUser?.district_l3_id,
+                    districtFederal,
+                    districtStateUpper,
+                    districtStateLower,
+                ]
+                    .filter(Boolean)
+                    .map(String);
+
+                const sharesDistrict = eventDistrictIds.some((id) => userDistrictIds.includes(id));
+
+                return Boolean(isLocalScope || sameCity || sharesDistrict);
+            }
+
+            if (scopeFilter === 'state') {
+                if (['national', 'country', 'world', 'national'].includes(targetScope)) return false;
+                return effectiveUserState ? isEventInState(event, effectiveUserState) : true;
+            }
+
+            if (scopeFilter === 'national') {
+                return ['national', 'country', 'world'].includes(targetScope);
+            }
+
+            return true;
+        };
+
+        const list = activeEventsList.filter((event) => {
             const locStr = getDisplayLocation(event?.location, event) || '';
 
             // 🏛️ CONTEXT-SCOPED EVENTS ISOLATION
@@ -220,12 +282,9 @@ export function EventsFeed({ navigate }) {
                 event?.category === 'Personal'
             );
 
-            if (isOrg) {
-                // Personal-only events must be completely absent when organization context is active
-                if (isPersonalEvent) {
-                    return false;
-                }
-            }
+            if (isOrg && isPersonalEvent) return false;
+
+            if (!matchesScope(event)) return false;
 
             // 🎯 STRICT GEOGRAPHICAL BOUNDARY: Search should not show events outside user's state
             if (effectiveUserState && (cleanQuery || !hasAddressOrCoords)) {
@@ -252,7 +311,27 @@ export function EventsFeed({ navigate }) {
 
             return matchesSearch && matchesLocation && matchesFormat && matchesCategory;
         });
-    }, [events, filteredEventsData, searchQuery, locationQuery, formatFilter, categoryFilter, effectiveUserState, hasAddressOrCoords, activeAccount]);
+
+        const eventTimestamp = (event) => {
+            const raw = event?.start_time || event?.date || event?.displayDate;
+            const parsed = raw ? new Date(raw) : null;
+            return parsed && !Number.isNaN(parsed.getTime()) ? parsed.getTime() : Number.MAX_SAFE_INTEGER;
+        };
+
+        return [...list].sort((a, b) => {
+            if (sortBy === 'attendees') {
+                const aCount = a?.attendeesCount || a?.participants_count || a?.interestedCount || 0;
+                const bCount = b?.attendeesCount || b?.participants_count || b?.interestedCount || 0;
+                return bCount - aCount;
+            }
+            if (sortBy === 'newest') {
+                const aAdded = new Date(a?.inserted_at || a?.created_at || 0).getTime() || 0;
+                const bAdded = new Date(b?.inserted_at || b?.created_at || 0).getTime() || 0;
+                return bAdded - aAdded;
+            }
+            return eventTimestamp(a) - eventTimestamp(b);
+        });
+    }, [events, filteredEventsData, searchQuery, locationQuery, formatFilter, categoryFilter, effectiveUserState, hasAddressOrCoords, activeAccount, scopeFilter, sortBy, effectiveUserCity, currentUser, districtFederal, districtStateUpper, districtStateLower]);
 
     const calendarDays = useMemo(() => {
         const date = new Date(currentYear, currentMonth, 1);
@@ -309,8 +388,9 @@ export function EventsFeed({ navigate }) {
                 if (!isNaN(parsedDate.getTime())) {
                     return parsedDate.getFullYear() === year && parsedDate.getMonth() === month && parsedDate.getDate() === day;
                 }
-            } catch (err) { }
-            return false;
+            } catch {
+                return false;
+            }
         });
     };
 
@@ -356,24 +436,28 @@ export function EventsFeed({ navigate }) {
                 </div>
             )}
 
-            {/* Title Area Row */}
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-8 gap-4 select-none">
+            {/* Compact civic header */}
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-5 gap-4 select-none">
                 <div>
-                    <h1 className="text-4xl font-extrabold flex items-center gap-3 text-text-primary font-headline-lg">
-                        Discover Events <span className="text-2xl">🎉</span>
+                    <div className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary-container mb-1.5">
+                        <MapPinned className="w-3.5 h-3.5" />
+                        <span>Local → National Civic Calendar</span>
+                    </div>
+                    <h1 className="text-2xl sm:text-3xl font-black flex items-center gap-2.5 text-text-primary tracking-tight font-headline-lg">
+                        Discover Events <span className="text-xl">🎉</span>
                     </h1>
-                    <p className="text-text-secondary mt-2 font-semibold text-lg">
-                        Find your next adventure, connect with your community.
+                    <p className="text-text-secondary mt-1 font-medium text-sm sm:text-base max-w-xl">
+                        Upcoming town halls, rallies, co-op meetings, and community gatherings across your local constituencies and city.
                     </p>
                 </div>
-                <div className="flex items-center gap-4 flex-wrap">
+                <div className="flex items-center gap-3 flex-wrap">
                     {/* View Switcher Controls */}
-                    <div className="bg-surface-container-low p-1 rounded-xl flex border border-black/10 dark:border-white/10">
+                    <div className="bg-surface-container-low p-1 rounded-xl flex border border-border">
                         <button
                             type="button"
                             onClick={() => setViewMode('grid')}
                             className={cn(
-                                "px-4 py-1.5 text-xs font-bold rounded-lg flex items-center gap-2 border-none cursor-pointer",
+                                "px-3.5 py-1.5 text-xs font-bold rounded-lg flex items-center gap-2 border-none cursor-pointer",
                                 viewMode === 'grid' ? "bg-primary-container text-white" : "text-text-secondary hover:text-text-primary bg-transparent"
                             )}
                         >
@@ -384,7 +468,7 @@ export function EventsFeed({ navigate }) {
                             type="button"
                             onClick={() => setViewMode('calendar')}
                             className={cn(
-                                "px-4 py-1.5 text-xs font-bold rounded-lg flex items-center gap-2 border-none cursor-pointer",
+                                "px-3.5 py-1.5 text-xs font-bold rounded-lg flex items-center gap-2 border-none cursor-pointer",
                                 viewMode === 'calendar' ? "bg-primary-container text-white" : "text-text-secondary hover:text-text-primary bg-transparent"
                             )}
                         >
@@ -396,7 +480,7 @@ export function EventsFeed({ navigate }) {
                     <button
                         type="button"
                         onClick={() => navigate('/calendar')}
-                        className="flex items-center justify-center gap-2 px-5 py-3 bg-surface-container-low border border-black/10 dark:border-white/10 hover:bg-surface-container-high text-text-primary rounded-lg font-bold transition-all active:scale-95 text-xs uppercase tracking-widest cursor-pointer"
+                        className="flex items-center justify-center gap-2 px-4 py-2.5 bg-card border border-border hover:bg-surface-container-high text-text-primary rounded-xl font-bold transition-all active:scale-95 text-xs uppercase tracking-widest cursor-pointer"
                     >
                         <span className="material-symbols-outlined text-sm text-primary-container">event_available</span>
                         My Schedule
@@ -406,11 +490,57 @@ export function EventsFeed({ navigate }) {
                         type="button"
                         data-testid="create-event-btn"
                         onClick={() => navigate('/events/create')}
-                        className="flex items-center justify-center gap-2 px-6 py-3 bg-primary-container hover:bg-red-700 text-white rounded-lg font-bold transition-all active:scale-95 text-xs uppercase tracking-widest cursor-pointer border-none"
+                        className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary-container hover:brightness-110 text-white rounded-xl font-bold transition-all active:scale-95 text-xs uppercase tracking-widest cursor-pointer border-none crimson-glow"
                     >
                         <span className="material-symbols-outlined text-sm">event</span>
                         Create Event
                     </button>
+                </div>
+            </div>
+
+            {/* Scope pills + in-memory sorting: loads instantly, no Search click required */}
+            <div className="mb-5 flex flex-col xl:flex-row xl:items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 shadow-sm">
+                <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar" role="tablist" aria-label="Event scope">
+                    {[
+                        { id: 'all', label: 'All', Icon: Globe2 },
+                        { id: 'local', label: 'Local', Icon: MapPinned },
+                        { id: 'state', label: effectiveUserState ? `State (${effectiveUserState})` : 'State', Icon: Landmark },
+                        { id: 'national', label: 'National', Icon: Building2 },
+                    ].map(({ id, label, Icon }) => (
+                        <button
+                            key={id}
+                            type="button"
+                            role="tab"
+                            aria-selected={scopeFilter === id}
+                            onClick={() => setScopeFilter(id)}
+                            className={cn(
+                                'shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer',
+                                scopeFilter === id
+                                    ? 'bg-primary-container text-white border-primary-container shadow-sm'
+                                    : 'bg-surface-container-low text-text-secondary border-border hover:text-text-primary hover:border-primary-container/40'
+                            )}
+                        >
+                            <Icon className="w-3.5 h-3.5" />
+                            <span>{label}</span>
+                        </button>
+                    ))}
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                    <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-text-secondary">
+                        <ArrowUpDown className="w-3.5 h-3.5 text-primary-container" />
+                        Sort
+                    </span>
+                    <select
+                        aria-label="Sort events"
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value)}
+                        className="rounded-xl border border-border bg-surface-container-low px-3 py-2 text-xs font-bold text-text-primary outline-none focus:border-primary-container cursor-pointer"
+                    >
+                        <option value="soonest">Soonest First</option>
+                        <option value="newest">Newest Added</option>
+                        <option value="attendees">Most Attendees</option>
+                    </select>
                 </div>
             </div>
 
@@ -728,7 +858,7 @@ export function EventsFeed({ navigate }) {
                                 overscan={8000}
                                 data={filteredEvents}
                                 computeItemKey={(_index, event) => event?.id || event?.title}
-                                listClassName="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 w-full"
+                                listClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 w-full"
                                 itemClassName="h-full flex flex-col"
                                 itemContent={(index, event) => (
                                     <div className="h-full animate-in fade-in duration-150">

@@ -1,14 +1,31 @@
 // src/pages/CommunitiesPage.jsx
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useStore } from '../../store/useStore';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { CommunitiesFeed } from '../../features/communities/CommunitiesFeed';
+import { getLocalJurisdictions } from '../../utils/jurisdictionUtils';
 
 export const CommunitiesPage = () => {
     // 🎛️ Pull dynamic geographic state settings natively out of your unified useStore
     const activeTab = useStore((state) => state.communitiesTab);
     const setActiveTab = useStore((state) => state.setCommunitiesTab);
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+    const currentUser = useAuthStore((state) => state.user);
+    const politicalCountry = useStore((state) => state.politicalCountry);
+    const districtFederal = useStore((state) => state.districtFederal);
+    const districtStateUpper = useStore((state) => state.districtStateUpper);
+    const districtStateLower = useStore((state) => state.districtStateLower);
+    const userCity = useStore((state) => state.userCity);
+    const userState = useStore((state) => state.userState);
+
+    const localJurisdictions = getLocalJurisdictions(currentUser, {
+        politicalCountry,
+        districtFederal,
+        districtStateUpper,
+        districtStateLower,
+        userCity,
+        userState,
+    });
 
     // Dynamic Country Tab Labeling (ipapi.co integration with fallback to "Country")
     const [countryName, setCountryName] = useState('Country');
@@ -26,7 +43,7 @@ export const CommunitiesPage = () => {
                 if (isMounted && data?.country_name) {
                     setCountryName(data.country_name);
                 }
-            } catch (err) {
+            } catch {
                 if (isMounted) {
                     setCountryName('Country');
                 }
@@ -88,6 +105,37 @@ export const CommunitiesPage = () => {
                 </div>
 
                 {/* ⚡ DECENTRALIZED VIRTUALIZED FEED INNER ARCHITECTURE CONTAINER */}
+                {activeTab === 'Local' && (
+                    <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-text-secondary">
+                                <span className="material-symbols-outlined text-[16px] text-primary-container">map</span>
+                                Your local jurisdictions
+                            </div>
+                            <span className="rounded-full border border-border bg-surface-container-low px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-text-secondary">
+                                {localJurisdictions.country === 'IN' ? 'MP / MLA + City' : 'Congress / State Senate / State House + City'}
+                            </span>
+                        </div>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                            {localJurisdictions.items.length > 0 ? (
+                                localJurisdictions.items.map((item) => (
+                                    <span
+                                        key={item.key}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-primary-container/20 bg-primary-container/10 px-2.5 py-1.5 text-[11px] font-bold text-primary-container"
+                                    >
+                                        <span className="text-[9px] font-mono uppercase tracking-wider opacity-70">{item.label}</span>
+                                        <span className="text-text-primary">{item.value}</span>
+                                    </span>
+                                ))
+                            ) : (
+                                <span className="text-xs text-text-secondary">
+                                    Add your city and districts in Settings to personalize the Local feed.
+                                </span>
+                            )}
+                        </div>
+                    </div>
+                )}
+
                 <CommunitiesFeed countryName={countryName} />
 
             </div>

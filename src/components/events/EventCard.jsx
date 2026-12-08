@@ -1,77 +1,8 @@
-import React, { useState } from 'react';
+﻿import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToggleEventInterest } from '../../features/events/useEventsFeature';
 import { getDisplayLocation } from '../../utils/eventUtils';
 import { CategoryGraphic } from '../../components/CategoryGraphic';
-
-const EVENT_CATEGORY_GRAPHICS = {
-    'Music': {
-        url: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=600&q=80',
-        icon: 'music_note',
-        color: 'from-purple-950/80 via-black/40 to-black/80',
-    },
-    'Business & professional': {
-        url: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=600&q=80',
-        icon: 'business_center',
-        color: 'from-slate-950/80 via-black/40 to-black/80',
-    },
-    'Community & culture': {
-        url: 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=600&q=80',
-        icon: 'groups',
-        color: 'from-amber-950/80 via-black/40 to-black/80',
-    },
-    'Performing & visual arts': {
-        url: 'https://images.unsplash.com/photo-1460723237483-7a6dc9d0b212?auto=format&fit=crop&w=600&q=80',
-        icon: 'theater_comedy',
-        color: 'from-rose-950/80 via-black/40 to-black/80',
-    },
-    'Film, media, & entertainment': {
-        url: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=600&q=80',
-        icon: 'movie',
-        color: 'from-indigo-950/80 via-black/40 to-black/80',
-    },
-    'Fitness & Wellness': {
-        url: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=600&q=80',
-        icon: 'fitness_center',
-        color: 'from-emerald-950/80 via-black/40 to-black/80',
-    },
-    'Technology': {
-        url: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=600&q=80',
-        icon: 'terminal',
-        color: 'from-blue-950/80 via-black/40 to-black/80',
-    },
-    'Travel & outdoor': {
-        url: 'https://images.unsplash.com/photo-1501555088652-021faa106b9b?auto=format&fit=crop&w=600&q=80',
-        icon: 'explore',
-        color: 'from-teal-950/80 via-black/40 to-black/80',
-    },
-    'Charity & causes': {
-        url: 'https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=600&q=80',
-        icon: 'volunteer_activism',
-        color: 'from-red-950/80 via-black/40 to-black/80',
-    },
-    'Religion & spirituality': {
-        url: 'https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=600&q=80',
-        icon: 'self_improvement',
-        color: 'from-amber-950/80 via-black/40 to-black/80',
-    },
-    'Family & education': {
-        url: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=600&q=80',
-        icon: 'school',
-        color: 'from-cyan-950/80 via-black/40 to-black/80',
-    },
-    'Seasonal & holiday': {
-        url: 'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=600&q=80',
-        icon: 'celebration',
-        color: 'from-pink-950/80 via-black/40 to-black/80',
-    },
-};
-
-const DEFAULT_EVENT_GRAPHIC = {
-    url: 'https://lh3.googleusercontent.com/aida-public/AB6AXuD9ksWN3ffoNOR2pmCU_J77IFwl9hhLOut8yg3EmzQpTlaR5Hf8lFAohQKRwGxjmEQU1EKOa2K3LriDOS9oQyNxNVoc9fBlxrHJmS23dwNWndRQdmB6jLXkCmKGDmuLsDbriLsLAeKPungn6DgAECaGiUWeOIz8mWO3TUXt5UuNnBt5w-2cE_lc8WMx7-4pgWo4xVvMSn333iHXJItCRu5mD0sd1nXkN3S91vFY5dHZqL0pLaArDYKZSqzoXh6-1wbf6PDmZ5om9FY',
-    icon: 'event',
-    color: 'from-crimson-950/80 via-black/40 to-black/80',
-};
 
 export const EventCard = ({ event, onInterestToggle, isPending }) => {
     const defaultToggleInterest = useToggleEventInterest();
@@ -91,13 +22,12 @@ export const EventCard = ({ event, onInterestToggle, isPending }) => {
     const displayLocation = getDisplayLocation(event?.location, event);
 
     const eventImageUrl = event?.image || event?.cover_image_url || event?.banner_url;
-    const categoryGraphic = EVENT_CATEGORY_GRAPHICS[event?.category] || DEFAULT_EVENT_GRAPHIC;
     const hasValidImage = eventImageUrl && !imgError;
 
     return (
         <article
             onClick={() => navigate(`/events/${event?.id}`)}
-            className="event-card group bg-surface-container-low hover:bg-surface-container rounded-xl overflow-hidden border border-black/10 dark:border-white/10 hover:border-primary-container/30 transition-all shadow-sm hover:shadow-md cursor-pointer flex flex-col justify-between h-full"
+            className="event-card group bg-card hover:bg-surface-container-low rounded-2xl overflow-hidden border border-border hover:border-primary-container/30 transition-all shadow-sm hover:shadow-lg cursor-pointer flex flex-col justify-between h-full"
         >
             <div>
                 {/* Compact Image Header */}
@@ -157,16 +87,22 @@ export const EventCard = ({ event, onInterestToggle, isPending }) => {
             </div>
 
             {/* Compact Action Footer */}
-            <div className="px-4 pb-4 pt-2 flex items-center justify-between border-t border-black/10 dark:border-white/5 mt-auto">
-                <span className="text-xs font-bold text-green-400 font-mono">
-                    {event?.price || 'Free'}
-                </span>
+            <div className="px-4 pb-4 pt-2 flex items-center justify-between gap-2 border-t border-border mt-auto">
+                <div className="flex items-center gap-2 min-w-0 text-[11px] font-bold text-text-secondary">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-surface-container-high px-2 py-1 font-mono">
+                        <span className="material-symbols-outlined text-[13px] text-primary-container">groups</span>
+                        {event?.attendeesCount ?? event?.participants_count ?? event?.interestedCount ?? 0}
+                    </span>
+                    <span className="truncate uppercase tracking-wider font-mono text-[9px]">
+                        {event?.scope || (event?.target_scope === 'national' || event?.target_scope === 'country' ? 'National' : event?.target_scope === 'state' ? 'State' : 'Local')}
+                    </span>
+                </div>
                 <button
                     onClick={handleInterestClick}
                     disabled={isPending}
-                    className={`text-xs font-extrabold px-4 py-1.5 rounded-lg transition-all uppercase tracking-wider border-none cursor-pointer flex items-center gap-1.5 active:scale-95 ${event?.isInterested
+                    className={`text-xs font-extrabold px-3 py-1.5 rounded-lg transition-all uppercase tracking-wider border-none cursor-pointer flex items-center gap-1.5 active:scale-95 disabled:opacity-50 ${event?.isInterested
                         ? 'bg-surface-container-high text-text-secondary hover:bg-surface-container-highest'
-                        : 'bg-primary-container text-white hover:bg-primary-container/80 shadow-md shadow-primary-container/20'
+                        : 'bg-primary-container text-white hover:brightness-110 shadow-md shadow-primary-container/20'
                         }`}
                 >
                     <span className="material-symbols-outlined text-[14px]">

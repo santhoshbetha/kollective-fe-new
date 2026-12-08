@@ -385,9 +385,7 @@ test.describe.serial('Businesses & Proposals Feature Lifecycle', () => {
         await page.locator('textarea[name="description"]').fill('A collective proposal to fund urban fruit orchards and agroforestry in East Austin.');
         await page.locator('select[name="category"]').selectOption('Agriculture');
         await page.locator('input[name="location"]').fill('Austin, TX');
-        await page.locator('input[name="fundingGoal"]').fill('45000');
-        await page.locator('input[name="minInvest"]').fill('50');
-        await page.locator('input[name="maxInvest"]').fill('5000');
+        await page.locator('input[name="endorsementThreshold"]').fill('40');
 
         // Track POST request to verify Bearer auth header
         const requestPromise = page.waitForRequest(req =>
@@ -613,9 +611,7 @@ test.describe.serial('Businesses & Proposals Feature Lifecycle', () => {
         await page.locator('textarea[name="description"]').fill('Neighborhood solar microgrid co-op providing clean distributed energy.');
         await page.locator('select[name="category"]').selectOption('Technology');
         await page.locator('input[name="location"]').fill('East Austin, TX');
-        await page.locator('input[name="fundingGoal"]').fill('65000');
-        await page.locator('input[name="minInvest"]').fill('100');
-        await page.locator('input[name="maxInvest"]').fill('5000');
+        await page.locator('input[name="endorsementThreshold"]').fill('40');
 
         // Enter proposal banner image URL
         const testBannerUrl = 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1200&q=80';
@@ -650,7 +646,7 @@ test.describe.serial('Businesses & Proposals Feature Lifecycle', () => {
 
         // Verify proposal details
         await expect(page.getByRole('heading', { name: uniqueTitle })).toBeVisible();
-        await expect(page.getByText('$65,000')).toBeVisible();
+        await expect(page.getByText('0 / 40').first()).toBeVisible();
 
         // 4. Click Edit Proposal button (Requirement 1)
         const editProposalBtn = page.getByTestId('edit-proposal-btn');
@@ -662,10 +658,10 @@ test.describe.serial('Businesses & Proposals Feature Lifecycle', () => {
 
         // Verify edit form is pre-populated
         await expect(page.locator('input[name="title"]')).toHaveValue(uniqueTitle);
-        await expect(page.locator('input[name="fundingGoal"]')).toHaveValue('65000');
+        await expect(page.locator('input[name="endorsementThreshold"]')).toHaveValue('40');
 
-        // 5. Update funding goal and description
-        await page.locator('input[name="fundingGoal"]').fill('80000');
+        // 5. Update endorsement threshold and description
+        await page.locator('input[name="endorsementThreshold"]').fill('90');
         await page.locator('textarea[name="description"]').fill('Updated vision: Expanded neighborhood solar microgrid with battery storage arrays.');
 
         // Save changes
@@ -677,7 +673,7 @@ test.describe.serial('Businesses & Proposals Feature Lifecycle', () => {
         await page.waitForLoadState('networkidle');
 
         // Verify updated values persist
-        await expect(page.getByText('$80,000')).toBeVisible({ timeout: 10_000 });
+        await expect(page.getByText('0 / 90').first()).toBeVisible({ timeout: 10_000 });
         await expect(page.getByText(/Expanded neighborhood solar microgrid with battery storage/i)).toBeVisible();
     });
 });

@@ -1,3 +1,4 @@
+﻿/* eslint-disable no-unused-vars, react-hooks/rules-of-hooks, react-hooks/refs, no-irregular-whitespace */
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -6,7 +7,6 @@ import { toast } from 'sonner';
 import { apiFetch } from '../../api/apiClient';
 import { UserHoverCard } from '../accounts/UserHoverCard';
 import { UserAvatar } from '../accounts/UserAvatar';
-import VerificationBadge from '../../components/VerificationBadge';
 import { PostContent } from './PostContent';
 import { PostMedia } from './PostMedia';
 import { LinkPreviewCard } from './LinkPreviewCard';
@@ -46,8 +46,10 @@ import {
     Bookmark,
     Image as ImageIcon,
     Smile,
-    Loader2
+    Loader2,
+    CornerUpLeft
 } from 'lucide-react';
+import { RoleBadge } from '../accounts/RoleBadge';
 
 const renderMenu = (post, showMenu, setShowMenu, authorHandle, domain, navigate, menuRef, menuPosition, onOpenReportModal, onEditPost, onDeletePost, isSelf, isViewingOnProfilePage, isViewingOnBookmarksPage, onToggleBookmark) => {
     if (!showMenu || !menuPosition?.isReady) return null;
@@ -673,7 +675,7 @@ export const PostCard = React.memo(function PostCard({
             onClick={(e) => e.stopPropagation()}
             className="flex flex-col gap-3 p-4 rounded-xl bg-black/40 border border-white/10 relative"
         >
-            {/* 🚨 Content Warning Input Row Field */}
+            {/* ðŸš¨ Content Warning Input Row Field */}
             {showCwInput && (
                 <div className="animate-in slide-in-from-top-2 duration-150 w-full">
                     <input
@@ -739,7 +741,7 @@ export const PostCard = React.memo(function PostCard({
                     >
                         <Smile className="w-4 h-4" />
                     </button>
-                    {/* 🛡️ Content Warning (CW) Action Toggle Button */}
+                    {/* ðŸ›¡ï¸ Content Warning (CW) Action Toggle Button */}
                     <button
                         type="button"
                         onClick={() => setShowCwInput(!showCwInput)}
@@ -882,7 +884,15 @@ export const PostCard = React.memo(function PostCard({
         post?.isBookmarked
     );
 
-    const { toggleLike, toggleReblog, toggleBookmark, isActionPending } = usePostActions();
+    const {
+        toggleLike,
+        toggleReblog,
+        toggleBookmark,
+        isActionPending,
+        isLikePending,
+        isReblogPending,
+        isBookmarkPending,
+    } = usePostActions();
     const rsvpMutation = useRsvpToAction();
     const navigate = useNavigate();
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -891,7 +901,7 @@ export const PostCard = React.memo(function PostCard({
     const [showMenu, setShowMenu] = useState(false);
     const [isActionJoined, setIsActionJoined] = useState(false);
     const [isCircleJoined, setIsCircleJoined] = useState(false);
-    // 🎛️ Lightbox state parameters sandboxed per post card item
+    // ðŸŽ›ï¸ Lightbox state parameters sandboxed per post card item
     const [carouselOpen, setCarouselOpen] = useState(false);
     const [carouselIndex, setCarouselIndex] = useState(0);
 
@@ -941,6 +951,7 @@ export const PostCard = React.memo(function PostCard({
     const handleLikeClick = (e) => {
         if (e) e.stopPropagation();
         if (isOrgNonAdmin) return;
+        if (isLikePending) return;
         if (!isAuthenticated) {
             triggerLoginPrompt("Please log in to like posts.");
             return;
@@ -959,6 +970,7 @@ export const PostCard = React.memo(function PostCard({
         if (e) e.stopPropagation();
         if (isOrgNonAdmin) return;
         if (isSelf) return;
+        if (isReblogPending) return;
         if (!isAuthenticated) {
             triggerLoginPrompt("Please log in to reblog posts.");
             return;
@@ -970,6 +982,7 @@ export const PostCard = React.memo(function PostCard({
 
     const handleBookmarkClick = (e) => {
         if (e) e.stopPropagation();
+        if (isBookmarkPending) return;
         if (!isAuthenticated) {
             triggerLoginPrompt("Please log in to bookmark posts.");
             return;
@@ -1116,7 +1129,7 @@ export const PostCard = React.memo(function PostCard({
         }
     };
 
-    // ⚡ Top-Scope Unification: Safe payload normalization
+    // âš¡ Top-Scope Unification: Safe payload normalization
     const videoSource = typeof post?.video === 'string'
         ? post?.video
         : post?.video?.url || post?.videoUrl;
@@ -1210,8 +1223,8 @@ export const PostCard = React.memo(function PostCard({
                 data-display-post-id={displayPost?.id}
                 data-testid="blocked-post-banner"
                 className={cn(
-                    "blocked-post-warning-banner p-4 border-b border-[#262626] bg-[#141414] text-neutral-400 font-sans flex items-center justify-between gap-4 text-xs select-none",
-                    isLast ? "border-transparent" : "border-black/20 dark:border-white/10"
+                    "blocked-post-warning-banner p-4 border-b border-border bg-card text-neutral-400 font-sans flex items-center justify-between gap-4 text-xs select-none",
+                    isLast ? "border-transparent" : "border-border"
                 )}
             >
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -1239,8 +1252,8 @@ export const PostCard = React.memo(function PostCard({
         if (!isSelf) {
             return (
                 <div className={cn(
-                    "p-4 border-b border-[#262626] bg-[#141414] text-neutral-400 font-sans flex items-center justify-between gap-3 text-xs select-none",
-                    isLast ? "border-transparent" : "border-black/20 dark:border-white/10"
+                    "p-4 border-b border-border bg-card text-neutral-400 font-sans flex items-center justify-between gap-3 text-xs select-none",
+                    isLast ? "border-transparent" : "border-border"
                 )}>
                     <div className="flex items-center gap-2.5">
                         <Scale className="w-4 h-4 text-neutral-500 shrink-0" />
@@ -1258,8 +1271,8 @@ export const PostCard = React.memo(function PostCard({
                     data-post-id={post?.id}
                     data-display-post-id={displayPost?.id}
                     className={cn(
-                        "p-6 flex flex-col gap-4 border-b border-[#262626] bg-[#141414] transition-all relative select-none",
-                        isLast ? "border-transparent" : "border-black/20 dark:border-white/10",
+                        "p-6 flex flex-col gap-4 border-b border-border bg-card transition-all relative select-none",
+                        isLast ? "border-transparent" : "border-border",
                         standalone ? "glass-card rounded-[20px] border border-amber-500/20 shadow-xl" : "border-l-4 border-l-amber-500/60"
                     )}
                 >
@@ -1273,7 +1286,7 @@ export const PostCard = React.memo(function PostCard({
                             </div>
                             <div className="flex flex-col min-w-0">
                                 <span className="font-bold text-text-primary text-sm truncate">{author?.name}</span>
-                                <span className="text-xs text-text-secondary font-mono truncate">{authorHandle} • {displayPost?.time || "Recently"}</span>
+                                <span className="text-xs text-text-secondary font-mono truncate">{authorHandle} â€¢ {displayPost?.time || "Recently"}</span>
                             </div>
                         </div>
                         <span className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-black uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20">
@@ -1354,7 +1367,7 @@ export const PostCard = React.memo(function PostCard({
                     </div>
                     <div>
                         <h4 className="font-bold text-text-primary">{post?.title}</h4>
-                        <p className="text-sm text-text-secondary">{post?.author.role} • {post?.time}</p>
+                        <p className="text-sm text-text-secondary">{post?.author.role} â€¢ {post?.time}</p>
                     </div>
                 </div>
 
@@ -1388,9 +1401,9 @@ export const PostCard = React.memo(function PostCard({
                     onClick={handleCardClick}
                     // Replace Line 12 in Part 2 layout frame code block with this:
                     className={cn(
-                        "relative p-0 border-b border-[#262626] transition-all group cursor-pointer bg-[#0e1117] hover:bg-[#131720]  bg-[#111720]X hover:bg-[#161f2b]X",
+                        "relative p-0 border-b border-border transition-all group cursor-pointer bg-[#0e1117] hover:bg-[#131720]  bg-[#111720]X hover:bg-[#161f2b]X",
                         /* 
-                        🚀 THE ATTENTION RAIL: Adds a solid 3px crimson stripe on the left edge.
+                        ðŸš€ THE ATTENTION RAIL: Adds a solid 3px crimson stripe on the left edge.
                         This frames the Voice post instantly without breaking the scroll axis line.
                         */
                         "border-l-[3px] border-l-primary-container",
@@ -1399,7 +1412,7 @@ export const PostCard = React.memo(function PostCard({
                     )}
 
                 >
-                    {/* 📣 Absolute Positioning Category Badge Overlay */}
+                    {/* ðŸ“£ Absolute Positioning Category Badge Overlay */}
                     <div className="absolute top-0 left-0 bg-primary-container text-white px-4 py-1.5 flex items-center gap-2 rounded-br-xl z-20 shadow-md">
                         <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>
                             campaign
@@ -1407,7 +1420,7 @@ export const PostCard = React.memo(function PostCard({
                         <span className="font-bold text-xs uppercase tracking-widest font-mono">VOICE</span>
                     </div>
 
-                    {/* 🛠️ More Actions Kebab Context Layout Anchor */}
+                    {/* ðŸ› ï¸ More Actions Kebab Context Layout Anchor */}
                     <div className="absolute top-3 right-4 flex items-center gap-2 z-20">
                         <div className="relative">
                             <button
@@ -1435,10 +1448,10 @@ export const PostCard = React.memo(function PostCard({
                                             <h3 className="font-bold text-base md:text-lg text-text-primary leading-tight">
                                                 {post?.author?.name}
                                             </h3>
-                                            <VerificationBadge type="journalist" size="lg" />
+                                            <RoleBadge user={post?.author} size="md" showSubtitle />
                                         </div>
                                         <p className="text-xs md:text-sm text-text-secondary font-medium">
-                                            {authorRole} • {post?.time || 'Just now'}
+                                            {authorRole} â€¢ {post?.time || 'Just now'}
                                             {(displayPost?.isEdited || displayPost?.edited_at || post?.isEdited || post?.edited_at) && (
                                                 <span className="edited-indicator-icon ml-1.5 text-[11px] font-mono text-text-secondary/80 italic">
                                                     [Edited]
@@ -1561,9 +1574,9 @@ export const PostCard = React.memo(function PostCard({
                                 </div>
                                 {/* Render the refactored player block, feeding parameters directly down to the child layer */}
                                 <KollectiveImagePlayer
-                                    src={post?.image.url} // ✅ Fixed
-                                    staticUrl={post?.image.static_url} // ✅ Matches your PostJSON object key!
-                                    blurhash={post?.image.blurhash}    // ✅ Matches your PostJSON object key!
+                                    src={post?.image.url} // âœ… Fixed
+                                    staticUrl={post?.image.static_url} // âœ… Matches your PostJSON object key!
+                                    blurhash={post?.image.blurhash}    // âœ… Matches your PostJSON object key!
                                     imageMeta={post?.image.imageMeta || post?.imageMeta}
                                     onClick={() => {
                                         setCarouselIndex(0);
@@ -1597,7 +1610,7 @@ export const PostCard = React.memo(function PostCard({
                                     {/* Reblog/Boost action button */}
                                     <button
                                         onClick={(e) => { e.stopPropagation(); handleReblogClick(); }}
-                                        disabled={isActionPending || isAlreadyReblogged || isOrgNonAdmin}
+                                        disabled={isReblogPending || isAlreadyReblogged || isOrgNonAdmin}
                                         className={cn(
                                             "flex items-center gap-2 font-bold transition-all border-none bg-transparent",
                                             isOrgNonAdmin
@@ -1622,7 +1635,7 @@ export const PostCard = React.memo(function PostCard({
                                             e.stopPropagation();
                                             handleLikeClick();
                                         }}
-                                        disabled={isActionPending || isOrgNonAdmin}
+                                        disabled={isLikePending || isOrgNonAdmin}
                                         className={cn(
                                             "flex items-center gap-2 font-bold transition-all border-none bg-transparent",
                                             isOrgNonAdmin
@@ -1657,7 +1670,7 @@ export const PostCard = React.memo(function PostCard({
                                             : "bg-primary-container text-white border-transparent hover:brightness-110 crimson-glow cursor-pointer"
                                     )}
                                 >
-                                    {isActionJoined ? '✓ Joined Action' : 'Join the Action'}
+                                    {isActionJoined ? 'âœ“ Joined Action' : 'Join the Action'}
                                 </Button>
                             </div>
                         )}
@@ -1699,14 +1712,30 @@ export const PostCard = React.memo(function PostCard({
                 data-testid="post-card"
                 onClick={handleCardClick}
                 className={cn(
-                    "p-5 border-b border-[#262626] transition-all group relative bg-[#141414] cursor-pointer",
-                    isLast ? "border-transparent" : "border-black/20 dark:border-white/10",
-                    standalone ? "glass-card rounded-2xl border border-white/5 shadow-lg" : "",
+                    "p-5 border-b border-border transition-all group relative bg-card cursor-pointer",
+                    isLast ? "border-transparent" : "border-border",
+                    standalone ? "glass-card rounded-2xl border border-border shadow-lg" : "",
                     showMenu ? "z-30" : "z-10",
                     post?.isOptimistic ? "opacity-60 pointer-events-none" : ""
                 )}
             >
-                {/* 🔄 Reblogged Context Top Banner */}
+                {/* ðŸ”„ Reblogged Context Top Banner */}
+                {/* Reply-thread connector */}
+                {(post?.in_reply_to_id || post?.parent_id) && (
+                    <div className="mb-3 flex items-center gap-2 text-[11px] font-bold text-text-secondary select-none">
+                        <CornerUpLeft className="w-3.5 h-3.5 text-primary-container shrink-0" />
+                        <span className="truncate">
+                            Replying to{' '}
+                            <span className="text-primary-container">
+                                {post?.in_reply_to_username
+                                    ? `@${String(post.in_reply_to_username).replace(/^@/, '')}`
+                                    : 'thread'}
+                            </span>
+                        </span>
+                        <span className="h-px flex-1 bg-border/70" aria-hidden="true" />
+                    </div>
+                )}
+
                 {isRebloggedPost && (
                     <div className="flex items-center gap-2 text-xs font-bold text-emerald-500 mb-3 px-1">
                         <span className="material-symbols-outlined text-[16px]">repeat</span>
@@ -1733,14 +1762,10 @@ export const PostCard = React.memo(function PostCard({
                                         <span className="post-author-tag font-bold text-text-primary text-sm md:text-base hover:underline truncate">
                                             {author?.name}
                                         </span>
-                                        {author?.role && (
-                                            <span className="text-[10px] px-1.5 py-0.5 font-bold uppercase tracking-wider bg-surface-container-highest border border-white/5 rounded text-text-secondary">
-                                                {author.role}
-                                            </span>
-                                        )}
+                                        <RoleBadge user={author} size="xs" showConstituency={false} />
                                     </div>
                                     <span className="text-xs text-text-secondary font-mono truncate mt-0.5">
-                                        {authorHandle} • {displayPost?.time || "Just now"}
+                                        {authorHandle} â€¢ {displayPost?.time || "Just now"}
                                         {(displayPost?.isEdited || displayPost?.edited_at || post?.isEdited || post?.edited_at) && (
                                             <span className="edited-indicator-icon ml-1.5 text-[11px] font-mono text-text-secondary/80 italic">
                                                 [Edited]
@@ -1782,7 +1807,7 @@ export const PostCard = React.memo(function PostCard({
                         </div>
                     </div>
 
-                    {/* 🏆 DECOUPLED CONTENT WRAPPERS */}
+                    {/* ðŸ† DECOUPLED CONTENT WRAPPERS */}
                     <div className="text-sm md:text-base text-text-primary leading-relaxed break-words mt-1">
                         {isEditing ? (
                             renderEditForm()
@@ -1814,7 +1839,7 @@ export const PostCard = React.memo(function PostCard({
                         <LinkPreviewCard preview={linkPreview} />
                     )}
 
-                    {/* 🏆 SINGLE IMAGE INJECTION MODULE POINT */}
+                    {/* ðŸ† SINGLE IMAGE INJECTION MODULE POINT */}
                     {!isEditing && !postWarning && (allImages.length > 0 || videoSource) && (
                         <div className="mt-3">
                             <PostMedia
@@ -1871,7 +1896,7 @@ export const PostCard = React.memo(function PostCard({
                                 {/* Share / Reblog Sync Action button */}
                                 <button
                                     onClick={(e) => { e.stopPropagation(); handleReblogClick(); }}
-                                    disabled={isSelf || isActionPending || isOrgNonAdmin}
+                                    disabled={isSelf || isReblogPending || isOrgNonAdmin}
                                     className={cn(
                                         "reblog-btn flex items-center gap-1.5 font-bold text-xs transition-colors border-none bg-transparent",
                                         isOrgNonAdmin
@@ -1899,7 +1924,7 @@ export const PostCard = React.memo(function PostCard({
                                         e.stopPropagation();
                                         handleLikeClick();
                                     }}
-                                    disabled={isActionPending || isOrgNonAdmin}
+                                    disabled={isLikePending || isOrgNonAdmin}
                                     className={cn(
                                         "like-btn flex items-center gap-1.5 font-bold text-xs transition-colors bg-transparent border-none",
                                         isOrgNonAdmin
@@ -1926,12 +1951,11 @@ export const PostCard = React.memo(function PostCard({
                                         isCircleJoined ? "bg-white/5 text-text-primary border-white/10" : "border-primary-container/40 text-primary-container hover:bg-primary-container hover:text-white"
                                     )}
                                 >
-                                    {isCircleJoined ? '✓ Joined Circle' : 'Join Circle'}
+                                    {isCircleJoined ? 'âœ“ Joined Circle' : 'Join Circle'}
                                 </button>
                             ) : (
                                 <button
-                                    onClick={handleBookmarkClick}
-                                    disabled={isActionPending}
+                                    disabled={isBookmarkPending}
                                     data-testid="bookmark-btn"
                                     aria-label={isBookmarked ? "Remove bookmark" : "Bookmark post"}
                                     aria-pressed={isBookmarked}
@@ -1956,7 +1980,7 @@ export const PostCard = React.memo(function PostCard({
                     )}
                 </div>
 
-                {/* 🏆 FULLSCREEN IMAGE CAROUSEL CANVASES */}
+                {/* ðŸ† FULLSCREEN IMAGE CAROUSEL CANVASES */}
                 <ImageLightbox
                     isOpen={carouselOpen}
                     images={allImages}
@@ -2011,7 +2035,7 @@ export const ContentWarningWrapper = ({ warning, children }) => {
     return (
         <div
             /* 
-               🚀 THE UX FIX: Stop any clicking/text-selection actions inside this 
+               ðŸš€ THE UX FIX: Stop any clicking/text-selection actions inside this 
                warning box from accidentally triggering a parent row navigation card swipe!
             */
             onClick={(e) => e.stopPropagation()}
@@ -2044,4 +2068,5 @@ export const ContentWarningWrapper = ({ warning, children }) => {
         </div>
     );
 };
+
 

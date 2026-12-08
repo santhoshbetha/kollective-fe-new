@@ -1,16 +1,32 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserHoverCard } from '../../components/accounts/UserHoverCard';
+import { RoleBadge } from '../../components/accounts/RoleBadge';
+import { useEndorseProposal } from './useProposalsFeature';
+import { CheckCircle2, HeartHandshake, Users } from 'lucide-react';
 
-export const BusinessProposalCard = ({ prop }) => {
+export const BusinessProposalCard = ({ prop, scopeLabel = 'local' }) => {
     const navigate = useNavigate();
+    const endorseMutation = useEndorseProposal();
     const [imgFailed, setImgFailed] = useState(false);
 
-    const statusColors = prop.status === 'Hot'
-        ? 'bg-primary-container/20 text-primary-container border-primary-container/30'
-        : prop.status === 'Active'
-            ? 'bg-green-500/20 text-green-400 border-green-500/30'
-            : 'bg-surface-container-high text-text-secondary border-white/5';
+    const endorsements = prop.endorsements_count ?? prop.upvotes_count ?? prop.endorsementCount ?? 0;
+    const threshold = prop.endorsement_threshold ?? prop.endorsementThreshold ?? 25;
+    const endorsed = Boolean(prop.endorsed_by_me ?? prop.endorsedByMe);
+    const progress = threshold > 0 ? Math.min(100, Math.round((endorsements / threshold) * 100)) : 0;
+    const quorumReached = prop.quorum_reached ?? endorsements >= threshold;
+
+    const handleEndorse = (e) => {
+        e.stopPropagation();
+        if (endorseMutation.isPending) return;
+        endorseMutation.mutate(prop.id);
+    };
+
+    const statusColors = quorumReached
+        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+        : prop.status === 'Hot'
+            ? 'bg-primary-container/15 text-primary-container border-primary-container/25'
+            : 'bg-surface-container-high text-text-secondary border-border';
 
     const ownerHandle = typeof prop.owner === 'string'
         ? prop.owner
@@ -21,32 +37,41 @@ export const BusinessProposalCard = ({ prop }) => {
         prop.author?.avatar_url || prop.user?.avatar || prop.user?.avatar_url;
 
     const proposalImage = prop.image || prop.profile_image_url;
+    const proposer = prop.proposer || prop.owner || prop.user || prop.author || {
+        name: ownerHandle,
+        username: ownerHandle,
+        avatar: ownerAvatarUrl,
+    };
+    const scopeBadgeLabel = String(scopeLabel || 'local').toUpperCase();
 
     return (
         <article
             key={prop.id}
             data-testid="proposal-card"
             onClick={() => navigate(`/proposals/${prop.id}`, { state: { returnTab: 'proposals' } })}
-            className="glass-card border border-white/10 p-4 sm:p-5 rounded-2xl group cursor-pointer transition-all hover:border-primary-container/30 bg-surface-container-low/90 hover:bg-surface-container-low shadow-md hover:shadow-xl relative overflow-hidden flex flex-col justify-between gap-3"
+            className="glass-card border border-border p-4 sm:p-5 rounded-2xl group cursor-pointer transition-all hover:border-primary-container/35 bg-card hover:bg-surface-container-low shadow-sm hover:shadow-xl hover:-translate-y-0.5 relative overflow-hidden flex flex-col justify-between gap-3"
         >
             <div className="absolute top-0 right-0 w-28 h-28 bg-primary-container/5 rounded-full blur-2xl -mr-12 -mt-12 group-hover:bg-primary-container/10 transition-colors pointer-events-none"></div>
 
             <div>
                 {/* Header Row */}
                 <div className="flex justify-between items-center mb-2.5">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                         <div className="w-8 h-8 bg-primary-container/10 rounded-lg flex items-center justify-center text-primary-container border border-primary-container/20 shrink-0">
                             <span className="material-symbols-outlined text-[16px]">
                                 {prop.category === 'Infrastructure' ? 'deck' : prop.category === 'Agriculture' ? 'agriculture' : 'electric_bolt'}
                             </span>
                         </div>
-                        <span className="text-[14px] font-extrabold uppercase tracking-wider text-text-secondary/70">
-                            {prop.category}
+                        <span className="text-[12px] font-extrabold uppercase tracking-wider text-text-secondary/70 truncate">
+                            {String(prop.category || 'General').replace(/_/g, ' ')}
+                        </span>
+                        <span className="rounded-md border border-border bg-surface-container-low px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-text-secondary shrink-0">
+                            {scopeBadgeLabel}
                         </span>
                     </div>
 
-                    <span className={`px-2 py-0.5 rounded-md text-[13px] font-extrabold border uppercase tracking-wider ${statusColors}`}>
-                        {prop.status || 'Active'}
+                    <span className={`px-2 py-0.5 rounded-md text-[11px] font-extrabold border uppercase tracking-wider shrink-0 ${statusColors}`}>
+                        {quorumReached ? 'Quorum reached' : (prop.status || 'Seeking support')}
                     </span>
                 </div>
 
@@ -76,7 +101,7 @@ export const BusinessProposalCard = ({ prop }) => {
 
                 {/* Creator Avatar & Handle Node */}
                 <div className="flex items-center gap-2 mt-3 pt-2.5 border-t border-black/5 dark:border-white/5 select-none min-w-0">
-                    <UserHoverCard author={prop.proposer || prop.owner || prop.user || prop.author || { name: ownerHandle, username: ownerHandle, avatar: ownerAvatarUrl }}>
+                    <UserHoverCard author={proposer}>
                         <div className="flex items-center gap-2 min-w-0 cursor-pointer">
                             {ownerAvatarUrl && !imgFailed ? (
                                 <img
@@ -94,32 +119,62 @@ export const BusinessProposalCard = ({ prop }) => {
                                     {ownerHandle ? ownerHandle[0].toUpperCase() : 'P'}
                                 </div>
                             )}
-                            <span className="text-xs font-bold text-text-secondary truncate font-mono hover:underline">@{ownerHandle}</span>
+                            <span className="text-xs font-bold text-text-secondary truncate min-w-0 font-mono hover:underline">@{ownerHandle}</span>
                         </div>
                     </UserHoverCard>
+                    <RoleBadge user={proposer} size="xs" className="ml-auto" />
                 </div>
             </div>
 
             <div className="space-y-3 pt-2">
-                {/* Progress Bar */}
-                <div className="space-y-1.5 bg-surface-container-lowest/40 p-2.5 rounded-xl border border-white/5">
-                    <div className="flex justify-between text-sm font-bold">
-                        <span className="text-text-secondary">Goal: <span className="text-text-primary">${prop.fundingGoal ? prop.fundingGoal.toLocaleString() : '0'}</span></span>
-                        <span className="text-primary-container font-extrabold">{prop.percent || 0}% funded</span>
+                {/* Community endorsement / quorum progress */}
+                <div className="space-y-1.5 bg-surface-container-low/60 p-2.5 rounded-xl border border-border">
+                    <div className="flex justify-between text-xs font-bold">
+                        <span className="inline-flex items-center gap-1.5 text-text-secondary">
+                            <Users className="w-3.5 h-3.5 text-primary-container" />
+                            {endorsements} / {threshold} endorsements
+                        </span>
+                        <span className={quorumReached ? 'text-emerald-500 font-extrabold' : 'text-primary-container font-extrabold'}>
+                            {quorumReached ? 'Quorum met' : `${progress}%`}
+                        </span>
                     </div>
-                    <div className="h-1.5 w-full bg-surface-container rounded-full overflow-hidden border border-white/5">
-                        <div className="h-full bg-primary-container" style={{ width: `${Math.min(prop.percent || 0, 100)}%` }}></div>
+                    <div
+                        className="h-2 w-full bg-surface-container rounded-full overflow-hidden border border-border"
+                        role="progressbar"
+                        aria-valuenow={progress}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label="Community endorsement progress"
+                    >
+                        <div
+                            className={quorumReached ? 'h-full bg-emerald-500' : 'h-full bg-primary-container'}
+                            style={{ width: `${progress}%` }}
+                        />
                     </div>
-                    <div className="flex justify-between text-xs text-text-secondary/80 font-mono">
-                        <span>{prop.daysLeft || 0} days left</span>
-                        <span>{prop.participants || '0 Members'}</span>
+                    <div className="flex justify-between text-[10px] text-text-secondary/80 font-mono uppercase tracking-wider">
+                        <span>{prop.city || prop.location || 'Local district'}</span>
+                        <span>{quorumReached ? 'Ready for assembly' : `${Math.max(0, threshold - endorsements)} more needed`}</span>
                     </div>
                 </div>
 
-                {/* Investment Info */}
-                <div className="flex items-center justify-between text-sm pt-1 border-t border-white/5">
-                    <span className="text-text-secondary/90 text-xs">Min Investment:</span>
-                    <span className="text-text-primary font-bold text-xs">${prop.minInvest || 0} - ${prop.maxInvest >= 1000 ? `${prop.maxInvest / 1000}k` : (prop.maxInvest || 0)}</span>
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-border">
+                    <span className="text-[10px] text-text-secondary/80 font-mono uppercase tracking-wider truncate">
+                        {prop.cooperative_model ? 'Co-op governed' : 'Community proposal'}
+                    </span>
+                    <button
+                        type="button"
+                        data-testid="endorse-proposal-btn"
+                        onClick={handleEndorse}
+                        disabled={endorseMutation.isPending}
+                        aria-pressed={endorsed}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50 disabled:cursor-wait ${endorsed
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                            : 'bg-primary-container border-primary-container text-white hover:brightness-110'
+                            }`}
+                    >
+                        {endorsed ? <CheckCircle2 className="w-3.5 h-3.5" /> : <HeartHandshake className="w-3.5 h-3.5" />}
+                        <span>{endorseMutation.isPending ? 'Saving…' : endorsed ? 'Endorsed' : 'Endorse'}</span>
+                    </button>
                 </div>
             </div>
         </article>

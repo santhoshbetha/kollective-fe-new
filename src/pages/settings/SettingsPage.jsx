@@ -1,10 +1,9 @@
 // src/pages/SettingsPage.jsx
-import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useStore } from '../../store/useStore';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useTranslation } from '../../components/locales';
-import { UserAvatar } from '../../components/accounts/UserAvatar';
 import { Loader2, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
@@ -18,11 +17,12 @@ const InvitationsList = lazy(() => import('./InvitationsList'));
 const SettingsDashboard = lazy(() => import('../../features/settings/SettingsDashboard'));
 const BlockedProfilesForm = lazy(() => import('../../features/settings/BlockedProfilesForm').then(m => ({ default: m.BlockedProfilesForm || m.default })));
 const MutedProfilesForm = lazy(() => import('../../features/settings/MutedProfilesForm').then(m => ({ default: m.MutedProfilesForm || m.default })));
+const IdentitySettingsForm = lazy(() => import('../../features/settings/IdentitySettingsForm').then(m => ({ default: m.IdentitySettingsForm })));
+const NotificationPrivacySettingsForm = lazy(() => import('../../features/settings/NotificationPrivacySettingsForm').then(m => ({ default: m.NotificationPrivacySettingsForm })));
 
 export const SettingsPage = () => {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
-    const currentUser = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
@@ -64,6 +64,7 @@ export const SettingsPage = () => {
         const personalIllegalTabs = ['org_workspace'];
 
         if (isOrg && orgIllegalTabs.includes(activeSettingsTab)) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setActiveSettingsTab('index');
             setSearchParams({ tab: 'index' }, { replace: true });
         } else if (!isOrg && personalIllegalTabs.includes(activeSettingsTab)) {
@@ -91,11 +92,13 @@ export const SettingsPage = () => {
         }
 
         if (resolvedTab !== activeSettingsTab) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setActiveSettingsTab(resolvedTab);
         }
-    }, [searchParams, isOrg, activeSettingsTab, setSearchParams]);
+    }, [searchParams, isOrg, activeSettingsTab, setSearchParams, navigate]);
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setVisitedTabs((prev) => {
             if (prev.has(activeSettingsTab)) return prev;
             const next = new Set(prev);
@@ -108,23 +111,27 @@ export const SettingsPage = () => {
     const settingsMenu = useMemo(() => {
         if (isOrg) {
             return [
-                { id: 'index', label: t('pref_heading'), icon: 'settings_accessibility', desc: t('pref_desc') },
-                { id: 'profile', label: 'Edit Organization Profile', icon: 'account_circle', desc: "Update organization's profile bio, banner, and info" },
-                { id: 'org_workspace', label: 'Workspace & Team', icon: 'corporate_fare', desc: 'Manage org roster, invite contributors & audit logs' }
+                { id: 'identity', label: 'Profile & Role Identity', icon: 'badge', desc: 'Organization role badge and posting identity', section: 'Identity' },
+                { id: 'profile', label: 'Edit Organization Profile', icon: 'account_circle', desc: "Update organization's profile bio, banner, and info", section: 'Identity' },
+                { id: 'org_workspace', label: 'Workspace & Team', icon: 'corporate_fare', desc: 'Manage org roster, invite contributors & audit logs', section: 'Organization' },
+                { id: 'notifications_privacy', label: 'Notifications & Privacy', icon: 'notifications', desc: 'Org alerts and local jurisdiction visibility', section: 'Preferences' },
+                { id: 'index', label: 'Appearance & Preferences', icon: 'settings_accessibility', desc: 'Theme, language, locale, and interface preferences', section: 'Preferences' },
             ];
         }
 
         return [
-            { id: 'index', label: t('pref_heading'), icon: 'settings_accessibility', desc: t('pref_desc') },
-            { id: 'profile', label: 'Edit Profile', icon: 'account_circle', desc: 'Update profile picture, banner, and info' },
-            { id: 'invitations', label: 'Organization Invitations', icon: 'mail_lock', desc: 'Pending team invites and access grants' },
-            { id: 'email', label: 'Email Configuration', icon: 'mail', desc: 'Manage your contact email addresses' },
-            { id: 'password', label: 'Security & Keys', icon: 'lock', desc: 'Modify entry passwords and authorization keys' },
-            { id: 'blocked_profiles', label: 'Blocked Profiles', icon: 'block', desc: 'Manage restricted profiles blocked from your timeline' },
-            { id: 'muted_profiles', label: 'Muted Profiles', icon: 'volume_off', desc: 'Manage muted feeds and hidden response cards' },
-            { id: 'account', label: 'Danger Zone', icon: 'gavel', desc: 'Permanent account destruction matrices' }
+            { id: 'identity', label: 'Profile & Role Identity', icon: 'badge', desc: 'Bio, local jurisdictions, role badge and posting identity', section: 'Identity' },
+            { id: 'profile', label: 'Edit Profile', icon: 'account_circle', desc: 'Update profile picture, banner, and info', section: 'Identity' },
+            { id: 'invitations', label: 'Organization Invitations', icon: 'mail_lock', desc: 'Pending team invites and access grants', section: 'Identity' },
+            { id: 'notifications_privacy', label: 'Notifications & Privacy', icon: 'notifications', desc: 'Email/in-app alerts and local jurisdiction visibility', section: 'Preferences' },
+            { id: 'index', label: 'Appearance & Preferences', icon: 'settings_accessibility', desc: 'Theme, language, locale, and interface preferences', section: 'Preferences' },
+            { id: 'blocked_profiles', label: 'Blocked Profiles', icon: 'block', desc: 'Manage restricted profiles blocked from your timeline', section: 'Community' },
+            { id: 'muted_profiles', label: 'Muted Profiles', icon: 'volume_off', desc: 'Manage muted feeds and hidden response cards', section: 'Community' },
+            { id: 'password', label: 'Security & Keys', icon: 'lock', desc: 'Modify entry passwords and authorization keys', section: 'Security' },
+            { id: 'email', label: 'Email Configuration', icon: 'mail', desc: 'Manage your contact email addresses', section: 'Security' },
+            { id: 'account', label: 'Danger Zone', icon: 'gavel', desc: 'Deactivate or permanently delete your account', section: 'Security' },
         ];
-    }, [isOrg, t]);
+    }, [isOrg]);
 
     const handleTabChange = (tabId) => {
         const orgIllegalTabs = ['invitations', 'email', 'password', 'account'];
@@ -154,11 +161,11 @@ export const SettingsPage = () => {
     if (!isAuthenticated) return null;
 
     return (
-        <div className="w-full max-w-full lg:max-w-none mx-auto flex flex-col lg:flex-row gap-8 pb-20 text-left font-sans">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 flex flex-col lg:flex-row gap-8 pb-20 text-left font-sans">
             {/* Left Hand Sidebar Navigation Column */}
             <div className={cn(
                 "w-full flex flex-col gap-4 shrink-0 select-none transition-all duration-300",
-                isSidebarCollapsed ? "lg:w-20" : "lg:w-80"
+                isSidebarCollapsed ? "lg:w-20" : "lg:w-72"
             )}>
                 <div className={cn(
                     "flex items-center justify-between border-b border-white/5 pb-4 min-h-[57px]",
@@ -189,46 +196,53 @@ export const SettingsPage = () => {
                     </button>
                 </div>
 
-                <div className="flex flex-col gap-1.5 bg-[#141414] border border-[#262626] p-2 shadow-xl rounded-2xl">
-                    {settingsMenu.map((menuItem) => {
+                <div className="flex flex-col gap-1.5 bg-card border border-border p-2 shadow-sm rounded-xl">
+                    {settingsMenu.map((menuItem, menuIndex) => {
                         const isTabActive = activeSettingsTab === menuItem.id;
+                        const showSection = menuItem.section && settingsMenu[menuIndex - 1]?.section !== menuItem.section;
                         return (
-                            <button
-                                key={menuItem.id}
-                                type="button"
-                                title={isSidebarCollapsed ? menuItem.label : undefined}
-                                onClick={() => handleTabChange(menuItem.id)}
-                                className={cn(
-                                    "flex items-center gap-4 w-full p-3 lg:p-4 text-left rounded-xl transition-all border border-transparent cursor-pointer bg-transparent group outline-none relative",
-                                    isSidebarCollapsed ? "lg:justify-center lg:px-2" : "",
-                                    isTabActive
-                                        ? "bg-surface-container-high border-white/5 text-text-primary shadow-md font-extrabold"
-                                        : "text-text-secondary hover:bg-white/[0.015] hover:text-text-primary"
+                            <div key={menuItem.id} className="contents">
+                                {showSection && !isSidebarCollapsed && (
+                                    <div className="px-3.5 pt-3 pb-1 first:pt-1 text-[9px] font-black uppercase tracking-[0.18em] text-text-secondary/60 select-none">
+                                        {menuItem.section}
+                                    </div>
                                 )}
-                            >
-                                <div className={cn(
-                                    "w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 transition-colors select-none",
-                                    isTabActive
-                                        ? "bg-primary-container/20 border-primary-container/20 text-primary-container font-black"
-                                        : "bg-surface-container border-white/5 text-text-secondary group-hover:text-text-primary"
-                                )}>
-                                    <span className="material-symbols-outlined text-[20px] font-bold">{menuItem.icon}</span>
-                                </div>
-                                <div className={cn(
-                                    "flex flex-col min-w-0 transition-opacity duration-200",
-                                    isSidebarCollapsed ? "lg:hidden" : "flex"
-                                )}>
-                                    <span className="text-base font-bold tracking-tight dark:text-white whitespace-nowrap">{menuItem.label}</span>
-                                    <span className="text-[13px] text-text-secondary/50 font-medium truncate mt-0.5">{menuItem.desc}</span>
-                                </div>
-                            </button>
+                                <button
+                                    type="button"
+                                    title={isSidebarCollapsed ? menuItem.label : undefined}
+                                    onClick={() => handleTabChange(menuItem.id)}
+                                    className={cn(
+                                        "flex items-center gap-4 w-full p-3 lg:p-4 text-left rounded-xl transition-all border border-transparent cursor-pointer bg-transparent group outline-none relative",
+                                        isSidebarCollapsed ? "lg:justify-center lg:px-2" : "",
+                                        isTabActive
+                                            ? "bg-surface-container-high border-border text-text-primary shadow-md font-extrabold"
+                                            : "text-text-secondary hover:bg-white/[0.015] hover:text-text-primary"
+                                    )}
+                                >
+                                    <div className={cn(
+                                        "w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 transition-colors select-none",
+                                        isTabActive
+                                            ? "bg-primary-container/20 border-primary-container/20 text-primary-container font-black"
+                                            : "bg-surface-container border-border text-text-secondary group-hover:text-text-primary"
+                                    )}>
+                                        <span className="material-symbols-outlined text-[20px] font-bold">{menuItem.icon}</span>
+                                    </div>
+                                    <div className={cn(
+                                        "flex flex-col min-w-0 transition-opacity duration-200",
+                                        isSidebarCollapsed ? "lg:hidden" : "flex"
+                                    )}>
+                                        <span className="text-base font-bold tracking-tight dark:text-white whitespace-nowrap">{menuItem.label}</span>
+                                        <span className="text-[13px] text-text-secondary/50 font-medium truncate mt-0.5">{menuItem.desc}</span>
+                                    </div>
+                                </button>
+                            </div>
                         );
                     })}
                 </div>
             </div>
 
             {/* Right Hand Dynamic Settings Sub-Form Canvas Area */}
-            <div className="flex-1 min-w-0 bg-[#141414] border border-[#262626] p-6 sm:p-8 shadow-2xl relative min-h-[500px] rounded-2xl w-full">
+            <div className="flex-1 min-w-0 bg-card border border-border p-6 sm:p-8 shadow-sm relative min-h-[500px] rounded-xl w-full">
                 {activeSettingsTab !== 'index' && (
                     <button
                         type="button"
@@ -238,37 +252,6 @@ export const SettingsPage = () => {
                         <span className="material-symbols-outlined text-[16px] font-bold">arrow_back</span>
                         <span>Return to Preferences</span>
                     </button>
-                )}
-
-                {/* Profile Shortcut Card Element Row Banner */}
-                {activeSettingsTab === 'index' && (
-                    <div
-                        onClick={() => handleTabChange('profile')}
-                        className="mb-6 p-4 bg-surface-container-lowest/50 border border-white/10 hover:border-primary-container/40 rounded-xl flex items-center justify-between cursor-pointer hover:bg-surface-container-high/40 hover:shadow-lg transition-all group select-none"
-                    >
-                        <div className="flex items-center gap-4 min-w-0">
-                            <UserAvatar
-                                user={isOrg ? activeAccount : currentUser}
-                                className="w-14 h-14 shrink-0 text-lg font-bold"
-                                roundedClassName="rounded-none"
-                            />
-                            <div className="min-w-0">
-                                <h3 className="font-extrabold text-xl text-text-primary group-hover:text-primary-container transition-colors flex items-center gap-2 tracking-tight">
-                                    <span>{isOrg ? 'Edit Organization Profile' : 'Edit Profile'}</span>
-                                    <span className="material-symbols-outlined text-sm opacity-50 group-hover:translate-x-1 transition-transform font-bold">arrow_forward</span>
-                                </h3>
-                                <p className="text-md text-text-secondary mt-0.5 font-medium truncate">
-                                    {isOrg
-                                        ? "Update organization's profile picture, banner, and public information"
-                                        : "Update your profile picture, banner, and personal information"}
-                                </p>
-                            </div>
-                        </div>
-                        <div className="hidden sm:flex items-center gap-1 text-xs font-bold text-primary-container uppercase tracking-wider bg-primary-container/10 border border-primary-container/20 px-3.5 py-2 rounded-xl shrink-0 group-hover:bg-primary-container group-hover:text-white transition-all">
-                            <span>Edit</span>
-                            <span className="material-symbols-outlined text-[16px] font-bold">edit</span>
-                        </div>
-                    </div>
                 )}
 
                 {/* ⚡ LOAD LAZY CONTENT WITH INSTANT TAB CACHING */}
@@ -282,6 +265,16 @@ export const SettingsPage = () => {
                         {visitedTabs.has('index') && (
                             <div className={activeSettingsTab === 'index' ? 'block' : 'hidden'}>
                                 <AppPreferencesForm />
+                            </div>
+                        )}
+                        {visitedTabs.has('identity') && (
+                            <div className={activeSettingsTab === 'identity' ? 'block' : 'hidden'}>
+                                <IdentitySettingsForm />
+                            </div>
+                        )}
+                        {visitedTabs.has('notifications_privacy') && (
+                            <div className={activeSettingsTab === 'notifications_privacy' ? 'block' : 'hidden'}>
+                                <NotificationPrivacySettingsForm />
                             </div>
                         )}
                         {visitedTabs.has('profile') && (

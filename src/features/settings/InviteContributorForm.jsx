@@ -1,15 +1,14 @@
 // src/features/settings/InviteContributorForm.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { apiFetch } from '../../api/apiClient';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { UserPlus, AlertCircle, CheckCircle2, Send, Loader2 } from 'lucide-react';
-import { cn } from "@/lib/utils"; // Adjust to your layout utility directory helper path
 
 export default function InviteContributorForm({ activeOrgId, onInviteSuccess }) {
     const activeAccount = useAuthStore((state) => state.activeAccount);
     const orgId = activeOrgId || activeAccount?.id || '';
 
-    const [email, setEmail] = useState('');
+    const [identifier, setIdentifier] = useState('');
     const [role, setRole] = useState('contributor');
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState(null);
@@ -25,12 +24,12 @@ export default function InviteContributorForm({ activeOrgId, onInviteSuccess }) 
             // Hits the real BE endpoint: POST /api/v1/org-admin/organizations/:org_id/invite
             const response = await apiFetch(`/org-admin/organizations/${orgId}/invite`, {
                 method: 'POST',
-                body: JSON.stringify({ email, role })
+                body: JSON.stringify({ email: identifier.trim(), handle: identifier.trim(), role })
             });
             const newInvite = response?.data || response;
 
-            setSuccessMessage(`Invitation dispatched to ${email}!`);
-            setEmail('');
+            setSuccessMessage(`Invitation dispatched to ${identifier.trim()}!`);
+            setIdentifier('');
             setRole('contributor');
 
             if (onInviteSuccess) {
@@ -74,15 +73,15 @@ export default function InviteContributorForm({ activeOrgId, onInviteSuccess }) 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4 font-sans">
                 <div className="w-full flex flex-col gap-2">
                     <label className="text-sm font-extrabold text-text-secondary uppercase tracking-wider select-none">
-                        Email Address
+                        Email or @handle
                     </label>
                     <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="writer@domain.com"
+                        type="text"
+                        value={identifier}
+                        onChange={(e) => setIdentifier(e.target.value)}
+                        placeholder="writer@domain.com or @alice"
                         required
-                        className="w-full bg-white dark:bg-[#111111] border border-white/10 dark:border-white/5 rounded-xl px-4 py-3 text-base text-text-primary font-bold placeholder:text-text-secondary/30 focus:outline-none focus:border-primary-container transition-colors"
+                        className="w-full bg-card border border-border rounded-xl px-4 py-3 text-base text-text-primary font-bold placeholder:text-text-secondary/30 focus:outline-none focus:border-primary-container transition-colors"
                     />
                 </div>
 
@@ -97,9 +96,9 @@ export default function InviteContributorForm({ activeOrgId, onInviteSuccess }) 
                             data-testid="role-assignment-dropdown"
                             className="role-assignment-dropdown w-full bg-white dark:bg-[#111111] border border-white/10 dark:border-white/5 rounded-xl px-4 py-3 text-base font-bold text-text-primary focus:outline-none focus:border-primary-container cursor-pointer transition-colors"
                         >
-                            <option value="contributor" className="bg-white dark:bg-[#111111]">Contributor (Write)</option>
-                            <option value="admin" className="bg-white dark:bg-[#111111]">Admin (Manage Roster)</option>
-                            <option value="editor" className="bg-white dark:bg-[#111111]">Editor (Review)</option>
+                            <option value="contributor" className="bg-white dark:bg-[#111111]">Contributor / Journalist (Write)</option>
+                            <option value="editor" className="bg-white dark:bg-[#111111]">Editor / Scholar Reviewer</option>
+                            <option value="admin" className="bg-white dark:bg-[#111111]">Admin (Manage roster & publish)</option>
                         </select>
                     </div>
 

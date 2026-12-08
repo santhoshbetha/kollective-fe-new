@@ -1,21 +1,44 @@
 // src/pages/CreateActionPage.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCreateAction } from '../../features/organize/useOrganizeFeature';
 import { useAuthStore } from '../../store/auth/useAuthStore';
+import { getLocalJurisdictions } from '../../utils/jurisdictionUtils';
 import { DatePicker } from '../../components/ui/date-picker';
 import { cn } from "@/lib/utils"; // Adjust to your project utility directory location
+import { X, Building2, UserRound, Target, Landmark, Users, MessagesSquare } from 'lucide-react';
+
+const ISSUE_CATEGORIES = [
+    'Infrastructure & Transit',
+    'Education',
+    'Healthcare',
+    'Environment & Water',
+    'Housing',
+    'Local Economy & Co-Ops',
+    'Civic Transparency',
+];
 
 export function CreateActionPage() {
     const navigate = useNavigate();
     const createActionMutation = useCreateAction();
     const currentUser = useAuthStore((state) => state.user);
+    const activeAccount = useAuthStore((state) => state.activeAccount);
+    const isOrgActive = activeAccount?.type === 'organization';
+    const memberships = (currentUser?.memberships || []).filter((m) => m?.status === 'active' && m?.organization);
+    const localJurisdictions = getLocalJurisdictions(currentUser);
 
     const [step, setStep] = useState(1);
     const [formData, setFormData] = useState({
         type: 'Protest',
         title: '',
         description: '',
+        issueCategory: 'Civic Transparency',
+        demand: '',
+        scope: 'local',
+        targetOfficial: '',
+        supporterGoal: '100',
+        civicDiscussion: true,
+        hostId: isOrgActive ? String(activeAccount.id) : 'personal',
         format: 'In-Person',
         venue: '',
         address: '',
@@ -121,6 +144,20 @@ export function CreateActionPage() {
             title: formData.title.trim(),
             name: formData.title.trim(),
             description: formData.description.trim(),
+            demand: (formData.demand || formData.description).trim(),
+            issue_category: formData.issueCategory,
+            supporter_goal: parseInt(formData.supporterGoal, 10) || 100,
+            target_official: formData.targetOfficial.trim(),
+            civic_discussion: formData.civicDiscussion,
+            organization_id: formData.hostId !== 'personal' ? formData.hostId : undefined,
+            metadata: {
+                issue_category: formData.issueCategory,
+                supporter_goal: parseInt(formData.supporterGoal, 10) || 100,
+                demand: (formData.demand || formData.description).trim(),
+                target_official: formData.targetOfficial.trim(),
+                civic_discussion: formData.civicDiscussion,
+                scope: formData.scope,
+            },
             format: formData.format,
             participation_format: participationFormat,
             venue: formData.venue.trim(),
@@ -134,8 +171,8 @@ export function CreateActionPage() {
             time: formattedTime,
             start_time: isoStartTime,
             end_time: isoEndTime,
-            scope: 'local',
-            target_scope: 'local',
+            scope: formData.scope,
+            target_scope: formData.scope === 'national' ? 'country' : formData.scope,
             latitude: currentUser?.latitude || 30.2672,
             longitude: currentUser?.longitude || -97.7431,
             origin_state: currentUser?.state || currentUser?.origin_state || 'TX',
@@ -166,6 +203,14 @@ export function CreateActionPage() {
                     <span className="material-symbols-outlined text-base">arrow_back</span>
                     Back to Organize
                 </button>
+                <button
+                    type="button"
+                    onClick={() => navigate('/organize')}
+                    aria-label="Close campaign creator"
+                    className="p-2 rounded-xl border border-border bg-card text-text-secondary hover:text-text-primary hover:border-primary-container/40 transition-all cursor-pointer"
+                >
+                    <X className="w-5 h-5" />
+                </button>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -190,10 +235,10 @@ export function CreateActionPage() {
 
                         <div className="ml-auto text-right">
                             <h1 className="font-headline-md text-xl md:text-2xl font-black text-white tracking-tight">
-                                Initiate New Action
+                                Start an Issue Campaign
                             </h1>
                             <p className="text-text-secondary text-xs font-mono uppercase tracking-wider mt-0.5">
-                                Step {step} of 2: {step === 1 ? 'Defining the Mission' : 'Location & Logistics'}
+                                Step {step} of 2: {step === 1 ? 'Core Issue & Demand' : 'Targeting, Logistics & Momentum'}
                             </p>
                         </div>
                     </div>
@@ -267,6 +312,49 @@ export function CreateActionPage() {
                                         />
                                         {errors.description && <p data-testid="description-error" className="text-red-400 text-xs font-mono font-bold mt-1.5 uppercase tracking-wide select-none"> {errors.description}</p>}
                                     </div>
+
+                                    {/* Issue classification chips */}
+                                    <div>
+                                        <label className="block font-bold text-xs text-text-secondary uppercase tracking-wider mb-2 font-mono select-none">
+                                            Issue Category
+                                        </label>
+                                        <div className="flex flex-wrap gap-1.5" data-testid="issue-category-chips">
+                                            {ISSUE_CATEGORIES.map((category) => (
+                                                <button
+                                                    key={category}
+                                                    type="button"
+                                                    data-testid={`issue-category-${category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                                                    onClick={() => handleInputChange('issueCategory', category)}
+                                                    className={cn(
+                                                        'rounded-full border px-3 py-1.5 text-[11px] font-bold transition-all cursor-pointer',
+                                                        formData.issueCategory === category
+                                                            ? 'border-primary-container/40 bg-primary-container/15 text-primary-container'
+                                                            : 'border-border bg-surface-container-low text-text-secondary hover:text-text-primary hover:border-primary-container/30'
+                                                    )}
+                                                >
+                                                    {category}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Concrete civic demand */}
+                                    <div>
+                                        <label className="block font-bold text-xs text-text-secondary uppercase tracking-wider mb-2 font-mono select-none">
+                                            The Concrete Demand
+                                        </label>
+                                        <textarea
+                                            data-testid="action-demand-input"
+                                            className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3.5 text-text-primary dark:text-white focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all font-sans text-sm md:text-base font-normal min-h-[96px] resize-none"
+                                            placeholder="What must change, who decides it, and by when? e.g. Restore funding for the Eastside bus line in the FY27 city budget."
+                                            rows="3"
+                                            value={formData.demand}
+                                            onChange={(e) => handleInputChange('demand', e.target.value)}
+                                        />
+                                        <p className="mt-1.5 text-[11px] text-text-secondary/70 font-medium">
+                                            A clear demand makes a campaign winnable and easy to support.
+                                        </p>
+                                    </div>
                                 </div>
                             </div>
                         )}
@@ -274,8 +362,199 @@ export function CreateActionPage() {
                         {/* Step 2 Content Layout */}
                         {step === 2 && (
                             <div className="space-y-8 animate-in fade-in duration-200">
+                                {/* Jurisdiction & multi-constituency targeting */}
+                                <div className="rounded-2xl border border-border bg-surface-container-low p-5 space-y-5">
+                                    <div className="flex items-center gap-2 pb-3 border-b border-border select-none">
+                                        <div className="w-8 h-8 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
+                                            <Landmark className="w-4 h-4" />
+                                        </div>
+                                        <div>
+                                            <h3 className="font-black text-text-primary text-sm uppercase tracking-wider font-mono">
+                                                Jurisdiction Target
+                                            </h3>
+                                            <p className="text-[11px] text-text-secondary font-medium">
+                                                Choose who this campaign is aimed at, from your block to the nation.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-3 gap-2 select-none">
+                                        {[
+                                            { id: 'local', label: 'Local', desc: 'Neighborhood / district' },
+                                            { id: 'state', label: 'State', desc: 'Statewide' },
+                                            { id: 'national', label: 'National', desc: 'Countrywide' },
+                                        ].map((option) => (
+                                            <button
+                                                key={option.id}
+                                                type="button"
+                                                data-testid={`campaign-scope-${option.id}`}
+                                                onClick={() => handleInputChange('scope', option.id)}
+                                                className={cn(
+                                                    'rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer',
+                                                    formData.scope === option.id
+                                                        ? 'border-primary-container bg-primary-container/10 text-text-primary'
+                                                        : 'border-border bg-card text-text-secondary hover:text-text-primary hover:border-primary-container/40'
+                                                )}
+                                            >
+                                                <span className="block text-xs font-black uppercase tracking-wider">{option.label}</span>
+                                                <span className="block text-[10px] font-medium opacity-70">{option.desc}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+
+                                    {formData.scope === 'local' && localJurisdictions.items.length > 0 && (
+                                        <div className="space-y-2">
+                                            <p className="text-[10px] font-black uppercase tracking-widest text-text-secondary font-mono">
+                                                Auto-attached constituencies
+                                            </p>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {localJurisdictions.items.map((item) => (
+                                                    <span
+                                                        key={item.key}
+                                                        className="inline-flex items-center gap-1.5 rounded-full border border-primary-container/25 bg-primary-container/10 px-2.5 py-1 text-[10px] font-bold text-primary-container"
+                                                    >
+                                                        <Target className="w-3 h-3" />
+                                                        {item.label}: {item.value}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    <div>
+                                        <label className="block font-bold text-xs text-text-secondary uppercase tracking-wider mb-2 font-mono select-none">
+                                            Target Official or Body <span className="opacity-50 normal-case tracking-normal">(optional)</span>
+                                        </label>
+                                        <input
+                                            data-testid="action-target-official-input"
+                                            className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all font-sans text-sm font-medium"
+                                            placeholder="e.g. City Council Transportation Committee"
+                                            type="text"
+                                            value={formData.targetOfficial}
+                                            onChange={(e) => handleInputChange('targetOfficial', e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Organizer identity & momentum goal */}
+                                <div className="rounded-2xl border border-border bg-surface-container-low p-5 space-y-5">
+                                    <div className="flex items-center gap-2 pb-3 border-b border-border select-none">
+                                        <div className="w-8 h-8 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
+                                            <Users className="w-4 h-4" />
+                                        </div>
+                                        <div>
+                                            <h3 className="font-black text-text-primary text-sm uppercase tracking-wider font-mono">
+                                                Organizer &amp; Momentum
+                                            </h3>
+                                            <p className="text-[11px] text-text-secondary font-medium">
+                                                Set the public attribution and the supporter milestone.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <label className="block font-bold text-xs text-text-secondary uppercase tracking-wider font-mono select-none">
+                                            Posting As
+                                        </label>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                            <button
+                                                type="button"
+                                                data-testid="host-identity-personal"
+                                                onClick={() => handleInputChange('hostId', 'personal')}
+                                                className={cn(
+                                                    'flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer',
+                                                    formData.hostId === 'personal'
+                                                        ? 'border-primary-container bg-primary-container/10 text-text-primary'
+                                                        : 'border-border bg-card text-text-secondary hover:text-text-primary hover:border-primary-container/40'
+                                                )}
+                                            >
+                                                <UserRound className="w-4 h-4 shrink-0 text-primary-container" />
+                                                <span className="min-w-0">
+                                                    <span className="block text-xs font-black uppercase tracking-wider truncate">
+                                                        {currentUser?.display_name || currentUser?.name || currentUser?.username || 'My profile'}
+                                                    </span>
+                                                    <span className="block text-[10px] font-medium opacity-70">Individual</span>
+                                                </span>
+                                            </button>
+                                            {memberships.map((m) => (
+                                                <button
+                                                    key={m.organization.id}
+                                                    type="button"
+                                                    data-testid={`host-identity-org-${m.organization.id}`}
+                                                    onClick={() => handleInputChange('hostId', String(m.organization.id))}
+                                                    className={cn(
+                                                        'flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer',
+                                                        formData.hostId === String(m.organization.id)
+                                                            ? 'border-primary-container bg-primary-container/10 text-text-primary'
+                                                            : 'border-border bg-card text-text-secondary hover:text-text-primary hover:border-primary-container/40'
+                                                    )}
+                                                >
+                                                    <Building2 className="w-4 h-4 shrink-0 text-primary-container" />
+                                                    <span className="min-w-0">
+                                                        <span className="block text-xs font-black uppercase tracking-wider truncate">
+                                                            {m.organization.name || m.organization.display_name || m.organization.username}
+                                                        </span>
+                                                        <span className="block text-[10px] font-medium opacity-70">Organization</span>
+                                                    </span>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block font-bold text-xs text-text-secondary uppercase tracking-wider mb-2 font-mono select-none">
+                                                Supporter Goal
+                                            </label>
+                                            <div className="relative">
+                                                <Target className="w-4 h-4 text-text-secondary/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                                <input
+                                                    data-testid="supporter-goal-input"
+                                                    type="number"
+                                                    min="10"
+                                                    step="10"
+                                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 text-text-primary dark:text-white focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all font-mono text-sm font-bold"
+                                                    value={formData.supporterGoal}
+                                                    onChange={(e) => handleInputChange('supporterGoal', e.target.value)}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label className="block font-bold text-xs text-text-secondary uppercase tracking-wider mb-2 font-mono select-none">
+                                                Civic Discussion
+                                            </label>
+                                            <button
+                                                type="button"
+                                                data-testid="civic-discussion-toggle"
+                                                onClick={() => handleInputChange('civicDiscussion', !formData.civicDiscussion)}
+                                                className={cn(
+                                                    'flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-3 transition-all cursor-pointer text-left',
+                                                    formData.civicDiscussion
+                                                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                                        : 'border-border bg-card text-text-secondary'
+                                                )}
+                                            >
+                                                <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider font-mono">
+                                                    <MessagesSquare className="w-4 h-4" />
+                                                    {formData.civicDiscussion ? 'Assembly enabled' : 'Assembly off'}
+                                                </span>
+                                                <span className={cn(
+                                                    'relative h-5 w-9 rounded-full transition-colors shrink-0',
+                                                    formData.civicDiscussion ? 'bg-emerald-500' : 'bg-border'
+                                                )}>
+                                                    <span className={cn(
+                                                        'absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all',
+                                                        formData.civicDiscussion ? 'left-[1.15rem]' : 'left-0.5'
+                                                    )} />
+                                                </span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div>
-                                    <h2 className="font-headline-md text-lg md:text-xl font-bold text-text-primary dark:text-white mb-6 uppercase tracking-wider font-mono select-none">Location & Logistics</h2>
+                                    <h2 className="font-headline-md text-lg md:text-xl font-bold text-text-primary dark:text-white mb-6 uppercase tracking-wider font-mono select-none">Location &amp; Logistics</h2>
 
                                     {/* Format Toggle Switch */}
                                     <div className="mb-6 select-none font-mono">
@@ -447,9 +726,12 @@ export function CreateActionPage() {
                                 }}
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-[#141414] via-transparent to-transparent"></div>
-                            <div className="absolute top-4 left-4 font-mono select-none">
+                            <div className="absolute top-4 left-4 font-mono select-none flex flex-wrap gap-1.5">
                                 <span className="bg-primary-container text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-white/20 shadow-sm crimson-glow">
                                     {formData.type}
+                                </span>
+                                <span className="bg-black/60 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-white/20 shadow-sm">
+                                    {formData.issueCategory}
                                 </span>
                             </div>
                         </div>
@@ -465,9 +747,26 @@ export function CreateActionPage() {
                                 </div>
                             </div>
 
-                            <p className="text-sm md:text-sm text-text-secondary line-clamp-3 mb-6 leading-relaxed font-normal min-h-[3rem]">
+                            <p className="text-sm md:text-sm text-text-secondary line-clamp-3 mb-4 leading-relaxed font-normal min-h-[3rem]">
                                 {formData.description.trim() || "Your action's core objective will appear here as you define the mission in step 1."}
                             </p>
+
+                            {formData.demand.trim() && (
+                                <p className="text-xs text-text-primary/90 mb-4 leading-relaxed border-l-2 border-primary-container/50 pl-3">
+                                    <span className="font-mono font-black uppercase tracking-wider text-primary-container text-[10px] block mb-0.5">Demand</span>
+                                    {formData.demand.trim()}
+                                </p>
+                            )}
+
+                            <div className="mb-4 space-y-1 select-none">
+                                <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-text-secondary">
+                                    <span>{formData.scope === 'national' ? 'National' : formData.scope === 'state' ? 'State' : 'Local'} target</span>
+                                    <span className="text-primary-container">{Math.max(1, parseInt(formData.supporterGoal, 10) || 100)} supporters</span>
+                                </div>
+                                <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                                    <div className="h-full w-[8%] bg-primary-container" />
+                                </div>
+                            </div>
 
                             <div className="space-y-3 pt-4 border-t border-white/5 font-mono text-xs text-text-secondary select-none">
                                 <div className="flex items-center gap-3">

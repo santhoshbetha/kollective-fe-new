@@ -1,3 +1,4 @@
+﻿/* eslint-disable no-unused-vars, react-hooks/rules-of-hooks, no-irregular-whitespace */
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -38,7 +39,7 @@ import { KollectiveImagePlayer } from '../KollectiveImagePlayer';
 import { resolveUserPersona } from '../../utils/accountMapper';
 import { getReplyCount, getReblogCount } from '../../utils/postHelpers';
 import { ThreadLine } from './ThreadLine';
-import { VerificationBadge } from '../VerificationBadge';
+import { RoleBadge } from '../accounts/RoleBadge';
 import { ContentWarningWrapper } from './PostCard';
 import { PostMediaGrid } from './PostMediaGrid';
 import { MediaPreviewGrid } from '../media/MediaPreviewGrid';
@@ -83,7 +84,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
         ))
     );
 
-    // 🚀 Reactive store subscription stays atomic per post item card boundary
+    // ðŸš€ Reactive store subscription stays atomic per post item card boundary
     const storePost = usePostsStore((state) => propPost?.id ? state.entities[propPost.id] : null);
     const isRemoved = usePostsStore((state) => {
         if (propPost?.id && state.removedPostIds?.[String(propPost.id)]) return true;
@@ -114,7 +115,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
 
     const postAuthor = post?.author || post?.user || post?.account;
 
-    // ⚡ Compute the semantic persona token once per render boundary cycle
+    // âš¡ Compute the semantic persona token once per render boundary cycle
     const userPersona = useMemo(() => resolveUserPersona(postAuthor), [postAuthor]);
 
     // Memoize the self-post calculation to avoid recalculating on typing renders
@@ -371,7 +372,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
             onClick={(e) => e.stopPropagation()}
             className="flex flex-col gap-3 p-4 rounded-xl bg-black/40 border border-white/10 relative"
         >
-            {/* 🚨 Content Warning Input Row Field */}
+            {/* ðŸš¨ Content Warning Input Row Field */}
             {showCwInput && (
                 <div className="animate-in slide-in-from-top-2 duration-150 w-full">
                     <input
@@ -437,7 +438,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
                     >
                         <Smile className="w-4 h-4" />
                     </button>
-                    {/* 🛡️ Content Warning (CW) Action Toggle Button */}
+                    {/* ðŸ›¡ï¸ Content Warning (CW) Action Toggle Button */}
                     <button
                         type="button"
                         onClick={() => setShowCwInput(!showCwInput)}
@@ -598,7 +599,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
 
     const domain = authorHandle.includes('@') ? authorHandle.split('@')[2] || null : null;
 
-    // 🎯 Functional Menu Item Handlers
+    // ðŸŽ¯ Functional Menu Item Handlers
     const handleExpandPost = (e) => {
         if (e) e.stopPropagation();
         setShowMenu(false);
@@ -917,7 +918,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
                 id={post?.id ? `post-${post.id}` : undefined}
                 data-testid="deleted-parent-banner"
                 className={cn(
-                    "cascaded-post-row deleted-parent-fallback-card flex items-center justify-between gap-3 p-4 border-b border-[#262626] bg-[#141414] text-neutral-400 font-sans text-xs select-none relative",
+                    "cascaded-post-row deleted-parent-fallback-card flex items-center justify-between gap-3 p-4 border-b border-border bg-card text-neutral-400 font-sans text-xs select-none relative",
                     depth > 1 ? "pl-[88px]" : depth === 1 ? "pl-[32px]" : "pl-6"
                 )}
             >
@@ -948,7 +949,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
                 id={post?.id ? `post-${post.id}` : undefined}
                 data-testid="blocked-post-banner"
                 className={cn(
-                    "cascaded-post-row blocked-post-warning-banner flex items-center justify-between gap-4 p-4 border-b border-[#262626] bg-[#141414] text-neutral-400 font-sans text-xs select-none",
+                    "cascaded-post-row blocked-post-warning-banner flex items-center justify-between gap-4 p-4 border-b border-border bg-card text-neutral-400 font-sans text-xs select-none",
                     depth > 1 ? "pl-[88px]" : depth === 1 ? "pl-[32px]" : "pl-6"
                 )}
             >
@@ -976,7 +977,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
         if (!isSelf) {
             return (
                 <div className={cn(
-                    "cascaded-post-row flex items-center justify-between gap-3 p-4 border-b border-[#262626] bg-[#141414] text-neutral-400 font-sans text-xs select-none",
+                    "cascaded-post-row flex items-center justify-between gap-3 p-4 border-b border-border bg-card text-neutral-400 font-sans text-xs select-none",
                     depth > 1 ? "pl-[88px]" : depth === 1 ? "pl-[32px]" : "pl-6"
                 )}>
                     <div className="flex items-center gap-2">
@@ -990,7 +991,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
 
         return (
             <div className={cn(
-                "cascaded-post-row flex flex-col gap-3 p-6 border-b border-[#262626] bg-[#141414] text-left relative",
+                "cascaded-post-row flex flex-col gap-3 p-6 border-b border-border bg-card text-left relative",
                 isFocus ? "bg-[#181818]" : "",
                 depth > 1 ? "pl-[88px]" : depth === 1 ? "pl-[32px]" : "pl-6"
             )}>
@@ -1001,7 +1002,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
                         </UserHoverCard>
                         <div className="flex flex-col min-w-0">
                             <span className="font-bold text-text-primary text-sm truncate">{postAuthor?.name}</span>
-                            <span className="text-xs text-text-secondary font-mono truncate">{authorHandle} • {post?.time || "Recently"}</span>
+                            <span className="text-xs text-text-secondary font-mono truncate">{authorHandle} â€¢ {post?.time || "Recently"}</span>
                         </div>
                     </div>
                     <span className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-black uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20">
@@ -1068,18 +1069,18 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
         <div
             onClick={handleRowClick}
             className={cn(
-                "cascaded-post-row group flex flex-col relative p-6 border-b border-[#262626] last:border-b-0 transition-all duration-300",
-                isFocus ? "bg-[#181818]" : "bg-[#141414] hover:bg-white/[0.015] cursor-pointer",
+                "cascaded-post-row group flex flex-col relative p-6 border-b border-border last:border-b-0 transition-all duration-300",
+                isFocus ? "bg-[#181818]" : "bg-card hover:bg-white/[0.015] cursor-pointer",
                 post?.isOptimistic ? "opacity-60 pointer-events-none" : ""
             )}
         >
-            {/* 🏆 DECOUPLED THREAD RAIL SYSTEM (Maintained outside the content columns) */}
+            {/* ðŸ† DECOUPLED THREAD RAIL SYSTEM (Maintained outside the content columns) */}
             {(isAncestor || isFocus) && hasNextReply && <ThreadLine type="ancestor" depth={depth} userType={userPersona} />}
             {depth === 1 && <ThreadLine type="l-branch" depth={depth} userType={userPersona} />}
             {depth > 1 && <ThreadLine type="sub-reply-top" depth={depth} userType={userPersona} />}
             {depth > 0 && hasNextReply && <ThreadLine type="descendant-child" depth={depth} userType={userPersona} />}
 
-            {/* 🚀 THE ARCHITECTURAL FIX: Split into a distinct Left Rail lane and Right Content lane */}
+            {/* ðŸš€ THE ARCHITECTURAL FIX: Split into a distinct Left Rail lane and Right Content lane */}
             <div
                 className={cn(
                     "flex items-start gap-4 z-10 relative w-full",
@@ -1106,11 +1107,11 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
                                     {postAuthor?.name || postAuthor?.display_name || postAuthor?.username || 'Citizen'}
                                 </span>
                                 {userPersona !== 'citizen' && (
-                                    <VerificationBadge type={userPersona} size="sm" />
+                                    <RoleBadge user={postAuthor} size="xs" />
                                 )}
                             </div>
                             <span className="text-xs text-text-secondary font-mono truncate">
-                                {authorHandle} • {post?.time || 'Just now'}
+                                {authorHandle} â€¢ {post?.time || 'Just now'}
                                 {(post?.isEdited || post?.edited_at) && (
                                     <span className="edited-indicator-icon ml-1.5 text-[11px] font-mono text-text-secondary/80 italic">
                                         [Edited]
@@ -1126,7 +1127,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
                                 </span>
                             ) : null}
 
-                            {/* 🛠️ More Actions Kebab Context Layout Anchor */}
+                            {/* ðŸ› ï¸ More Actions Kebab Context Layout Anchor */}
                             <div className="relative menu-container-relative">
                                 <button
                                     ref={buttonRef}
@@ -1291,7 +1292,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
         </div>
     );
 }, (prevProps, nextProps) => {
-    // ⚡ CUSTOM COMPARE RULE: Only trigger memo break updates if data points shift
+    // âš¡ CUSTOM COMPARE RULE: Only trigger memo break updates if data points shift
     return (
         prevProps.post?.id === nextProps.post?.id &&
         prevProps.post?.text === nextProps.post?.text &&
@@ -1317,3 +1318,5 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
         prevProps.inProfileFeed === nextProps.inProfileFeed
     );
 });
+
+

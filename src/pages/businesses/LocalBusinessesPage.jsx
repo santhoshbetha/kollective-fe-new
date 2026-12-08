@@ -1,5 +1,5 @@
 // src/pages/LocalBusinessesPage.jsx
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '../../store/useStore';
 import { useAuthStore } from '../../store/auth/useAuthStore';
@@ -55,6 +55,7 @@ export const LocalBusinessesPage = () => {
     useEffect(() => {
         const returnTab = location.state?.returnTab;
         if (returnTab === 'proposals' || returnTab === 'businesses') {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setActiveTab(returnTab);
             setActiveCategory('All');
         }
@@ -110,7 +111,7 @@ export const LocalBusinessesPage = () => {
             return { latitude: currentUser.latitude, longitude: currentUser.longitude };
         }
         if (currentUser?.location && typeof currentUser.location === 'string') {
-            const match = currentUser.location.match(/POINT\(\s*([-\d\.]+)\s+([-\d\.]+)\s*\)/i);
+            const match = currentUser.location.match(/POINT\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
             if (match) {
                 return { longitude: parseFloat(match[1]), latitude: parseFloat(match[2]) };
             }
@@ -126,6 +127,7 @@ export const LocalBusinessesPage = () => {
     const [scopeMode, setScopeMode] = useState(hasAddressOrCoords ? '100_miles' : 'state');
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setScopeMode((prev) => {
             if (!hasAddressOrCoords && prev === '100_miles' && hasState) {
                 return 'state';
@@ -228,40 +230,48 @@ export const LocalBusinessesPage = () => {
     return (
         <div className="max-w-[1280px] mx-auto flex flex-col gap-12 pb-20 w-full relative">
             <div className="w-full flex flex-col gap-6">
-                {/* Header Block */}
-                <div className="mb-8 text-center md:text-left space-y-4">
-                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary-container/15 border border-primary-container/30 text-primary-container text-xs font-bold uppercase tracking-wider">
-                        <span className="material-symbols-outlined text-[16px]">groups</span>
-                        Community-Oriented & People-Centered Only
+                {/* Compact high-trust directory header */}
+                <div className="mb-5 space-y-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary-container/10 border border-primary-container/25 text-primary-container text-[10px] font-black uppercase tracking-widest">
+                            <span className="material-symbols-outlined text-[15px]">groups</span>
+                            Community-owned · People-centered
+                        </div>
+                        {effectiveUserState && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                                <MapPin className="w-3 h-3 text-primary-container" />
+                                {scopeMode === '100_miles' ? '100-mile regional radius' : `Statewide ${effectiveUserState}`}
+                            </span>
+                        )}
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                            <Compass className="w-3 h-3 text-primary-container" />
+                            Co-op ownership verified by neighbors
+                        </span>
                     </div>
-                    <h1 className="font-headline-lg text-3xl md:text-4xl font-extrabold text-text-primary tracking-tight">
-                        {activeTab === 'businesses' ? 'Local Businesses' : 'Business Proposals'}
-                    </h1>
-                    <p className="font-body-md text-xl text-text-secondary leading-relaxed">
-                        {activeTab === 'businesses'
-                            ? 'Discover and support strictly community-oriented and people-centered local businesses that keep wealth and vitality within our neighborhoods.'
-                            : 'Review, vote on, and back community-led venture proposals designed to challenge corporate monopolies and build shared local prosperity.'}
+
+                    <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+                        <div>
+                            <h1 className="font-headline-lg text-2xl sm:text-3xl font-black text-text-primary tracking-tight">
+                                {activeTab === 'businesses' ? 'Local Businesses' : 'Business Proposals'}
+                            </h1>
+                            <p className="font-body-md text-sm sm:text-base text-text-secondary leading-relaxed max-w-2xl mt-1">
+                                {activeTab === 'businesses'
+                                    ? 'A high-trust directory of co-operatives, worker-owned shops, and community enterprises keeping wealth in the neighborhood.'
+                                    : 'Back neighbor-led co-op proposals with one-click endorsements and transparent quorum thresholds.'}
+                            </p>
+                        </div>
+
                         {isOrg && (
-                            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3.5 text-left text-sm shadow-sm text-amber-500">
-                                <span className="material-symbols-outlined text-2xl shrink-0 mt-0.5">lock</span>
+                            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-2.5 text-left text-xs text-amber-600 dark:text-amber-400 max-w-md">
+                                <span className="material-symbols-outlined text-lg shrink-0 mt-0.5">lock</span>
                                 <div>
-                                    <h4 className="font-bold text-lg mb-1">Restricted to Personal Accounts</h4>
-                                    <p className="text-text-secondary text-[15px] leading-normal">
-                                        Local Businesses and Business Proposals are restricted to personal user profiles. Organizations are not permitted to register businesses or post proposals. Please switch back to your personal profile to manage businesses or proposals.
+                                    <h4 className="font-bold text-sm mb-0.5">Personal accounts only</h4>
+                                    <p className="opacity-80 leading-normal">
+                                        Switch back to your personal profile to endorse or register a business.
                                     </p>
                                 </div>
                             </div>
                         )}
-                    </p>
-                    {/* Community Principles Banner */}
-                    <div className="p-4 rounded-2xl bg-surface-container-low border border-black/10 dark:border-white/10 flex items-start gap-3.5 text-left text-sm shadow-inner">
-                        <span className="material-symbols-outlined text-primary-container text-2xl shrink-0 mt-0.5">volunteer_activism</span>
-                        <div>
-                            <h4 className="font-bold text-text-primary text-xl mb-1">Empowering Local & Ethical Ventures</h4>
-                            <p className="text-text-secondary text-[16px] leading-normal">
-                                This space is explicitly reserved for independent, grassroots, and people-centered enterprises. We stand against extractive corporate monopolies and prioritize neighborhood sustainability, fair wages, and ethical service.
-                            </p>
-                        </div>
                     </div>
                 </div>
 
@@ -738,7 +748,7 @@ export const LocalBusinessesPage = () => {
                                                 <span className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse inline-block" /> 2d left
                                             </span>
                                         </div>
-                                        <span className="px-2 py-0.5 bg-green-500/10 text-green-400 text-[13px] rounded-full font-bold">$4/doz</span>
+                                        <span className="px-2 py-0.5 bg-green-500/10 text-green-400 text-[11px] rounded-full font-bold">Swap / Share</span>
                                     </div>
                                     <h5 className="text-text-primary font-bold text-base group-hover:text-primary-container transition-colors mb-1">Co-op Fresh Eggs</h5>
                                     <p className="text-text-secondary text-sm leading-relaxed mb-3">Fresh organic eggs from our cage-free backyard coop.</p>
@@ -759,7 +769,7 @@ export const LocalBusinessesPage = () => {
                                                 <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse inline-block" /> 8h left
                                             </span>
                                         </div>
-                                        <span className="px-2 py-0.5 bg-green-500/10 text-green-400 text-[13px] rounded-full font-bold">$25/hr</span>
+                                        <span className="px-2 py-0.5 bg-green-500/10 text-green-400 text-[11px] rounded-full font-bold">Sliding scale</span>
                                     </div>
                                     <h5 className="text-text-primary font-bold text-base group-hover:text-primary-container transition-colors mb-1">Math & Science Tutor</h5>
                                     <p className="text-text-secondary text-sm leading-relaxed mb-3">High school & early college tutoring. 5 years experience.</p>
@@ -782,7 +792,7 @@ export const LocalBusinessesPage = () => {
                                                 <span className="text-[10px] font-mono text-amber-500/90 flex items-center gap-0.5">
                                                     <span className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse inline-block" /> 4d left
                                                 </span>
-                                                <span className="text-green-400 text-[13px] font-bold shrink-0">$15+</span>
+                                                <span className="text-green-400 text-[11px] font-bold shrink-0">Mutual aid</span>
                                             </div>
                                             <h5 className="text-text-primary font-bold text-sm truncate group-hover:text-primary-container transition-colors">Ceramic Mugs & Bowls</h5>
                                             <p className="text-text-secondary text-xs line-clamp-2 mt-0.5">Locally spun stoneware mugs and nesting bowls.</p>

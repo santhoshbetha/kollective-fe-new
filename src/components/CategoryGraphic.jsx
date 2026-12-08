@@ -1,5 +1,3 @@
-import React from 'react';
-
 /**
  * CategoryGraphic Component
  * Renders custom, vibrant SVG vector illustrations for event and business categories.
@@ -147,13 +145,17 @@ const DEFAULT_STYLE = {
     type: 'default'
 };
 
-export function CategoryGraphic({ category = '', title = '', className = '' }) {
+export function CategoryGraphic({ category = '', title = '', className = '', showCategoryBadge = true }) {
     const config = CATEGORY_STYLES[category] || DEFAULT_STYLE;
     const [c1, c2, c3] = config.gradient;
     const accent = config.accent;
 
     return (
-        <div className={`relative w-full h-full overflow-hidden select-none ${className}`}>
+        <div
+            className={`relative w-full h-full overflow-hidden select-none ${className}`}
+            role="img"
+            aria-label={title || category || 'Category illustration'}
+        >
             <svg
                 className="w-full h-full object-cover"
                 viewBox="0 0 400 225"
@@ -193,12 +195,15 @@ export function CategoryGraphic({ category = '', title = '', className = '' }) {
                 <rect width="400" height="225" fill="black" fillOpacity="0.25" />
             </svg>
 
-            {/* Category Badge overlay at bottom */}
-            <div className="absolute inset-x-3 bottom-3 flex items-center justify-between z-10 pointer-events-none">
-                <span className="text-[10px] font-black uppercase tracking-wider text-white/90 bg-black/60 px-2.5 py-1 rounded-md border border-white/10 backdrop-blur-md shadow-md">
-                    {category || 'Collective'}
-                </span>
-            </div>
+            {/* Category Badge overlay at bottom (optional; hidden when the parent
+                renders its own rating overlay in the same corner) */}
+            {showCategoryBadge && (
+                <div className="absolute inset-x-3 bottom-3 flex items-center justify-between z-10 pointer-events-none">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-white/90 bg-black/60 px-2.5 py-1 rounded-md border border-white/10 backdrop-blur-md shadow-md">
+                        {category || 'Collective'}
+                    </span>
+                </div>
+            )}
         </div>
     );
 }

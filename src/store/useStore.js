@@ -2,29 +2,23 @@ import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
+const normalizeTheme = (themeName) => {
+  const raw = String(themeName || '').toLowerCase();
+  return raw.startsWith('light') ? 'light' : 'dark';
+};
+
 const applyThemeToDOM = (themeName) => {
   if (typeof window !== 'undefined') {
     const root = window.document.documentElement;
-    root.classList.remove('light', 'dark', 'dark-bluish', 'light-bluish', 'dark-red', 'light-red');
-    if (themeName === 'dark-bluish') {
-      root.classList.add('dark', 'dark-bluish');
-    } else if (themeName === 'light-bluish') {
-      root.classList.add('light', 'light-bluish');
-    } else if (themeName === 'dark-red') {
-      root.classList.add('dark', 'dark-red');
-    } else if (themeName === 'light-red') {
-      root.classList.add('light', 'light-red');
-    } else if (themeName === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.add('light');
-    }
+    const normalized = normalizeTheme(themeName);
+    root.classList.remove('light', 'dark');
+    root.classList.add(normalized);
   }
 };
 
 const getInitialTheme = () => {
   const saved = localStorage.getItem('kollective-theme');
-  const initial = saved || 'dark';
+  const initial = normalizeTheme(saved || 'dark');
   applyThemeToDOM(initial);
   return initial;
 };
@@ -40,10 +34,11 @@ export const useStore = create(
       // Volatile Modal & Scroll States
       activeSearchQuery: '',
 
-      setTheme: (nextTheme) => set((state) => {
-        localStorage.setItem('kollective-theme', nextTheme);
-        applyThemeToDOM(nextTheme);
-        return { theme: nextTheme };
+      setTheme: (nextTheme) => set(() => {
+        const normalized = normalizeTheme(nextTheme);
+        localStorage.setItem('kollective-theme', normalized);
+        applyThemeToDOM(normalized);
+        return { theme: normalized };
       }),
 
       toggleTheme: () => set((state) => {

@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useUpdateUser } from '../../features/profile/useProfileFeature';
 import { apiFetch } from '../../api/apiClient';
 import { ImageUploader } from '../../components/ImageUploader';
-import { ArrowLeft, MapPin, Globe, Loader2, Save, X } from 'lucide-react';
-import { cn } from "@/lib/utils";
+import { MapPin, Globe, Loader2, Save } from 'lucide-react';
 
 export const EditProfilePage = () => {
     const navigate = useNavigate();
@@ -135,7 +134,7 @@ export const EditProfilePage = () => {
                             <input
                                 value={handle}
                                 onChange={(e) => setHandle(e.target.value)}
-                                className="w-full bg-black/[0.01] dark:bg-[#111111] border border-black/10 dark:border-white/5 rounded-xl px-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none"
+                                className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none"
                                 placeholder="@username"
                                 type="text"
                                 required
@@ -147,7 +146,7 @@ export const EditProfilePage = () => {
                             <input
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                className="w-full bg-black/[0.01] dark:bg-[#111111] border border-black/10 dark:border-white/5 rounded-xl px-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none"
+                                className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none"
                                 placeholder="Enter display name"
                                 type="text"
                                 required
@@ -164,7 +163,7 @@ export const EditProfilePage = () => {
                             <input
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                className="w-full bg-black/[0.01] dark:bg-[#111111] border border-black/10 dark:border-white/5 rounded-xl px-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none font-mono"
+                                className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none font-mono"
                                 type="email"
                                 placeholder="writer@domain.com"
                                 required
@@ -181,7 +180,7 @@ export const EditProfilePage = () => {
                         <textarea
                             value={bio}
                             onChange={(e) => setBio(e.target.value.slice(0, 160))}
-                            className="w-full bg-black/[0.01] dark:bg-[#111111] border border-black/10 dark:border-white/5 rounded-xl px-4 py-3 text-base font-medium text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none resize-none leading-relaxed"
+                            className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-base font-medium text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none resize-none leading-relaxed"
                             placeholder="Tell us about yourself or your collective mission parameters..."
                             rows={4}
                         />
@@ -196,7 +195,7 @@ export const EditProfilePage = () => {
                                 <input
                                     value={location}
                                     onChange={(e) => setLocation(e.target.value)}
-                                    className="w-full bg-black/[0.01] dark:bg-[#111111] border border-black/10 dark:border-white/5 rounded-xl pl-12 pr-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none"
+                                    className="w-full bg-surface-container-low border border-border rounded-xl pl-12 pr-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none"
                                     placeholder="e.g. Austin, TX"
                                     type="text"
                                 />
@@ -210,7 +209,7 @@ export const EditProfilePage = () => {
                                 <input
                                     value={website}
                                     onChange={(e) => setWebsite(e.target.value)}
-                                    className="w-full bg-black/[0.01] dark:bg-[#111111] border border-black/10 dark:border-white/5 rounded-xl pl-12 pr-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none font-mono"
+                                    className="w-full bg-surface-container-low border border-border rounded-xl pl-12 pr-4 py-3 text-base font-bold text-text-primary dark:text-white focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all focus:outline-none font-mono"
                                     placeholder="https://yourwebsite.com"
                                     type="url"
                                 />
@@ -240,7 +239,7 @@ export const EditProfilePage = () => {
                         <button
                             type="button"
                             onClick={handleCancel}
-                            className="flex-1 sm:flex-none px-8 py-3.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/10 dark:border-white/5 hover:bg-black/[0.05] dark:hover:bg-white/5 text-text-primary dark:text-white rounded-xl font-black active:scale-95 transition-all outline-none cursor-pointer text-xs font-bold"
+                            className="flex-1 sm:flex-none px-8 py-3.5 bg-surface-container-low border border-border hover:bg-surface-container-high text-text-primary rounded-xl font-black active:scale-95 transition-all outline-none cursor-pointer text-xs font-bold"
                         >
                             Cancel
                         </button>

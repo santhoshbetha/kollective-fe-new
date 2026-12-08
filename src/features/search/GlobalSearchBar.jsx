@@ -1,7 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGlobalSearchQuery, useInvalidateBookmarkTrigger } from './useGlobalSearch';
 import { Search, X, MessageSquare, Building2, Layers, BookmarkX, Users } from 'lucide-react';
+import { RoleBadge } from '../../components/accounts/RoleBadge';
 import { cn } from '../../lib/utils';
 
 export function GlobalSearchBar() {
@@ -126,7 +127,10 @@ export function GlobalSearchBar() {
                                                 onError={(e) => { e.target.src = 'https://abs.twimg.com/sticky/default_profile_images/default_profile_normal.png'; }}
                                             />
                                             <div className="min-w-0 flex-1">
-                                                <h4 className="text-xs font-black text-text-primary dark:text-white truncate">{user.name || user.username}</h4>
+                                                <div className="flex items-center gap-1.5 min-w-0">
+                                                    <h4 className="text-xs font-black text-text-primary dark:text-white truncate">{user.name || user.username}</h4>
+                                                    <RoleBadge user={user} size="xs" />
+                                                </div>
                                                 <p className="text-[11px] text-text-secondary truncate">@{user.username || user.handle}</p>
                                             </div>
                                         </div>

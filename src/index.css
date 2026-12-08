@@ -53,12 +53,25 @@
     --on-background: #0f172a;
     --text-primary: #0f172a;
     --text-secondary: #475569;
-    /*  --foreground: #0f172a;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+    --popover: #ffffff;
+    --popover-foreground: #0f172a;
     --muted: #f1f5f9;
     --muted-foreground: #64748b;
+    --accent: #fff1f2;
+    --accent-foreground: #881337;
+    --destructive: #dc2626;
+    --destructive-foreground: #ffffff;
     --border: #e2e8f0;
     --input: #e2e8f0;
-    --ring: #c80d44; */
+    --ring: #c80d44;
+    --chart-1: #c80d44;
+    --chart-2: #d97706;
+    --chart-3: #0f172a;
+    --chart-4: #2563eb;
+    --chart-5: #9f1239;
     --outline: #cbd5e1;
     --outline-variant: #e2e8f0;
 
@@ -187,368 +200,6 @@
     --inverse-on-surface: #111823;
 }
 
-.light-red {
-    /* ==========================================================================
-     Constructivist / Communism-Inspired Theme: Light Mode (Parchment & Crimson)
-     ========================================================================== */
-    --background: #fbf9f5;
-    --foreground: #1c1917;
-
-    --card: #ffffff;
-    --card-foreground: #1c1917;
-    --popover: #ffffff;
-    --popover-foreground: #1c1917;
-
-    --primary: #dc2626;
-    --primary-container: #dc2626;
-    --primary-foreground: #ffffff;
-    --primary-fixed: #fee2e2;
-    --primary-fixed-dim: #fca5a5;
-    --on-primary: #ffffff;
-    --on-primary-container: #ffffff;
-    --on-primary-fixed: #450a0a;
-    --on-primary-fixed-variant: #991b1b;
-    --inverse-primary: #fca5a5;
-
-    --secondary: #eab308;
-    --secondary-container: #f59e0b;
-    --secondary-fixed: #fef9c3;
-    --secondary-fixed-dim: #fef08a;
-    --on-secondary: #1c1917;
-    --on-secondary-container: #451a03;
-    --on-secondary-fixed: #451a03;
-    --on-secondary-fixed-variant: #78350f;
-    --gold-muted: #ca8a04;
-
-    --muted: #f4f1ea;
-    --muted-foreground: #78716c;
-
-    --accent: #eee9df;
-    --accent-foreground: #1c1917;
-
-    --destructive: #991b1b;
-    --destructive-foreground: #ffffff;
-    --error: #dc2626;
-    --error-container: #fee2e2;
-    --on-error: #ffffff;
-    --on-error-container: #7f1d1d;
-
-    --border: #e6e0d4;
-    --input: #e6e0d4;
-    --ring: #dc2626;
-
-    --chart-1: #dc2626;
-    --chart-2: #ca8a04;
-    --chart-3: #292524;
-    --chart-4: #854d0e;
-    --chart-5: #991b1b;
-
-    --sidebar: #f5f2eb;
-    --sidebar-foreground: #292524;
-    --sidebar-primary: #dc2626;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #eae4d6;
-    --sidebar-accent-foreground: #1c1917;
-    --sidebar-border: #e6e0d4;
-    --sidebar-ring: #dc2626;
-
-    --on-background: #1c1917;
-    --text-primary: #1c1917;
-    --text-secondary: #78716c;
-    --outline: #e6e0d4;
-    --outline-variant: #f4f1ea;
-
-    --surface: #ffffff;
-    --surface-dim: #f4f1ea;
-    --surface-bright: #ffffff;
-    --surface-variant: #f4f1ea;
-    --surface-ink: #1c1917;
-    --surface-tint: #dc2626;
-    --surface-crimson-low: #fef2f2;
-    --surface-container-lowest: #ffffff;
-    --surface-container-low: #fbf9f5;
-    --surface-container: #f5f2eb;
-    --surface-container-high: #eae4d6;
-    --surface-container-highest: #e6e0d4;
-    --on-surface: #1c1917;
-    --on-surface-variant: #78716c;
-    --inverse-surface: #1c1917;
-    --inverse-on-surface: #fbf9f5;
-}
-
-.dark-red {
-    /* ==========================================================================
-     Constructivist / Communism-Inspired Theme: Dark Mode (Iron Slate & High-Vis Crimson)
-     ========================================================================== */
-    --background: #12100e;
-    --foreground: #f5f5f4;
-
-    --card: #1c1917;
-    --card-foreground: #f5f5f4;
-    --popover: #1c1917;
-    --popover-foreground: #f5f5f4;
-
-    --primary: #ef4444;
-    --primary-container: #dc2626;
-    --primary-foreground: #ffffff;
-    --primary-fixed: #fee2e2;
-    --primary-fixed-dim: #fca5a5;
-    --on-primary: #ffffff;
-    --on-primary-container: #ffffff;
-    --on-primary-fixed: #450a0a;
-    --on-primary-fixed-variant: #991b1b;
-    --inverse-primary: #fca5a5;
-
-    --secondary: #eab308;
-    --secondary-container: #d97706;
-    --secondary-fixed: #fef9c3;
-    --secondary-fixed-dim: #fef08a;
-    --on-secondary: #12100e;
-    --on-secondary-container: #fef9c3;
-    --on-secondary-fixed: #451a03;
-    --on-secondary-fixed-variant: #78350f;
-    --gold-muted: #eab308;
-
-    --muted: #292524;
-    --muted-foreground: #a8a29e;
-
-    --accent: #292524;
-    --accent-foreground: #f5f5f4;
-
-    --destructive: #b91c1c;
-    --destructive-foreground: #ffffff;
-    --error: #ef4444;
-    --error-container: #7f1d1d;
-    --on-error: #ffffff;
-    --on-error-container: #fee2e2;
-
-    --border: #2e2a27;
-    --input: #2e2a27;
-    --ring: #ef4444;
-
-    --chart-1: #ef4444;
-    --chart-2: #facc15;
-    --chart-3: #fafaf9;
-    --chart-4: #f87171;
-    --chart-5: #ca8a04;
-
-    --sidebar: #171412;
-    --sidebar-foreground: #d6d3d1;
-    --sidebar-primary: #ef4444;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #24201d;
-    --sidebar-accent-foreground: #fafaf9;
-    --sidebar-border: #292524;
-    --sidebar-ring: #ef4444;
-
-    --on-background: #f5f5f4;
-    --text-primary: #f5f5f4;
-    --text-secondary: #a8a29e;
-    --outline: rgba(255, 255, 255, 0.15);
-    --outline-variant: rgba(255, 255, 255, 0.08);
-
-    --surface: #1c1917;
-    --surface-dim: #12100e;
-    --surface-bright: #292524;
-    --surface-variant: #292524;
-    --surface-ink: #12100e;
-    --surface-tint: #ef4444;
-    --surface-crimson-low: #2b0b0e;
-    --surface-container-lowest: #0c0a09;
-    --surface-container-low: #141210;
-    --surface-container: #1c1917;
-    --surface-container-high: #24201d;
-    --surface-container-highest: #2e2a27;
-    --on-surface: #f5f5f4;
-    --on-surface-variant: #a8a29e;
-    --inverse-surface: #f5f5f4;
-    --inverse-on-surface: #12100e;
-}
-
-.dark-bluish {
-    /* --- Brand Primary Palette & Base Tokens (Midnight Crimson) --- */
-    --primary: #a10836;
-    --primary-container: #a10836;
-    --primary-fixed: #ffdad4;
-    --primary-fixed-dim: #ffb4a8;
-    --on-primary: #690000;
-    --on-primary-container: #ffdad4;
-    --on-primary-fixed: #410000;
-    --on-primary-fixed-variant: #930000;
-    --inverse-primary: #c00000;
-
-    /* --- Secondary Accents & Muted Gold Tokens --- */
-    --secondary: #f8c62c;
-    --secondary-container: #d9aa00;
-    --secondary-fixed: #ffdf92;
-    --secondary-fixed-dim: #f2c025;
-    --on-secondary: #3e2e00;
-    --on-secondary-container: #554100;
-    --on-secondary-fixed: #241a00;
-    --on-secondary-fixed-variant: #594400;
-    --gold-muted: #d4a017;
-
-    /* --- Tertiary Digital Accent Tokens --- */
-    --tertiary: #b7c4ff;
-    --tertiary-container: #0052f9;
-    --tertiary-fixed: #dce1ff;
-    --tertiary-fixed-dim: #b7c4ff;
-    --on-tertiary: #002681;
-    --on-tertiary-container: #dce1ff;
-    --on-tertiary-fixed: #001551;
-    --on-tertiary-fixed-variant: #0039b4;
-
-    /* --- Error Framework --- */
-    --error: #ffb4ab;
-    --error-container: #93000a;
-    --on-error: #690005;
-    --on-error-container: #ffdad6;
-
-    /* --- Semantic Interface Layers --- */
-    --background: #0b0f19;
-    --on-background: #ebedf5;
-    --text-primary: #f0f2fa;
-    --text-secondary: #929cb5;
-    --outline: rgba(255, 255, 255, 0.2);
-    --outline-variant: rgba(255, 255, 255, 0.08);
-
-    /* --- Surface Structure Levels --- */
-    --surface: #0f1423;
-    --surface-dim: #0b0f19;
-    --surface-bright: #1e223c;
-    --surface-variant: #1a2037;
-    --surface-ink: #0b0f19;
-    --surface-tint: #ffb4a8;
-    --surface-crimson-low: #2b0d0d;
-    --surface-container-lowest: #060810;
-    --surface-container-low: #0c0f1d;
-    --surface-container: #121526;
-    --surface-container-high: #16192e;
-    --surface-container-highest: #282d4f;
-    --inverse-surface: #ebedf5;
-    --inverse-on-surface: #1e1e2d;
-}
-
-.light-bluish {
-    /* ==========================================================================
-     Base shadcn / Tailwind v4 Tokens (Light Mode Bluish - Twitter/Bluesky style)
-     ========================================================================== */
-    --background: #ffffff;
-    --foreground: #333333;
-    --card: #ffffff;
-    --card-foreground: #333333;
-    --popover: #ffffff;
-    --popover-foreground: #333333;
-    --primary: #3b82f6;
-    --primary-foreground: #ffffff;
-    --secondary: #f3f4f6;
-    --secondary-foreground: #4b5563;
-    --muted: #f9fafb;
-    --muted-foreground: #6b7280;
-    --accent: #e0f2fe;
-    --accent-foreground: #1e3a8a;
-    --destructive: #ef4444;
-    --destructive-foreground: #ffffff;
-    --border: #e5e7eb;
-    --input: #e5e7eb;
-    --ring: #3b82f6;
-    --chart-1: #3b82f6;
-    --chart-2: #2563eb;
-    --chart-3: #1d4ed8;
-    --chart-4: #1e40af;
-    --chart-5: #1e3a8a;
-    --sidebar: #f9fafb;
-    --sidebar-foreground: #333333;
-    --sidebar-primary: #3b82f6;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #e0f2fe;
-    --sidebar-accent-foreground: #1e3a8a;
-    --sidebar-border: #e5e7eb;
-    --sidebar-ring: #3b82f6;
-    --font-sans: Inter, sans-serif;
-    --font-serif: Source Serif 4, serif;
-    --font-mono: JetBrains Mono, monospace;
-    --radius: 0.375rem;
-    --shadow-x: 0;
-    --shadow-y: 1px;
-    --shadow-blur: 3px;
-    --shadow-spread: 0px;
-    --shadow-opacity: 0.1;
-    --shadow-color: oklch(0 0 0);
-    --shadow-2xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
-    --shadow-xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
-    --shadow-sm: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 1px 2px -1px hsl(0 0% 0% / 0.10);
-    --shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 1px 2px -1px hsl(0 0% 0% / 0.10);
-    --shadow-md: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 2px 4px -1px hsl(0 0% 0% / 0.10);
-    --shadow-lg: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 4px 6px -1px hsl(0 0% 0% / 0.10);
-    --shadow-xl: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 8px 10px -1px hsl(0 0% 0% / 0.10);
-    --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
-    --tracking-normal: 0em;
-    --spacing: 0.25rem;
-
-    /* ==========================================================================
-     Mapped Legacy / Material Design 3 Tokens (Light Mode Bluish Override)
-     ========================================================================== */
-    --primary-container: #3b82f6;
-    --primary-fixed: #e0f2fe;
-    --primary-fixed-dim: #bae6fd;
-    --on-primary: #ffffff;
-    --on-primary-container: #ffffff;
-    --on-primary-fixed: #1e3a8a;
-    --on-primary-fixed-variant: #1d4ed8;
-    --inverse-primary: #93c5fd;
-
-    --secondary-container: #f3f4f6;
-    --secondary-fixed: #e0f2fe;
-    --secondary-fixed-dim: #bae6fd;
-    --on-secondary: #1e3a8a;
-    --on-secondary-container: #1e3a8a;
-    --on-secondary-fixed: #1e3a8a;
-    --on-secondary-fixed-variant: #1d4ed8;
-    --gold-muted: #2563eb;
-
-    /* Tertiary / Digital Accent */
-    --tertiary: #3b82f6;
-    --tertiary-container: #e0f2fe;
-    --tertiary-fixed: #e0f2fe;
-    --tertiary-fixed-dim: #bae6fd;
-    --on-tertiary: #ffffff;
-    --on-tertiary-container: #1e3a8a;
-    --on-tertiary-fixed: #1e3a8a;
-    --on-tertiary-fixed-variant: #1d4ed8;
-
-    /* Errors & Destructive */
-    --error: #ef4444;
-    --error-container: #fee2e2;
-    --on-error: #ffffff;
-    --on-error-container: #991b1b;
-
-    /* Text & Boundaries */
-    --on-background: #333333;
-    --text-primary: #333333;
-    --text-secondary: #6b7280;
-    --outline: #e5e7eb;
-    --outline-variant: #f3f4f6;
-
-    /* Surface Structure System */
-    --surface: #ffffff;
-    --surface-dim: #f3f4f6;
-    --surface-bright: #ffffff;
-    --surface-variant: #f9fafb;
-    --surface-ink: #ffffff;
-    --surface-tint: #3b82f6;
-    --surface-crimson-low: #eff6ff;
-    --surface-container-lowest: #ffffff;
-    --surface-container-low: #f9fafb;
-    --surface-container: #ffffff;
-    --surface-container-high: #f3f4f6;
-    --surface-container-highest: #e5e7eb;
-    --on-surface: #333333;
-    --on-surface-variant: #6b7280;
-    --inverse-surface: #1e293b;
-    --inverse-on-surface: #f8fafc;
-}
-
 @theme inline {
     /* New Semantic shadcn Colors Mappings */
     --color-background: var(--background);
@@ -675,6 +326,27 @@
     input,
     select,
     textarea {
+        color: var(--text-primary);
+    }
+
+    /* Dark-mode form control normalization: replaces pure-black / mismatched
+       hard-coded input surfaces with semantic theme tokens. */
+    html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+    html.dark textarea,
+    html.dark select {
+        background-color: var(--surface-container-low) !important;
+        color: var(--text-primary) !important;
+        border-color: var(--input) !important;
+    }
+
+    html.dark input::placeholder,
+    html.dark textarea::placeholder {
+        color: var(--muted-foreground) !important;
+        opacity: 1;
+    }
+
+    html.dark select option {
+        background-color: var(--surface-container);
         color: var(--text-primary);
     }
 

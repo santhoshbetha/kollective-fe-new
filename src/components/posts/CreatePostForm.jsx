@@ -7,7 +7,7 @@ import { PollComposer } from '../../features/polls/PollComposer';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { extractAndMergeHashtags } from '../../utils/tagParser';
 import { apiFetch } from '../../api/apiClient';
-import { Globe, MapPin, Flag, Users, Image as ImageIcon, Smile, BarChart3, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { Globe, MapPin, Flag, Users, Image as ImageIcon, Smile, BarChart3, CheckCircle2, ShieldAlert, Building2, ChevronDown, UserRound } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose, DialogFooter } from '../ui/Dialog';
 import { Loader2 } from 'lucide-react';
 import { cn } from "@/lib/utils";
@@ -58,19 +58,30 @@ export function CreatePostForm({
     setShowPollComposer
 }) {
     const activeAccount = useAuthStore((state) => state.activeAccount);
-    const currentOrg = (activeAccount?.type === 'organization') ? activeAccount : user?.memberships?.[0]?.organization;
-    const initialIdentity = (activeAccount && activeAccount.type === 'organization') ? 'organization' : 'personal';
+    const memberships = (user?.memberships || []).filter(
+        (membership) => membership?.status === 'active' && membership?.organization
+    );
+    const initialIdentity = activeAccount?.type === 'organization'
+        ? String(activeAccount.id)
+        : 'personal';
 
     const [audience, setAudience] = useState('World');
     const [postIdentity, setPostIdentity] = useState(initialIdentity);
 
     useEffect(() => {
         if (activeAccount?.type === 'organization') {
-            setPostIdentity('organization');
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setPostIdentity(String(activeAccount.id));
         } else {
             setPostIdentity('personal');
         }
     }, [activeAccount]);
+
+    const selectedOrg =
+        postIdentity === 'personal'
+            ? null
+            : memberships.find((membership) => String(membership.organization.id) === String(postIdentity))?.organization ||
+              (activeAccount?.type === 'organization' && String(activeAccount.id) === String(postIdentity) ? activeAccount : null);
     const [showIdentityDropdown, setShowIdentityDropdown] = useState(false);
     const [contentType, setContentType] = useState('post');
     const [postTab, setPostTab] = useState('text');
@@ -131,6 +142,7 @@ export function CreatePostForm({
         const detectedUrl = matches ? matches[0] : null;
 
         if (!detectedUrl) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setIsLoadingPreview(false);
             setPreviewCard(null);
             setUserDismissed(false);
@@ -336,10 +348,10 @@ export function CreatePostForm({
 
         if (!finalTitle && !hasContent && !isPollActive) return;
 
-        const isOrgMode = activeAccount?.type === 'organization' || postIdentity === 'organization';
-        const activeOrg = activeAccount?.type === 'organization' ? activeAccount : currentOrg;
+        const isOrgMode = postIdentity !== 'personal';
+        const activeOrg = isOrgMode ? selectedOrg : null;
 
-        const authorDetails = isOrgMode ? {
+        const authorDetails = isOrgMode && activeOrg ? {
             name: activeOrg?.name || activeOrg?.display_name || 'Organization Node',
             handle: activeOrg?.handle || (activeOrg?.username ? `@${activeOrg.username}` : '@org'),
             role: activeOrg?.role || activeAccount?.role || 'Organization',
@@ -368,7 +380,7 @@ export function CreatePostForm({
             category: contentType === 'voice' ? 'voice' : 'post',
             target_scope: targetScope,
             visibility: visibility,
-            organization_id: isOrgMode ? (activeOrg?.id || currentOrg?.id) : undefined,
+            organization_id: isOrgMode && activeOrg?.id ? activeOrg.id : undefined,
             tags: completeTagsPayloadArray,
             community: 'General Feed',
             audience: audience,
@@ -501,17 +513,65 @@ export function CreatePostForm({
                 {/* 🛡️ Context Dropdowns Selector Strip */}
                 <div className="flex gap-2 items-center flex-wrap z-30 select-none text-text-primary dark:text-white">
                     <div className="relative identity-dropdown-container">
-                        <button
-                            type="button"
-                            onClick={() => setShowIdentityDropdown(!showIdentityDropdown)}
-                            className="flex items-center gap-2 px-3 py-2 bg-black/[0.02] dark:bg-[#222] border border-black/10 dark:border-white/10 rounded-full text-text-primary dark:text-white text-xs font-bold cursor-pointer transition-colors outline-none"
-                        >
-                            <span>{postIdentity === 'personal' ? 'Post as Self' : `Post as ${currentOrg?.name || 'Organization'}`}</span>
-                        </button>
-                        {showIdentityDropdown && (
-                            <div className="absolute left-0 mt-2 w-56 bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-xl py-1.5 shadow-2xl z-50 text-left font-semibold text-xs text-text-primary dark:text-white">
-                                <button type="button" onClick={() => { setPostIdentity('personal'); setShowIdentityDropdown(false); }} className="w-full px-4 py-2.5 text-left bg-transparent border-none cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 outline-none font-bold text-text-primary dark:text-white">Personal Account</button>
-                                <button type="button" onClick={() => { setPostIdentity('organization'); setShowIdentityDropdown(false); }} className="w-full px-4 py-2.5 text-left bg-transparent border-none cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 outline-none font-bold text-text-primary dark:text-white">Organization Workspace</button>
+                        {memberships.length > 0 ? (
+                            <button
+                                type="button"
+                                onClick={() => setShowIdentityDropdown(!showIdentityDropdown)}
+                                className={cn(
+                                    'flex items-center gap-2 px-3 py-2 rounded-full border text-xs font-bold cursor-pointer transition-all outline-none max-w-[280px]',
+                                    selectedOrg
+                                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                                        : 'border-border bg-card text-text-primary hover:border-primary-container/40'
+                                )}
+                                aria-haspopup="listbox"
+                                aria-expanded={showIdentityDropdown}
+                            >
+                                {selectedOrg ? <Building2 className="w-3.5 h-3.5 shrink-0" /> : <UserRound className="w-3.5 h-3.5 shrink-0" />}
+                                <span className="truncate">
+                                    Posting as: <strong>{selectedOrg?.name || selectedOrg?.display_name || user?.display_name || user?.name || user?.username || 'Personal'}</strong>
+                                </span>
+                                <ChevronDown className={cn('w-3.5 h-3.5 shrink-0 transition-transform', showIdentityDropdown && 'rotate-180')} />
+                            </button>
+                        ) : (
+                            <div className="flex items-center gap-2 px-3 py-2 rounded-full border border-border bg-card text-xs font-bold text-text-primary">
+                                <UserRound className="w-3.5 h-3.5 text-primary-container" />
+                                <span>Posting as: {user?.display_name || user?.name || user?.username || 'Personal'}</span>
+                            </div>
+                        )}
+
+                        {memberships.length > 0 && showIdentityDropdown && (
+                            <div className="absolute left-0 mt-2 w-72 max-w-[85vw] rounded-xl border border-border bg-card py-1.5 shadow-2xl z-50 text-left text-xs">
+                                <div className="px-4 py-2 text-[9px] font-black uppercase tracking-widest text-text-secondary">
+                                    Posting identity
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => { setPostIdentity('personal'); setShowIdentityDropdown(false); }}
+                                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-left bg-transparent border-none cursor-pointer hover:bg-surface-container-low outline-none font-bold text-text-primary"
+                                >
+                                    <UserRound className="w-4 h-4 text-primary-container shrink-0" />
+                                    <span className="min-w-0 flex-1 truncate">{user?.display_name || user?.name || user?.username || 'Personal'}</span>
+                                    {postIdentity === 'personal' && <CheckCircle2 className="w-3.5 h-3.5 text-primary-container shrink-0" />}
+                                </button>
+                                {memberships.map((membership) => {
+                                    const org = membership.organization;
+                                    const active = String(postIdentity) === String(org.id);
+                                    return (
+                                        <button
+                                            key={org.id}
+                                            type="button"
+                                            onClick={() => { setPostIdentity(String(org.id)); setShowIdentityDropdown(false); }}
+                                            className="w-full flex items-center gap-2.5 px-4 py-2.5 text-left bg-transparent border-none cursor-pointer hover:bg-surface-container-low outline-none font-bold text-text-primary"
+                                        >
+                                            <Building2 className="w-4 h-4 text-amber-500 shrink-0" />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block truncate">{org.name || org.display_name || org.username}</span>
+                                                <span className="block text-[10px] font-mono text-text-secondary capitalize">{membership.role || 'member'}</span>
+                                            </span>
+                                            {active && <CheckCircle2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
+                                        </button>
+                                    );
+                                })}
                             </div>
                         )}
                     </div>

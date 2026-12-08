@@ -1,116 +1,207 @@
-import React from "react";
-import { useRsvpToAction } from "./useOrganizeFeature";
-import { useNavigate } from "react-router-dom";
-import { getOrganizerName } from "../../utils/eventUtils";
-import { useAuthStore } from "../../store/auth/useAuthStore";
-import { UserHoverCard } from "../../components/accounts/UserHoverCard";
-import { cn } from "@/lib/utils";
+import { useNavigate } from 'react-router-dom';
+import { useRsvpToAction } from './useOrganizeFeature';
+import { getOrganizerName } from '../../utils/eventUtils';
+import { useAuthStore } from '../../store/auth/useAuthStore';
+import { UserHoverCard } from '../../components/accounts/UserHoverCard';
+import { RoleBadge } from '../../components/accounts/RoleBadge';
+import { cn } from '@/lib/utils';
+import {
+    CalendarDays,
+    CheckCircle2,
+    MapPin,
+    Megaphone,
+    Share2,
+    Star,
+    Users,
+} from 'lucide-react';
 
-export const ActionCard = ({ action, setToastMessage }) => {
+const SUPPORT_GOAL_FALLBACK = 100;
+
+function categoryStyle(issue) {
+    const key = String(issue || '').toLowerCase();
+    if (key.includes('housing')) return 'border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400';
+    if (key.includes('environment') || key.includes('water')) return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
+    if (key.includes('health')) return 'border-sky-500/25 bg-sky-500/10 text-sky-600 dark:text-sky-400';
+    if (key.includes('education')) return 'border-violet-500/25 bg-violet-500/10 text-violet-600 dark:text-violet-400';
+    if (key.includes('economy') || key.includes('co-op')) return 'border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400';
+    if (key.includes('infrastructure') || key.includes('transit')) return 'border-blue-500/25 bg-blue-500/10 text-blue-600 dark:text-blue-400';
+    return 'border-primary-container/25 bg-primary-container/10 text-primary-container';
+}
+
+export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) => {
     const rsvpMutation = useRsvpToAction();
     const navigate = useNavigate();
     const activeAccount = useAuthStore((state) => state.activeAccount);
     const isOrg = activeAccount?.type === 'organization';
     const isOrgAdmin = isOrg && ['admin', 'owner'].includes(activeAccount?.role?.toLowerCase());
     const isOrgNonAdmin = isOrg && !isOrgAdmin;
-    const orgNonAdminTooltip = "Only administrators can perform social actions on behalf of this organization";
+    const orgNonAdminTooltip = 'Only administrators can perform social actions on behalf of this organization';
 
-    // Read fields directly from source data instead of stale local state overrides
     const currentRsvp = String(action?.user_rsvp_status || action?.userStatus || action?.rsvp || '').toLowerCase();
     const isAttending = currentRsvp === 'attending' || currentRsvp === 'going';
     const isInterested = currentRsvp === 'interested';
 
+    const supporters = action?.supporters_count || action?.supportersCount || action?.participants_count || 0;
+    const goal = Math.max(1, Number(action?.supporter_goal || action?.supporterGoal || SUPPORT_GOAL_FALLBACK));
+    const progress = Math.min(100, Math.round((supporters / goal) * 100));
+    const issue = action?.issue_category || action?.issueCategory || action?.metadata?.issue_category;
+    const scopeLabel = action?.scope || 'Local';
+
     const triggerToast = (msg) => {
         if (setToastMessage) {
             setToastMessage(msg);
-            setTimeout(() => {
-                setToastMessage('');
-            }, 2000);
+            setTimeout(() => setToastMessage(''), 2000);
         }
     };
 
-    // Color Badges Taxonomy Maps
-    const typeBadgeStyles = action?.type === 'Protest'
-        ? 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20'
-        : action?.type === 'Town Hall'
-            ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20'
-            : 'bg-primary-container/10 text-primary-container border-primary-container/20';
+    const typeBadgeStyles =
+        action?.type === 'Protest'
+            ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
+            : action?.type === 'Town Hall'
+                ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20'
+                : 'bg-primary-container/10 text-primary-container border-primary-container/20';
 
     const handleNavigateToDetails = () => {
-        if (action?.id) {
-            navigate(`/organize/${action.id}`);
-        }
+        if (action?.id) navigate(`/organize/${action.id}`);
     };
+
+    const handleSupport = (e) => {
+        e.stopPropagation();
+        if (isOrgNonAdmin) return;
+        const targetStatus = isInterested ? 'None' : 'Interested';
+        rsvpMutation.mutate({ actionId: action?.id, status: targetStatus });
+        triggerToast(targetStatus === 'Interested' ? 'Issue supported!' : 'Support removed');
+    };
+
+    const author = action?.author || (typeof action?.organizer === 'object' ? action.organizer : {
+        name: getOrganizerName(action?.author || action?.organizer),
+        username: getOrganizerName(action?.author || action?.organizer),
+    });
 
     return (
         <article
             data-testid="action-card"
             onClick={handleNavigateToDetails}
-            className="rounded-xl p-4 sm:p-5 relative overflow-hidden group border border-black/10 dark:border-white/5 transition-all duration-300 bg-white dark:bg-[#141414] hover:bg-neutral-50/80 dark:hover:bg-[#1c1b1b] shadow-sm hover:shadow-md dark:shadow-md flex flex-col justify-between gap-3 text-left min-h-[220px] cursor-pointer"
+            className="rounded-2xl border border-border bg-card p-4 sm:p-5 relative overflow-hidden group hover:border-primary/40 hover:shadow-lg transition-all duration-200 flex flex-col justify-between gap-4 text-left h-full cursor-pointer"
         >
-            <div className="absolute top-0 right-0 w-28 h-28 bg-primary-container/5 rounded-full -mr-12 -mt-12 blur-2xl group-hover:bg-primary-container/10 transition-colors pointer-events-none"></div>
+            <div className="absolute -top-14 -right-14 h-32 w-32 rounded-full bg-primary-container/5 blur-2xl pointer-events-none group-hover:bg-primary-container/10 transition-colors" />
 
-            <div
-                data-testid="action-card-body"
-                onClick={handleNavigateToDetails}
-            >
-                {/* Header Badge Row */}
-                <div className="flex justify-between items-center mb-3 select-none font-mono">
-                    <span data-testid="action-type-badge" className={cn("px-2.5 py-0.5 border text-[10px] font-bold uppercase tracking-wider rounded", typeBadgeStyles)}>
-                        {action?.type || 'Action'}
-                    </span>
+            <div data-testid="action-card-body" className="relative space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 font-mono">
+                        <span
+                            data-testid="action-type-badge"
+                            className={cn('rounded-md border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider', typeBadgeStyles)}
+                        >
+                            {action?.type || 'Action'}
+                        </span>
+                        <span className="rounded-md border border-border bg-surface-container-low px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-text-secondary">
+                            {scopeLabel}
+                        </span>
+                        {issue && (
+                            <span className={cn('rounded-full border px-2 py-0.5 text-[9px] font-bold', categoryStyle(issue))}>
+                                {issue}
+                            </span>
+                        )}
+                    </div>
+
                     <button
                         type="button"
                         onClick={(e) => {
                             e.stopPropagation();
                             navigator.clipboard.writeText(`${window.location.origin}/organize/${action?.id}`);
-                            triggerToast('Link copied to clipboard!');
+                            triggerToast('Campaign link copied');
                         }}
-                        className="text-text-secondary/70 hover:text-text-primary dark:hover:text-white cursor-pointer transition-colors p-1 bg-transparent border-none outline-none flex items-center"
-                        title="Share Action Node"
+                        className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-container-low transition-colors cursor-pointer"
+                        title="Share campaign"
                     >
-                        <span className="material-symbols-outlined text-base">share</span>
+                        <Share2 className="w-3.5 h-3.5" />
                     </button>
                 </div>
 
-                {/* Proposal Title Endpoint Link */}
-                <h3
-                    data-testid="action-title"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        handleNavigateToDetails();
-                    }}
-                    className="text-lg font-black text-text-primary dark:text-white hover:text-primary-container transition-colors line-clamp-1 cursor-pointer tracking-tight mb-2 outline-none"
-                >
-                    {action?.title}
-                </h3>
+                <div>
+                    <h3
+                        data-testid="action-title"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            handleNavigateToDetails();
+                        }}
+                        className="text-lg font-black text-text-primary group-hover:text-primary-container transition-colors line-clamp-2 tracking-tight"
+                    >
+                        {action?.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs text-text-secondary leading-relaxed line-clamp-3">
+                        {action?.demand || action?.description}
+                    </p>
+                </div>
 
-                {/* Metadata List Block */}
-                <div className="space-y-1.5 text-xs text-text-secondary font-medium">
-                    <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-primary-container text-base shrink-0 select-none">calendar_today</span>
-                        <span data-testid="action-time" className="truncate">{action?.time}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-primary-container text-base shrink-0 select-none">location_on</span>
-                        <span data-testid="action-location" className="truncate">{action?.location}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-primary-container text-base shrink-0 select-none">person</span>
-                        <span className="truncate">
-                            Organized by{" "}
-                            <UserHoverCard author={action?.author || (typeof action?.organizer === 'object' ? action?.organizer : { name: getOrganizerName(action?.author || action?.organizer), username: getOrganizerName(action?.author || action?.organizer) })}>
-                                <span className="text-primary-container hover:underline font-bold font-mono">
-                                    {getOrganizerName(action?.author || action?.organizer)}
-                                </span>
-                            </UserHoverCard>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-text-secondary font-medium">
+                    <span className="inline-flex items-center gap-1 min-w-0" data-testid="action-time">
+                        <CalendarDays className="w-3.5 h-3.5 text-primary-container shrink-0" />
+                        <span className="truncate">{action?.time || 'Date TBD'}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 min-w-0" data-testid="action-location">
+                        <MapPin className="w-3.5 h-3.5 text-primary-container shrink-0" />
+                        <span className="truncate">{action?.location || 'Local district'}</span>
+                    </span>
+                </div>
+
+                <div className="flex items-center gap-2 min-w-0 rounded-xl border border-border bg-surface-container-low px-2.5 py-2">
+                    <UserHoverCard author={author}>
+                        <span className="text-[11px] text-text-secondary truncate">
+                            Organized by{' '}
+                            <span className="font-bold text-text-primary hover:underline">
+                                {author?.name || getOrganizerName(author)}
+                            </span>
+                        </span>
+                    </UserHoverCard>
+                    <RoleBadge user={author} size="xs" className="ml-auto" />
+                </div>
+
+                <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] font-bold">
+                        <span className="inline-flex items-center gap-1 text-text-secondary">
+                            <Users className="w-3 h-3 text-primary-container" />
+                            {supporters} / {goal} supporters
+                        </span>
+                        <span className={progress >= 100 ? 'text-emerald-500' : 'text-primary-container'}>
+                            {progress}%
                         </span>
                     </div>
+                    <div className="h-2 rounded-full border border-border bg-surface-container overflow-hidden">
+                        <div
+                            className={progress >= 100 ? 'h-full bg-emerald-500' : 'h-full bg-primary-container'}
+                            style={{ width: `${progress}%` }}
+                        />
+                    </div>
+                    {linkedEventsCount > 0 && (
+                        <p className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider text-text-secondary">
+                            <Megaphone className="w-3 h-3 text-primary-container" />
+                            {linkedEventsCount} linked {linkedEventsCount === 1 ? 'rally / town hall' : 'rallies / town halls'}
+                        </p>
+                    )}
                 </div>
             </div>
 
-            {/* RSVP Interacting Selection Buttons Row */}
-            <div className="flex items-center gap-2.5 pt-3 border-t border-black/10 dark:border-white/5 mt-1 font-mono text-[10px] select-none">
+            <div className="relative flex items-center gap-2 border-t border-border pt-3 font-mono text-[10px] select-none">
+                <button
+                    type="button"
+                    data-testid="support-campaign-btn"
+                    disabled={isOrgNonAdmin || rsvpMutation.isPending}
+                    onClick={handleSupport}
+                    className={cn(
+                        'flex-1 py-2 rounded-lg font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all border',
+                        isOrgNonAdmin
+                            ? 'opacity-40 cursor-not-allowed border-border text-text-secondary'
+                            : isInterested
+                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                                : 'bg-primary-container border-primary-container text-white hover:brightness-110 active:scale-95'
+                    )}
+                >
+                    {isInterested ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Star className="w-3.5 h-3.5" />}
+                    <span>{rsvpMutation.isPending ? 'Saving…' : isInterested ? 'Joined' : 'Support Issue'}</span>
+                </button>
+
                 <button
                     type="button"
                     data-testid="attend-btn"
@@ -124,18 +215,16 @@ export const ActionCard = ({ action, setToastMessage }) => {
                         triggerToast(targetStatus === 'Attending' ? 'Marked as Attending!' : 'RSVP Cancelled');
                     }}
                     className={cn(
-                        "flex-1 py-2 rounded-lg font-bold transition-all uppercase tracking-wider flex items-center justify-center gap-1.5 outline-none border",
+                        'px-2.5 py-2 rounded-lg font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all border',
                         isOrgNonAdmin
-                            ? "opacity-40 cursor-not-allowed bg-black/5 dark:bg-[#0d1117] border-black/10 dark:border-white/5 text-text-secondary"
+                            ? 'opacity-40 cursor-not-allowed border-border text-text-secondary'
                             : isAttending
-                                ? "bg-primary-container text-white border-primary-container shadow-sm font-extrabold crimson-glow cursor-pointer active:scale-95"
-                                : "bg-black/5 hover:bg-black/10 dark:bg-[#0d1117] dark:hover:bg-[#1a222d] border-black/10 dark:border-white/5 text-text-secondary hover:text-text-primary dark:hover:text-white hover:border-black/20 dark:hover:border-white/10 cursor-pointer active:scale-95"
+                                ? 'bg-primary-container text-white border-primary-container'
+                                : 'border-border bg-surface-container-low text-text-secondary hover:text-text-primary'
                     )}
                 >
-                    <span className="material-symbols-outlined text-sm">
-                        {isOrgNonAdmin ? 'lock' : isAttending ? 'check_circle' : 'event_available'}
-                    </span>
-                    <span>{isOrgNonAdmin ? 'Admin Only' : isAttending ? 'Attending ✓' : isOrgAdmin ? 'Attend (as Org)' : 'Attend'}</span>
+                    <CalendarDays className="w-3.5 h-3.5" />
+                    <span>{isAttending ? 'Attending ✓' : 'Attend'}</span>
                 </button>
 
                 <button
@@ -151,18 +240,18 @@ export const ActionCard = ({ action, setToastMessage }) => {
                         triggerToast(targetStatus === 'Interested' ? 'Marked as Interested!' : 'RSVP Cancelled');
                     }}
                     className={cn(
-                        "flex-1 py-2 rounded-lg font-bold transition-all uppercase tracking-wider flex items-center justify-center gap-1.5 outline-none border",
+                        'p-2 rounded-lg font-bold transition-all border',
                         isOrgNonAdmin
-                            ? "opacity-40 cursor-not-allowed bg-black/5 dark:bg-[#0d1117] border-black/10 dark:border-white/5 text-text-secondary"
+                            ? 'opacity-40 cursor-not-allowed border-border text-text-secondary'
                             : isInterested
-                                ? "bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-400 font-extrabold cursor-pointer active:scale-95 shadow-xs"
-                                : "bg-black/5 hover:bg-black/10 dark:bg-[#0d1117] dark:hover:bg-[#1a222d] border-black/10 dark:border-white/5 text-text-secondary hover:text-text-primary dark:hover:text-white hover:border-black/20 dark:hover:border-white/10 cursor-pointer active:scale-95"
+                                ? 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-400'
+                                : 'border-border bg-surface-container-low text-text-secondary hover:text-text-primary'
                     )}
+                    title="Interested"
+                    aria-label="Interested"
                 >
-                    <span className="material-symbols-outlined text-sm">
-                        {isOrgNonAdmin ? 'lock' : isInterested ? 'star' : 'star_outline'}
-                    </span>
-                    <span>{isOrgNonAdmin ? 'Admin Only' : isInterested ? 'Interested ✓' : isOrgAdmin ? 'Interested (as Org)' : 'Interested'}</span>
+                    <Star className="w-3.5 h-3.5" />
+                    <span className="sr-only">{isInterested ? 'Interested ✓' : 'Interested'}</span>
                 </button>
             </div>
         </article>

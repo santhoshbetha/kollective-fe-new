@@ -27,6 +27,18 @@ export function useUpdatePasswordMutation() {
     });
 }
 
+// ⏸️ Mutation: Reversible account deactivation
+export function useDeactivateAccountMutation() {
+    return useMutation({
+        mutationFn: async (payload) => {
+            return apiFetch('/api/v1/settings/deactivate_account', {
+                method: 'POST',
+                body: JSON.stringify(payload),
+            });
+        },
+    });
+}
+
 // ⚠️ Mutation: Permanent account destruction cascade
 export function useDeleteAccountMutation() {
     const queryClient = useQueryClient();

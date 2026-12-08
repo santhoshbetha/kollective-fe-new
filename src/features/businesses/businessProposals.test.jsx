@@ -60,6 +60,10 @@ vi.mock('../../features/businesses/useProposalsFeature', () => ({
         mutate: vi.fn(),
         isPending: false
     })),
+    useEndorseProposal: vi.fn(() => ({
+        mutate: vi.fn(),
+        isPending: false
+    })),
     uploadProposalCommentImage: vi.fn(async (src) => src),
     useUpdateProposal: vi.fn(() => ({
         mutate: vi.fn((data, options) => {

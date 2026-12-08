@@ -236,6 +236,88 @@ export function useVoteOnProposal() {
 }
 
 /**
+ * ✅ Hook D2: One-click co-op endorsement (idempotent toggle + optimistic UI)
+ */
+export function useEndorseProposal() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (proposalId) => {
+            const res = await apiFetch(`/business_proposals/${proposalId}/endorse`, {
+                method: 'POST',
+            });
+            return res?.data || res;
+        },
+
+        onMutate: async (proposalId) => {
+            await queryClient.cancelQueries({ queryKey: ['proposals'] });
+            const previousStream = queryClient.getQueryData(['proposals', 'stream']);
+            const previousDetail = queryClient.getQueryData(['proposals', 'detail', proposalId]);
+
+            const applyEndorsement = (item, endorsed) => {
+                if (!item) return item;
+                const current = item.endorsed_by_me ?? item.endorsedByMe ?? false;
+                const delta = endorsed === current ? 0 : endorsed ? 1 : -1;
+                const nextCount = Math.max(
+                    0,
+                    (item.endorsements_count ?? item.upvotes_count ?? item.endorsementCount ?? 0) + delta
+                );
+
+                return {
+                    ...item,
+                    endorsed_by_me: endorsed,
+                    endorsedByMe: endorsed,
+                    endorsements_count: nextCount,
+                    upvotes_count: nextCount,
+                    endorsement_count: nextCount,
+                    quorum_reached:
+                        nextCount >= (item.endorsement_threshold ?? item.endorsementThreshold ?? 25),
+                };
+            };
+
+            const toggleItem = (item) =>
+                String(item?.id) === String(proposalId)
+                    ? applyEndorsement(item, !(item?.endorsed_by_me ?? item?.endorsedByMe))
+                    : item;
+
+            if (previousStream) {
+                queryClient.setQueryData(['proposals', 'stream'], (old) => {
+                    if (!old) return old;
+                    if (Array.isArray(old)) return old.map(toggleItem);
+                    if (Array.isArray(old.proposals)) return { ...old, proposals: old.proposals.map(toggleItem) };
+                    if (Array.isArray(old.data)) return { ...old, data: old.data.map(toggleItem) };
+                    return old;
+                });
+            }
+
+            if (previousDetail) {
+                queryClient.setQueryData(['proposals', 'detail', proposalId], (old) =>
+                    old ? applyEndorsement(old, !(old?.endorsed_by_me ?? old?.endorsedByMe)) : old
+                );
+            }
+
+            return { previousStream, previousDetail, proposalId };
+        },
+
+        onError: (_err, _id, context) => {
+            if (context?.previousStream) {
+                queryClient.setQueryData(['proposals', 'stream'], context.previousStream);
+            }
+            if (context?.previousDetail) {
+                queryClient.setQueryData(['proposals', 'detail', context.proposalId], context.previousDetail);
+            }
+        },
+
+        onSettled: (_data, _err, proposalId) => {
+            queryClient.invalidateQueries({ queryKey: ['proposals'] });
+            if (proposalId) {
+                queryClient.invalidateQueries({ queryKey: ['proposals', 'detail', proposalId] });
+            }
+        },
+    });
+}
+
+/**
  * 🛠️ Hook E: Handles business proposal update mutations
  */
 export function useUpdateProposal(proposalId) {

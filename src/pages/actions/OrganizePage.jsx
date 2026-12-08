@@ -1,120 +1,252 @@
-// src/pages/OrganizePage.jsx
-import React, { useState, useEffect, useMemo } from 'react';
+// src/pages/actions/OrganizePage.jsx
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ScheduleWidget } from '../../components/ScheduleWidget';
-import { useOrganizeActionsQuery } from '../../features/organize/useOrganizeFeature';
-import { ActionCard } from '../../features/organize/ActionCard';
-import { useAuthStore } from '../../store/auth/useAuthStore';
 import { VirtuosoGrid } from 'react-virtuoso';
-import { cn } from "@/lib/utils"; // Adjust to match your project layout utilities
+import { useOrganizeActionsQuery } from '../../features/organize/useOrganizeFeature';
+import { useEventsQuery } from '../../features/events/useEventsFeature';
+import { ActionCard } from '../../features/organize/ActionCard';
+import { ScheduleWidget } from '../../components/ScheduleWidget';
+import { cn } from '@/lib/utils';
+import {
+    ArrowUpDown,
+    Flag,
+    Layers,
+    Megaphone,
+    Plus,
+    Sparkles,
+    TrendingUp,
+} from 'lucide-react';
+
+const ISSUE_CATEGORIES = [
+    'All Issues',
+    'Infrastructure & Transit',
+    'Education',
+    'Healthcare',
+    'Environment & Water',
+    'Housing',
+    'Local Economy & Co-Ops',
+    'Civic Transparency',
+];
+
+const GEO_TABS = [
+    { id: 'all', label: 'All', testId: 'geo-tab-all' },
+    { id: 'local', label: 'Local', testId: 'geo-tab-local' },
+    { id: 'state', label: 'State', testId: 'geo-tab-state' },
+    { id: 'national', label: 'National', testId: 'geo-tab-country' },
+    { id: 'world', label: 'World', testId: 'geo-tab-world' },
+];
 
 const OrganizeGridFooter = () => (
-    <div className="py-8 text-center border-t border-white/5 font-mono text-[10px] text-text-secondary/20 select-none uppercase tracking-wider mt-6">
-        action_directory_matrix_rendered_cleanly
+    <div className="py-8 text-center border-t border-border font-mono text-[10px] text-text-secondary/30 select-none uppercase tracking-wider mt-4">
+        Campaign directory loaded
     </div>
 );
 const organizeGridComponents = { Footer: OrganizeGridFooter };
 
+function normalizeIssueCategory(action) {
+    return (
+        action?.issue_category ||
+        action?.issueCategory ||
+        action?.metadata?.issue_category ||
+        null
+    );
+}
+
+function actionSupporterCount(action) {
+    return (
+        action?.supporters_count ||
+        action?.supportersCount ||
+        action?.participants_count ||
+        action?.attendeesCount ||
+        0
+    );
+}
+
+function actionGoal(action) {
+    return Math.max(1, Number(action?.supporter_goal || action?.supporterGoal || 100));
+}
+
 export const OrganizePage = () => {
     const navigate = useNavigate();
-    const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
-    // Pull database data array from our TanStack caching hooks lane
-    const { organizeActions = [], organizeActionsLoading } = useOrganizeActionsQuery();
-
-    const [activeGeo, setActiveGeo] = useState(isAuthenticated ? 'Local' : 'Country');
+    const [activeGeo, setActiveGeo] = useState('local');
+    const [activeIssue, setActiveIssue] = useState('All Issues');
+    const [sortBy, setSortBy] = useState('momentum');
     const [toastMessage, setToastMessage] = useState('');
+    const [now] = useState(() => Date.now());
 
-    const geoFilters = isAuthenticated ? ['Local', 'State', 'Country'] : ['Country'];
+    const backendScope = activeGeo === 'national' ? 'country' : activeGeo;
+    const { organizeActions = [], organizeActionsLoading } = useOrganizeActionsQuery(backendScope);
+    const { events = [] } = useEventsQuery();
 
-    // Session guard-clause layer boundary checks
-    useEffect(() => {
-        if (!isAuthenticated && (activeGeo === 'Local' || activeGeo === 'State')) {
-            setActiveGeo('Country');
-        }
-    }, [isAuthenticated, activeGeo]);
+    const linkedEventCounts = useMemo(() => {
+        const counts = {};
 
-    // 🚀 PERFORMANCE FIX: Filter activities based on the active tab state
-    const filteredActions = useMemo(() => {
-        if (!organizeActions) return [];
+        (events || []).forEach((event) => {
+            const campaignId = event?.metadata?.campaign_id || event?.campaign_id;
+            if (!campaignId) return;
 
-        // If your backend doesn't filter by scope yet, this filters them on the client side safely
-        return organizeActions.filter(action => {
-            if (!action) return false;
-            if (activeGeo === 'Country') return true;
+            const startsAt = event?.start_time ? new Date(event.start_time).getTime() : 0;
+            if (startsAt && startsAt < now) return;
 
-            const scope = String(action.scope || action.target_scope || action.geography || '').toLowerCase();
-            return !scope || scope === activeGeo.toLowerCase();
+            counts[String(campaignId)] = (counts[String(campaignId)] || 0) + 1;
         });
-    }, [organizeActions, activeGeo]);
+
+        return counts;
+    }, [events, now]);
+
+    const filteredActions = useMemo(() => {
+        const list = (organizeActions || []).filter((action) => {
+            if (!action) return false;
+            if (activeIssue === 'All Issues') return true;
+            return normalizeIssueCategory(action) === activeIssue;
+        });
+
+        return [...list].sort((a, b) => {
+            if (sortBy === 'newest') {
+                return new Date(b.inserted_at || b.start_time || 0).getTime() - new Date(a.inserted_at || a.start_time || 0).getTime();
+            }
+
+            if (sortBy === 'nearing') {
+                const aPercent = actionSupporterCount(a) / actionGoal(a);
+                const bPercent = actionSupporterCount(b) / actionGoal(b);
+                return bPercent - aPercent;
+            }
+
+            return actionSupporterCount(b) - actionSupporterCount(a);
+        });
+    }, [organizeActions, activeIssue, sortBy]);
+
     return (
-        <div className="max-w-[1280px] mx-auto flex flex-col lg:flex-row gap-12 text-scale-large text-left">
-            {/* Center Content: Action Feed Canvas */}
-            <div className="flex-1">
-                {/* Header & Tabs Section */}
-                <div className="flex flex-col xl:flex-row justify-between items-start xl:items-end mb-8 gap-6 border-b border-white/5 pb-8 select-none">
-                    <div className='flex flex-col'>
-                        <div className='flex items-center gap-0'>
-                            <img src="../KFISTS.png" alt="Organize Logo" className="w-16 h-16 object-contain pointer-events-none" />
-                            <h1 className="font-headline-lg text-3xl font-extrabold text-text-primary mb-2 tracking-tight">
+        <div className="max-w-[1280px] mx-auto flex flex-col lg:flex-row gap-10 text-left">
+            <div className="flex-1 min-w-0">
+                {/* Compact civic header */}
+                <div className="border-b border-border pb-5 mb-5">
+                    <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+                        <div className="space-y-2">
+                            <div className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary-container">
+                                <Megaphone className="w-3.5 h-3.5" />
+                                <span>Grassroots Issue Campaigns</span>
+                            </div>
+                            <h1 className="font-headline-lg text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
                                 Organize Action
                             </h1>
+                            <p className="text-text-secondary text-sm sm:text-base font-medium leading-relaxed max-w-2xl">
+                                Start with a demand, build neighbor support, and move it through your local constituencies to state and national coalitions.
+                            </p>
                         </div>
-                        <p className="text-text-secondary font-body-md text-base font-semibold leading-relaxed max-w-xl">
-                            Join grassroots movements making a difference. From local protests to national coalitions, find your frontline.
-                        </p>
+
+                        <button
+                            type="button"
+                            data-testid="create-action-btn"
+                            onClick={() => navigate('/organize/create')}
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-container px-5 py-3 text-xs font-black uppercase tracking-wider text-white hover:brightness-110 active:scale-95 transition-all crimson-glow cursor-pointer shrink-0"
+                        >
+                            <Plus className="w-4 h-4" />
+                            Start an Issue Campaign
+                        </button>
                     </div>
 
-                    {/* Geographic Navigation Tabs */}
-                    <div className="flex bg-[#141414] rounded-full p-1 border border-white/10 w-fit font-mono text-xs">
-                        {geoFilters.map((filter) => (
+                    {/* Scope tabs */}
+                    <div className="mt-4 flex flex-wrap gap-1.5 rounded-2xl border border-border bg-card p-1.5 shadow-sm" role="tablist" aria-label="Campaign scope">
+                        {GEO_TABS.map((tab) => (
                             <button
+                                key={tab.id}
                                 type="button"
-                                key={filter}
-                                data-testid={`geo-tab-${filter.toLowerCase()}`}
-                                onClick={() => setActiveGeo(filter)}
+                                role="tab"
+                                aria-selected={activeGeo === tab.id}
+                                data-testid={tab.testId}
+                                onClick={() => setActiveGeo(tab.id)}
                                 className={cn(
-                                    "px-6 py-2 rounded-full font-bold transition-all border-none cursor-pointer outline-none",
-                                    activeGeo === filter
-                                        ? "bg-primary-container text-white shadow-lg crimson-glow"
-                                        : "text-text-secondary hover:text-white"
+                                    'rounded-xl border px-3.5 py-2 text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer',
+                                    activeGeo === tab.id
+                                        ? 'border-primary-container bg-primary-container text-white shadow-sm'
+                                        : 'border-transparent bg-transparent text-text-secondary hover:text-text-primary hover:bg-surface-container-low'
                                 )}
                             >
-                                {filter}
+                                {tab.label}
                             </button>
                         ))}
                     </div>
                 </div>
 
-                {/* Action Feed Grid Wrapper */}
+                {/* Issue filters + sorting */}
+                <div className="rounded-2xl border border-border bg-card p-3 shadow-sm mb-5 space-y-3">
+                    <div className="flex items-start gap-2">
+                        <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-text-secondary shrink-0">
+                            <Layers className="w-3.5 h-3.5 text-primary-container" />
+                            Issues
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                            {ISSUE_CATEGORIES.map((category) => (
+                                <button
+                                    key={category}
+                                    type="button"
+                                    onClick={() => setActiveIssue(category)}
+                                    className={cn(
+                                        'rounded-full border px-2.5 py-1 text-[10px] font-bold transition-all cursor-pointer',
+                                        activeIssue === category
+                                            ? 'border-primary-container/30 bg-primary-container/10 text-primary-container'
+                                            : 'border-border bg-surface-container-low text-text-secondary hover:text-text-primary hover:border-primary-container/30'
+                                    )}
+                                >
+                                    {category}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-text-secondary">
+                            <Flag className="w-3.5 h-3.5 text-primary-container" />
+                            {filteredActions.length} campaigns
+                        </span>
+                        <div className="flex items-center gap-2">
+                            <ArrowUpDown className="w-3.5 h-3.5 text-text-secondary" />
+                            <select
+                                value={sortBy}
+                                onChange={(event) => setSortBy(event.target.value)}
+                                aria-label="Sort campaigns"
+                                className="rounded-lg border border-border bg-surface-container-low px-2.5 py-1.5 text-[10px] font-bold text-text-primary outline-none focus:border-primary-container cursor-pointer"
+                            >
+                                <option value="momentum">Most Momentum</option>
+                                <option value="newest">Newest</option>
+                                <option value="nearing">Nearing Goal</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
                 <div className="w-full pb-20 relative">
                     {organizeActionsLoading ? (
-                        /* ⏰ Sync Status Spinner Loader */
-                        <div className="py-12 flex flex-col items-center gap-4 font-mono text-xs text-text-secondary/40 select-none">
-                            <div className="w-6 h-6 rounded-full border-2 border-t-primary-container border-white/10 animate-spin"></div>
-                            <p className="uppercase tracking-widest animate-pulse">SYNCING_FRONT_LINES...</p>
+                        <div className="py-12 flex flex-col items-center gap-4 font-mono text-xs text-text-secondary/50 select-none">
+                            <div className="w-6 h-6 rounded-full border-2 border-t-primary-container border-border animate-spin" />
+                            <p className="uppercase tracking-widest animate-pulse">Loading active campaigns…</p>
                         </div>
                     ) : filteredActions.length === 0 ? (
-                        /* 🌌 Empty State Feed Result Panel */
-                        <div className="py-16 text-center text-text-secondary/80 bg-[#141414] border border-white/5 rounded-2xl p-8 font-mono text-md select-none">
-                            <span className="material-symbols-outlined text-6xl mb-1 mr-1 block text-primary-container">
-                                campaign
-                            </span>
-                            NO_ACTIVE_MOBILIZATIONS_FOUND_IN_THIS_GEO_SCOPE
+                        <div className="py-16 text-center text-text-secondary bg-card border border-border rounded-2xl p-8 shadow-sm select-none">
+                            <Megaphone className="w-10 h-10 text-primary-container mx-auto mb-3" />
+                            <h3 className="font-black text-text-primary text-lg">No campaigns in this scope yet</h3>
+                            <p className="text-sm mt-1 max-w-md mx-auto">
+                                Start the first issue campaign for your local constituencies or switch scope.
+                            </p>
                         </div>
                     ) : (
-                        /* 🎨 PERFORMANCE GRID LAYER: Virtuoso virtualization engine running responsive columns */
                         <VirtuosoGrid
                             useWindowScroll
                             overscan={8000}
                             data={filteredActions}
                             computeItemKey={(_index, action) => action?.id || action?.title}
-                            listClassName="grid grid-cols-1 xl:grid-cols-2 gap-6 w-full"
+                            listClassName="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 w-full"
                             itemClassName="h-full flex flex-col"
                             components={organizeGridComponents}
-                            itemContent={(index, action) => (
+                            itemContent={(_index, action) => (
                                 <div className="h-full animate-in fade-in duration-150">
-                                    <ActionCard action={action} setToastMessage={setToastMessage} />
+                                    <ActionCard
+                                        action={action}
+                                        setToastMessage={setToastMessage}
+                                        linkedEventsCount={linkedEventCounts[String(action?.id)] || 0}
+                                    />
                                 </div>
                             )}
                         />
@@ -122,34 +254,51 @@ export const OrganizePage = () => {
                 </div>
             </div>
 
-            {/* Right Sidebar sticky panel grid widget */}
-            <aside className="w-full lg:w-80 flex flex-col gap-6 shrink-0 lg:sticky lg:top-20 h-fit">
-                {/* Mobilize Call To Action Widget Panel Container */}
-                <section className="p-6 rounded-2xl border border-primary/20 bg-[#141414] relative overflow-hidden flex flex-col gap-3">
-                    <div className="absolute top-0 right-0 w-24 h-24 bg-primary-container/[0.02] blur-xl rounded-full pointer-events-none"></div>
-                    <h3 className="font-headline-md text-xl font-black dark:text-white tracking-tight leading-tight select-none">
-                        Mobilize Your Unit
+            <aside className="w-full lg:w-80 flex flex-col gap-5 shrink-0 lg:sticky lg:top-20 h-fit">
+                <section className="rounded-2xl border border-primary-container/20 bg-card p-5 shadow-sm space-y-3">
+                    <div className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary-container">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Momentum playbook
+                    </div>
+                    <h3 className="font-headline-md text-lg font-black text-text-primary tracking-tight">
+                        Turn a local demand into a civic mandate
                     </h3>
-                    <p className="text-text-secondary text-xs leading-relaxed font-sans">
-                        Start your own grassroots action and invite your community to join the frontline.
+                    <p className="text-xs text-text-secondary leading-relaxed">
+                        Set a clear supporter milestone, invite the organizations already working the issue, and schedule a town hall from the campaign workspace.
                     </p>
                     <button
                         type="button"
-                        data-testid="create-action-btn"
                         onClick={() => navigate('/organize/create')}
-                        className="w-full py-3 bg-primary-container text-black font-mono font-bold rounded-xl hover:bg-primary-container hover:text-white transition-all active:scale-95 text-xs uppercase tracking-wider cursor-pointer border-none shadow-sm outline-none font-bold mt-2"
+                        className="w-full rounded-xl bg-primary-container px-4 py-2.5 text-xs font-black uppercase tracking-wider text-white hover:brightness-110 transition-all cursor-pointer"
                     >
-                        Create New Action
+                        Launch a campaign
                     </button>
                 </section>
+
+                <section className="rounded-2xl border border-border bg-card p-5 shadow-sm space-y-3">
+                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-text-secondary">
+                        <TrendingUp className="w-3.5 h-3.5 text-primary-container" />
+                        This scope
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-center">
+                        <div className="rounded-xl border border-border bg-surface-container-low p-2.5">
+                            <p className="text-xl font-black text-text-primary">{filteredActions.length}</p>
+                            <p className="text-[9px] font-mono uppercase tracking-wider text-text-secondary">Campaigns</p>
+                        </div>
+                        <div className="rounded-xl border border-border bg-surface-container-low p-2.5">
+                            <p className="text-xl font-black text-text-primary">
+                                {filteredActions.reduce((sum, action) => sum + actionSupporterCount(action), 0)}
+                            </p>
+                            <p className="text-[9px] font-mono uppercase tracking-wider text-text-secondary">Supporters</p>
+                        </div>
+                    </div>
+                </section>
+
                 <ScheduleWidget />
             </aside>
 
-            {/* Floating Notice Alert Overlay Toggles */}
             {toastMessage && (
-                <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-[#141414] dark:text-[#F4F4F4] 
-          border border-primary-container/30 px-6 py-3 rounded-xl shadow-2xl flex items-center gap-2 
-          animate-in fade-in slide-in-from-bottom-4 duration-200 font-mono text-xs select-none">
+                <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-card border border-primary-container/30 px-6 py-3 rounded-xl shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-bottom-4 duration-200 font-mono text-xs select-none">
                     <span className="material-symbols-outlined text-primary-container text-sm">info</span>
                     <span className="font-bold uppercase tracking-wider">{toastMessage}</span>
                 </div>

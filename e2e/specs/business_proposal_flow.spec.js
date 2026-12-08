@@ -70,7 +70,7 @@ test.describe.serial('Business and Proposal Life-Cycle Validation Matrix', () =>
             'A member-owned lending library for tools and shared workshop space.'
         );
         await page.locator('input[name="location"]').fill('Austin, TX');
-        await page.locator('input[name="fundingGoal"]').fill('25000');
+        await page.locator('input[name="endorsementThreshold"]').fill('25');
 
         await page.locator('textarea[name="implementation_strategy"]').fill(implementationStrategy);
         await page.locator('textarea[name="looking_for"]').fill(lookingFor);

@@ -10,6 +10,7 @@ import {
 } from '../../features/admin/AdminSubComponents';
 import { InfrastructureCenter } from '../../features/moderation/components/InfrastructureCenter';
 import { AppealAdjudicationQueue } from '../../features/moderation/components/AppealAdjudicationQueue';
+import { RoleVerificationPanel } from './RoleVerificationPanel';
 import {
     UserCheck,
     Flag,
@@ -18,7 +19,8 @@ import {
     BookOpen,
     ArrowLeft,
     Server,
-    Scale
+    Scale,
+    ShieldCheck
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
@@ -34,6 +36,12 @@ const AdminDashboardPage = () => {
             label: 'Pending Approvals',
             icon: UserCheck,
             desc: 'Verify incoming profile sign-ups'
+        },
+        {
+            id: 'role_verifications',
+            label: 'Role Verifications',
+            icon: ShieldCheck,
+            desc: 'Review scholar, press, org & activist credentials'
         },
         {
             id: 'reports',
@@ -144,6 +152,7 @@ const AdminDashboardPage = () => {
             {/* 🖥️ RIGHT COLUMN: MODULAR WORKSPACE STAGE CANVAS */}
             <div className="flex-1 min-w-0 bg-surface-container border border-outline-variant rounded-card p-5 sm:p-8 shadow-2xl min-h-[600px] relative">
                 {activeAdminTab === 'approvals' && <ApprovalIndex />}
+                {activeAdminTab === 'role_verifications' && <RoleVerificationPanel />}
                 {activeAdminTab === 'reports' && <ReportsIndex />}
                 {activeAdminTab === 'appeals' && <AppealAdjudicationQueue />}
                 {activeAdminTab === 'users' && <UserIndex />}

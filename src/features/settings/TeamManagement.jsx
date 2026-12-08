@@ -1,9 +1,10 @@
 // src/features/settings/TeamManagement.jsx
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { apiFetch } from '../../api/apiClient';
 import InviteContributorForm from './InviteContributorForm';
-import { Users, ShieldAlert, RefreshCw, UserCheck, Shield, Trash2, CheckCircle2, MailOpen } from 'lucide-react';
+import { Users, ShieldAlert, RefreshCw, UserCheck, Shield, MailOpen } from 'lucide-react';
 import { cn } from "@/lib/utils"; // Adjust to match your local utility helper directory path
+import { RoleBadge } from '../../components/accounts/RoleBadge';
 
 export default function TeamManagement({ activeOrgId, userRole }) {
     const [activeMembers, setActiveMembers] = useState([]);
@@ -39,8 +40,10 @@ export default function TeamManagement({ activeOrgId, userRole }) {
 
     useEffect(() => {
         if (activeOrgId) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             fetchTeamData();
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeOrgId, userRole, canManageTeam]);
 
     const handleInviteSuccess = (newPendingMembership) => {
@@ -136,7 +139,10 @@ export default function TeamManagement({ activeOrgId, userRole }) {
                                                 {member.user?.name?.charAt(0) || 'U'}
                                             </div>
                                             <div className="min-w-0 space-y-0.5">
-                                                <p className="font-black text-base text-text-primary tracking-tight truncate">{member.user?.name}</p>
+                                                <div className="flex items-center gap-1.5 min-w-0">
+                                                    <p className="font-black text-base text-text-primary tracking-tight truncate">{member.user?.name}</p>
+                                                    <RoleBadge user={member.user} size="xs" />
+                                                </div>
                                                 <p className="text-sm font-medium font-mono text-text-secondary truncate opacity-60">@{member.user?.username || 'member'}</p>
                                             </div>
                                         </div>

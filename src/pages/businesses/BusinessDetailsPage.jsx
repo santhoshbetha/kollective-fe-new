@@ -1,5 +1,5 @@
 // src/pages/businesses/BusinessDetailsPage.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useBusinessDetailsQuery } from '../../features/businesses/useBusinessesFeature';
 import { useAuthStore } from '../../store/auth/useAuthStore';
@@ -12,6 +12,30 @@ import {
     ExternalLink, Maximize2, MessageSquare, Image as ImageIcon
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
+
+const CATEGORY_LABELS = {
+    food_beverage: 'Food & Beverage',
+    sustainable_energy: 'Sustainable Energy',
+    healthcare: 'Healthcare',
+    agriculture: 'Agriculture',
+    infrastructure: 'Infrastructure',
+    cooperative: 'Cooperative',
+    technology: 'Technology',
+    retail: 'Retail',
+    services: 'Services',
+    manufacturing: 'Manufacturing',
+    construction: 'Construction',
+    education: 'Education',
+    online: 'Online',
+    other: 'Other',
+};
+
+function formatCategoryLabel(value) {
+    if (!value) return 'Local Business';
+    const key = String(value).toLowerCase();
+    if (CATEGORY_LABELS[key]) return CATEGORY_LABELS[key];
+    return key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 export const BusinessDetailsPage = () => {
     const { id } = useParams();
@@ -238,7 +262,7 @@ export const BusinessDetailsPage = () => {
                         {/* Category & Owner Indicators (Cleaned of reviews) */}
                         <div className="flex flex-wrap items-center gap-3 mb-6">
                             <span className="px-3.5 py-1 rounded-full bg-primary-container/10 text-primary-container text-xs font-bold font-mono uppercase tracking-wider border border-primary-container/20">
-                                {business.category || 'Local Business'}
+                                {formatCategoryLabel(business.category)}
                             </span>
                             {business.sub_category && (
                                 <span className="px-3 py-1 rounded-full bg-black/5 dark:bg-white/5 text-text-secondary text-xs font-semibold font-mono capitalize">

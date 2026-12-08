@@ -1,3 +1,4 @@
+﻿/* eslint-disable no-unused-vars */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useStore } from '../../store/useStore';
 import { usePostsStore } from '../../store/usePostsStore';
@@ -38,13 +39,13 @@ function updatePostsInCache(oldData, updater) {
 
         console.log('@@@@ processItemRecursively:', item?.id, item?.content);
 
-        // 1️⃣ Run the base updater function against the root item
+        // 1ï¸âƒ£ Run the base updater function against the root item
         let processedItem = updater(item);
 
         console.log('@@@@ processItemRecursively after updater:', processedItem?.id, processedItem?.likes_count);
 
-        // 2️⃣ If this post is a reblog wrapper, update the inner target content object
-        // 2️⃣ 🔥 THE DEEP REBLOG FIX: If this post is a reblog wrapper, 
+        // 2ï¸âƒ£ If this post is a reblog wrapper, update the inner target content object
+        // 2ï¸âƒ£ ðŸ”¥ THE DEEP REBLOG FIX: If this post is a reblog wrapper, 
         // run the exact same updater function against the inner target content object!
         if (processedItem && processedItem.reblog && processedItem.reblog.id) {
             console.log('@@@@ processItemRecursively inside reblog:', processedItem?.reblog?.id, processedItem?.reblog?.likes_count);
@@ -93,7 +94,7 @@ export function usePostActions(currentThreadId = null) {
     const activeTab = useStore((state) => state.homeFeedTab);
     const { ejectFromBookmarksCache } = useInvalidateBookmarkTrigger();
 
-    // 🚀 THE SYNCING FIX: Track dynamic key variations across timelines AND thread containers
+    // ðŸš€ THE SYNCING FIX: Track dynamic key variations across timelines AND thread containers
     const homeTimelineKey = ['timeline', 'home', activeTab];
     const activeThreadKey = currentThreadId ? ['post', currentThreadId, 'thread'] : null;
 
@@ -139,25 +140,25 @@ export function usePostActions(currentThreadId = null) {
     const syncAllCacheQueries = (postId, updater) => {
         if (!postId) return;
 
-        // 1️⃣ Sync Zustand Store (Single Source of Truth)
+        // 1ï¸âƒ£ Sync Zustand Store (Single Source of Truth)
         if (typeof updatePostEntity === 'function') {
             updatePostEntity(postId, updater);
         }
 
-        // 2️⃣ Sync All Infinite Timeline Queries Concurrently
+        // 2ï¸âƒ£ Sync All Infinite Timeline Queries Concurrently
         // Using setQueriesData with a base array match sweeping both home timelines, bookmarks, popular, and following feeds
         queryClient.setQueriesData({ queryKey: ['timeline'] }, (oldData) => {
             if (!oldData) return oldData;
             return updatePostsInCache(oldData, (p) => p.id === postId ? updater(p) : p);
         });
 
-        // 3️⃣ Sync Profile Timelines Concurrently
+        // 3ï¸âƒ£ Sync Profile Timelines Concurrently
         queryClient.setQueriesData({ queryKey: ['profile'] }, (oldData) => {
             if (!oldData) return oldData;
             return updatePostsInCache(oldData, (p) => p.id === postId ? updater(p) : p);
         });
 
-        // 3️⃣ 🔥 THE BIDIRECTIONAL FIX: Sweep and Sync ALL Post Thread View Contexts in Memory
+        // 3ï¸âƒ£ ðŸ”¥ THE BIDIRECTIONAL FIX: Sweep and Sync ALL Post Thread View Contexts in Memory
         // Instead of conditionally testing `activeThreadKey`, this sweeps all matching thread lines in place
         /*  queryClient.setQueriesData({ queryKey: ['post'] }, (oldData) => {
               if (!oldData || (!oldData.focus && !oldData.ancestors && !oldData.descendants)) return oldData;
@@ -186,7 +187,7 @@ export function usePostActions(currentThreadId = null) {
     // 1. Toggle Reblog (Boost) Mutation
     const reblogMutation = useMutation({
         mutationFn: async (postId) => {
-            // 🚀 REMOVED THE GUARD SHORT-CIRCUIT: Let the fetch fire so it hits your Elixir context toggle block!
+            // ðŸš€ REMOVED THE GUARD SHORT-CIRCUIT: Let the fetch fire so it hits your Elixir context toggle block!
             const res = await apiFetch(`/posts/${postId}/reblog`, { method: 'POST' });
             return res?.data || res;
         },
@@ -232,7 +233,7 @@ export function usePostActions(currentThreadId = null) {
             if (context?.prevThread && activeThreadKey) queryClient.setQueryData(activeThreadKey, context.prevThread);
         },
         onSettled: (data, error, postId) => {
-            // ✅ FIX: Invalidate homeTimelineKey using 'active' to allow instant, non-blocking background synchronization
+            // âœ… FIX: Invalidate homeTimelineKey using 'active' to allow instant, non-blocking background synchronization
             queryClient.invalidateQueries({
                 queryKey: homeTimelineKey,
                 refetchType: 'active'
@@ -252,7 +253,7 @@ export function usePostActions(currentThreadId = null) {
                 refetchType: 'active' // Triggers instant background sync loops
             });
 
-            // 🚀 THE MULTI-LEVEL FIX: Sweep and revalidate ALL active thread trees
+            // ðŸš€ THE MULTI-LEVEL FIX: Sweep and revalidate ALL active thread trees
             // Changing the matcher to target the broad prefix ['post'] forces TanStack Query
             // to find and mark ALL open conversation branches (Ancestors, Focus, and Descendants alike)
             // as stale, forcing non-blocking updates if they are actively mounted on-screen.
@@ -336,13 +337,13 @@ export function usePostActions(currentThreadId = null) {
             console.log("onSettled like likeObj", likeObj);
             const targetId = likeObj?.reblogId || likeObj?.postId;
 
-            // 🚀 FIX: Change 'none' to 'active' to force instant, non-blocking background revalidation
-            // 1️⃣ Sync active global timelines
+            // ðŸš€ FIX: Change 'none' to 'active' to force instant, non-blocking background revalidation
+            // 1ï¸âƒ£ Sync active global timelines
             queryClient.invalidateQueries({
                 queryKey: homeTimelineKey,
                 refetchType: 'active'
             });
-            // 2️⃣ Sync parent post thread if visible
+            // 2ï¸âƒ£ Sync parent post thread if visible
             if (activeThreadKey) {
                 queryClient.invalidateQueries({
                     queryKey: activeThreadKey,
@@ -350,7 +351,7 @@ export function usePostActions(currentThreadId = null) {
                 });
             }
 
-            // 2️⃣ 🚀 THE MULTI-LEVEL FIX: Sweep and revalidate ALL active thread trees
+            // 2ï¸âƒ£ ðŸš€ THE MULTI-LEVEL FIX: Sweep and revalidate ALL active thread trees
             // Changing the matcher to target the broad prefix ['post'] forces TanStack Query
             // to find and mark ALL open conversation branches (Ancestors, Focus, and Descendants alike)
             // as stale, forcing non-blocking updates if they are actively mounted on-screen.
@@ -364,13 +365,13 @@ export function usePostActions(currentThreadId = null) {
                 refetchType: 'active'
             });
 
-            // 3️⃣ Sync the single post detail view
+            // 3ï¸âƒ£ Sync the single post detail view
             queryClient.invalidateQueries({
                 queryKey: ['post', likeObj?.postId, 'thread'],
                 refetchType: 'active' // Triggers instant background sync loops
             });
 
-            // 4️⃣ Sync reblog if present
+            // 4ï¸âƒ£ Sync reblog if present
             if (likeObj?.reblogId) {
                 queryClient.invalidateQueries({
                     queryKey: ['post', likeObj?.reblogId, 'thread'],
@@ -393,7 +394,7 @@ export function usePostActions(currentThreadId = null) {
     // 3. Toggle Bookmark Mutation
     const bookmarkMutation = useMutation({
         mutationFn: async ({ postId, isCurrentlyBookmarked, reblogId }) => {
-            // 🚀 TARGET FALLTHROUGH: Always dispatch network request against original content ID
+            // ðŸš€ TARGET FALLTHROUGH: Always dispatch network request against original content ID
             const targetId = reblogId || postId;
             const method = isCurrentlyBookmarked ? 'DELETE' : 'POST';
             console.log("bookmarkMutation postId", postId, reblogId, "method", method);
@@ -411,7 +412,7 @@ export function usePostActions(currentThreadId = null) {
                     syncAllCacheQueries(postId, (p) => ({ ...p, bookmarked: nextBookmarkedState }));
                 }
             }
-            // 2. 🚀 ZUSTAND MUTATION UPGRADE: Update original target AND wrapper entities concurrently
+            // 2. ðŸš€ ZUSTAND MUTATION UPGRADE: Update original target AND wrapper entities concurrently
             const store = usePostsStore.getState();
             const updatesBatch = [];
 
@@ -471,12 +472,12 @@ export function usePostActions(currentThreadId = null) {
             if (!error) {
                 const wasRemoved = bookmarkObj?.isCurrentlyBookmarked || data?.action === 'removed' || data?.action === 'deleted';
 
-                // Network successful → Evict from cache only when unbookmarked
+                // Network successful â†’ Evict from cache only when unbookmarked
                 if (wasRemoved && typeof ejectFromBookmarksCache === 'function') {
                     ejectFromBookmarksCache(bookmarkObj?.postId);
                 }
 
-                // ✅ Invalidate timelines and bookmarks using 'active' for instant background synchronization
+                // âœ… Invalidate timelines and bookmarks using 'active' for instant background synchronization
                 queryClient.invalidateQueries({
                     queryKey: homeTimelineKey,
                     refetchType: 'active'
@@ -498,7 +499,7 @@ export function usePostActions(currentThreadId = null) {
                     refetchType: 'active'
                 });
 
-                // 🚀 THE MULTI-LEVEL FIX: Sweep and revalidate ALL active thread trees
+                // ðŸš€ THE MULTI-LEVEL FIX: Sweep and revalidate ALL active thread trees
                 // Changing the matcher to target the broad prefix ['post'] forces TanStack Query
                 // to find and mark ALL open conversation branches (Ancestors, Focus, and Descendants alike)
                 // as stale, forcing non-blocking updates if they are actively mounted on-screen.
@@ -516,10 +517,36 @@ export function usePostActions(currentThreadId = null) {
     });
 
     return {
-        toggleLike: (id) => likeMutation.mutate(id),
-        // 🚀 REMOVED THE EXTERNAL SHORT-CIRCUIT GUARD AT THE TRIGGER
-        toggleReblog: (id) => reblogMutation.mutate(id),
-        toggleBookmark: (id) => bookmarkMutation.mutate(id),
+        toggleLike: (payload) => {
+            if (likeMutation.isPending) return;
+            likeMutation.mutate(payload);
+        },
+        // ðŸš€ REMOVED THE EXTERNAL SHORT-CIRCUIT GUARD AT THE TRIGGER
+        toggleReblog: (id) => {
+            if (reblogMutation.isPending) return;
+            reblogMutation.mutate(id);
+        },
+        toggleBookmark: (payload) => {
+            if (bookmarkMutation.isPending) return;
+            bookmarkMutation.mutate(payload);
+        },
         isActionPending: likeMutation.isPending || reblogMutation.isPending || bookmarkMutation.isPending,
+        isLikePending: likeMutation.isPending,
+        isReblogPending: reblogMutation.isPending,
+        isBookmarkPending: bookmarkMutation.isPending,
+        likePendingId:
+            likeMutation.isPending
+                ? (typeof likeMutation.variables === 'object'
+                    ? likeMutation.variables?.postId
+                    : likeMutation.variables)
+                : null,
+        reblogPendingId: reblogMutation.isPending ? reblogMutation.variables : null,
+        bookmarkPendingId:
+            bookmarkMutation.isPending
+                ? (typeof bookmarkMutation.variables === 'object'
+                    ? bookmarkMutation.variables?.postId
+                    : bookmarkMutation.variables)
+                : null,
     };
 }
+

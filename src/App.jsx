@@ -28,6 +28,7 @@ import { EditBusinessProposalPage } from './pages/businesses/EditBusinessProposa
 import { SettingsPage } from './pages/settings/SettingsPage';
 import InvitationsList from './pages/settings/InvitationsList';
 import SettingsDashboard from './features/settings/SettingsDashboard';
+import { CreateOrganization } from './pages/settings/CreateOrganization';
 import { MutesPage } from './pages/MutesPage';
 import { BlocksPage } from './pages/BlocksPage';
 import { FiltersPage } from './pages/FiltersPage';
@@ -180,6 +181,7 @@ export default function App() {
 
                   {/* Account Management */}
                   <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/organizations/new" element={<CreateOrganization />} />
                   <Route path="/settings/invitations" element={<InvitationsList />} />
                   <Route path="/settings/organization" element={<SettingsDashboard />} />
                   <Route path="/settings/profile" element={<Navigate to="/settings?tab=profile" replace />} />

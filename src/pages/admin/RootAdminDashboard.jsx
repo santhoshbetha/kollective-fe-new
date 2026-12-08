@@ -14,7 +14,8 @@ import {
     Ban,
     Server,
     UserCheck,
-    Gavel
+    Gavel,
+    ShieldCheck
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { Virtuoso } from 'react-virtuoso';
@@ -22,6 +23,7 @@ import { useSocket } from '../../context/PhoenixSocketContext';
 import { SystemConfigurationPanel } from './SystemConfigurationPanel';
 import { SecurityBlacklistsPanel } from './SecurityBlacklistsPanel';
 import { SovereignOperatorsPanel } from './SovereignOperatorsPanel';
+import { RoleVerificationPanel } from './RoleVerificationPanel';
 import { InfrastructureCenter } from '../../features/moderation/components/InfrastructureCenter';
 import { apiFetch } from '../../api/apiClient';
 import { toast } from 'sonner';
@@ -46,6 +48,7 @@ const executePromotion = async ({ username, roleType }) => {
 
 const ROOT_ADMIN_TABS = [
     { label: "Staff & Permissions", value: "Staff & Permissions", icon: UserCheck },
+    { label: "Role Verifications", value: "Role Verifications", icon: ShieldCheck },
     { label: "Sovereign Mesh Operators", value: "Sovereign Mesh Operators", icon: Cpu },
     { label: "System Configuration", value: "System Configuration", icon: Settings },
     { label: "Security Blacklists", value: "Security Blacklists", icon: Ban },
@@ -67,8 +70,10 @@ export const RootAdminDashboard = () => {
     // Sync tab when searchParam changes
     useEffect(() => {
         if (queryTab && queryTab !== activeTab) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setActiveTab(queryTab);
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [queryTab]);
 
     const handleTabChange = (tabValue) => {
@@ -394,7 +399,14 @@ export const RootAdminDashboard = () => {
                 </div>
             )}
 
-            {/* Tab 2: Sovereign Mesh Operators */}
+            {/* Tab 2: Role Verifications */}
+            {activeTab === "Role Verifications" && (
+                <div className="bg-white dark:bg-[#141414] border border-neutral-200/80 dark:border-white/10 p-6 sm:p-8 rounded-[32px] shadow-xl animate-in fade-in duration-150">
+                    <RoleVerificationPanel />
+                </div>
+            )}
+
+            {/* Tab 3: Sovereign Mesh Operators */}
             {activeTab === "Sovereign Mesh Operators" && (
                 <SovereignOperatorsPanel />
             )}

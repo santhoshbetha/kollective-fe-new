@@ -23,6 +23,29 @@ export function useSuggestionsQuery() {
     });
 }
 
+// 👥 Constituency People Discovery: auto-loads neighbors without a search click
+export function usePeopleDiscoveryQuery({ state, city, role = 'all', scope = 'local', limit = 60 } = {}) {
+    return useQuery({
+        queryKey: ['people', 'discovery', scope, state || 'all', city || 'all', role, limit],
+        queryFn: async () => {
+            const params = new URLSearchParams();
+            if (scope) params.set('scope', scope);
+            if (state) params.set('state', state);
+            if (city) params.set('city', city);
+            if (role && role !== 'all') params.set('role', role);
+            params.set('limit', String(limit));
+
+            const res = await apiFetch(`/api/v1/discovery/people?${params.toString()}`);
+            const accounts = res?.accounts || res?.data || [];
+            if (Array.isArray(accounts) && accounts.length > 0) {
+                useAccountsStore.getState().importFetchedAccounts(accounts);
+            }
+            return accounts;
+        },
+        staleTime: 60 * 1000,
+    });
+}
+
 // 🎛️ Mutation: Dispatches a quick follow command and updates local recommendations array mappings
 export function useSuggestionFollowMutation() {
     const queryClient = useQueryClient();

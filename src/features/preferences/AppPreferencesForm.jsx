@@ -1,13 +1,14 @@
 // src/features/preferences/AppPreferencesForm.jsx
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../store/useStore';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { APP_LOCALES, useTranslation } from '../../components/locales';
 import { getStatesByCountry } from '../../utils/geoUtils';
+import { DISTRICT_TERMINOLOGY } from '../../components/politicalConfig';
 import { lookupAddressBoundaries } from '../../api/mockApi';
 import { apiFetch } from '../../api/apiClient';
-import { ShieldCheck, MapPin, Map, Landmark, Info, Lock, Save, HelpCircle } from 'lucide-react';
+import { ShieldCheck, Info, Lock, Save } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
 // 🎛️ Reusable toggle switch component matching the redesign style
@@ -60,7 +61,6 @@ export function AppPreferencesForm() {
     const districtStateUpper = useStore((state) => state.districtStateUpper);
 
     const setPoliticalOptIn = useStore((state) => state.setPoliticalOptIn);
-    const setPoliticalCountry = useStore((state) => state.setPoliticalCountry);
     const setDistrictFields = useStore((state) => state.setDistrictFields);
 
     // Local Form state buffers
@@ -104,6 +104,10 @@ export function AppPreferencesForm() {
 
     // Dynamic country states loaded based on selected politicalCountry
     const states = getStatesByCountry(politicalCountry);
+    const districtLabels =
+        politicalCountry === 'IN'
+            ? { federal: 'MP Constituency', stateUpper: null, stateLower: 'MLA Constituency' }
+            : (DISTRICT_TERMINOLOGY[politicalCountry] || DISTRICT_TERMINOLOGY.US);
     const handleSaveState = async (stateValue = selectedState) => {
         const stateToSave = stateValue || selectedState;
         if (!stateToSave) return;
@@ -235,10 +239,10 @@ export function AppPreferencesForm() {
                                 setLocalLanguage(newLang);
                                 setAppLanguage(newLang);
                             }}
-                            className="w-full bg-white dark:bg-surface-container border border-white/10 dark:border-white/5 text-base font-bold rounded-xl px-4 py-3 text-text-primary focus:outline-none focus:border-primary-container cursor-pointer transition-colors"
+                            className="w-full bg-surface-container-low border border-border text-base font-bold rounded-xl px-4 py-3 text-text-primary focus:outline-none focus:border-primary-container cursor-pointer transition-colors"
                         >
                             {Object.keys(APP_LOCALES).map((key) => (
-                                <option key={key} value={key} className="bg-white dark:bg-surface-container-low">{APP_LOCALES[key].label}</option>
+                                <option key={key} value={key} className="bg-surface-container-low">{APP_LOCALES[key].label}</option>
                             ))}
                         </select>
                     </div>
@@ -252,14 +256,10 @@ export function AppPreferencesForm() {
                                 setLocalTheme(newTheme);
                                 setTheme(newTheme);
                             }}
-                            className="w-full bg-white dark:bg-surface-container border border-white/10 dark:border-white/5 text-base font-bold rounded-xl px-4 py-3 text-text-primary focus:outline-none focus:border-primary-container cursor-pointer transition-colors"
+                            className="w-full bg-surface-container-low border border-border text-base font-bold rounded-xl px-4 py-3 text-text-primary focus:outline-none focus:border-primary-container cursor-pointer transition-colors"
                         >
-                            <option value="dark" className="bg-white dark:bg-surface-container-low">{t('theme_dark')}</option>
-                            <option value="dark-bluish" className="bg-white dark:bg-surface-container-low">{t('theme_dark_bluish')}</option>
-                            <option value="dark-red" className="bg-white dark:bg-surface-container-low">{t('theme_dark_red')}</option>
-                            <option value="light" className="bg-white dark:bg-surface-container-low">{t('theme_light')}</option>
-                            <option value="light-bluish" className="bg-white dark:bg-surface-container-low">{t('theme_light_bluish')}</option>
-                            <option value="light-red" className="bg-white dark:bg-surface-container-low">{t('theme_light_red')}</option>
+                            <option value="dark" className="bg-surface-container-low">{t('theme_dark')}</option>
+                            <option value="light" className="bg-surface-container-low">{t('theme_light')}</option>
                         </select>
                     </div>
                 </div>
@@ -533,15 +533,17 @@ export function AppPreferencesForm() {
                                     <span className="font-extrabold text-text-primary text-sm tracking-tight flex items-center gap-1">📍 {userCity || 'Not resolved'}</span>
                                 </div>
                                 <div className="p-3 bg-black/20 dark:bg-black/40 border border-white/5 rounded-lg text-left">
-                                    <span className="text-text-secondary block font-bold text-[10px] uppercase mb-0.5 tracking-wider">Federal District</span>
+                                    <span className="text-text-secondary block font-bold text-[10px] uppercase mb-0.5 tracking-wider">{districtLabels.federal || 'Federal District'}</span>
                                     <span className="font-extrabold text-text-primary text-sm tracking-tight flex items-center gap-1"> 🏛️ {districtFederal || 'Not resolved'}</span>
                                 </div>
+                                {districtLabels.stateUpper && (
+                                    <div className="p-3 bg-black/20 dark:bg-black/40 border border-white/5 rounded-lg text-left">
+                                        <span className="text-text-secondary block font-bold text-[10px] uppercase mb-0.5 tracking-wider">{districtLabels.stateUpper}</span>
+                                        <span className="font-extrabold text-text-primary text-sm tracking-tight flex items-center gap-1">🏛️ {districtStateUpper || 'Not resolved'}</span>
+                                    </div>
+                                )}
                                 <div className="p-3 bg-black/20 dark:bg-black/40 border border-white/5 rounded-lg text-left">
-                                    <span className="text-text-secondary block font-bold text-[10px] uppercase mb-0.5 tracking-wider">State Senate (Upper)</span>
-                                    <span className="font-extrabold text-text-primary text-sm tracking-tight flex items-center gap-1">🏛️ {districtStateUpper || 'Not resolved'}</span>
-                                </div>
-                                <div className="p-3 bg-black/20 dark:bg-black/40 border border-white/5 rounded-lg text-left">
-                                    <span className="text-text-secondary block font-bold text-[10px] uppercase mb-0.5 tracking-wider">State House (Lower)</span>
+                                    <span className="text-text-secondary block font-bold text-[10px] uppercase mb-0.5 tracking-wider">{districtLabels.stateLower || 'State House (Lower)'}</span>
                                     <span className="font-extrabold text-text-primary text-sm tracking-tight flex items-center gap-1">🏛️ {districtStateLower || 'Not resolved'}</span>
                                 </div>
                             </div>
@@ -674,12 +676,9 @@ export function AppPreferencesForm() {
                             <span className="text-sm text-text-secondary font-medium">Use dark theme across the application context</span>
                         </div>
                         <Toggle
-                            checked={localTheme.startsWith('dark')}
+                            checked={localTheme === 'dark'}
                             onChange={() => {
-                                const isDark = localTheme.startsWith('dark');
-                                const nextTheme = isDark
-                                    ? (localTheme === 'dark-red' ? 'light-red' : 'light')
-                                    : (localTheme === 'light-red' ? 'dark-red' : 'dark');
+                                const nextTheme = localTheme === 'dark' ? 'light' : 'dark';
                                 setLocalTheme(nextTheme);
                                 setTheme(nextTheme);
                             }}

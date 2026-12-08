@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+﻿import { useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Virtuoso } from 'react-virtuoso';
 import PullToRefresh from 'react-simple-pull-to-refresh';
@@ -11,18 +11,34 @@ import { useAuthStore } from '../../store/auth/useAuthStore';
 import { processFeedPosts } from '../../utils/feedUtils';
 import { getFeedScrollTarget, clearFeedScrollTarget } from '../../utils/feedScrollManager';
 
+const PostSkeleton = () => (
+    <div className="glass-card rounded-[16px] p-6 border border-border animate-pulse flex flex-col gap-4 bg-card">
+        <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-full bg-surface-container-highest/20"></div>
+            <div className="flex-1 space-y-2">
+                <div className="h-4 bg-surface-container-highest/20 rounded w-1/4"></div>
+                <div className="h-3 bg-surface-container-highest/10 rounded w-1/6"></div>
+            </div>
+        </div>
+        <div className="space-y-2 mt-2">
+            <div className="h-4 bg-surface-container-highest/20 rounded w-full"></div>
+            <div className="h-4 bg-surface-container-highest/20 rounded w-5/6"></div>
+        </div>
+    </div>
+);
+
 export function TimelineFeed() {
     const queryClient = useQueryClient();
     const { data: activeFilters } = useFiltersQuery();
     const currentUser = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
 
-    // 🎛️ Dynamic active feed channel pointer from your global state
+    // ðŸŽ›ï¸ Dynamic active feed channel pointer from your global state
     const activeTab = useStore((state) => state.homeFeedTab);
 
     const followingCount = currentUser?.following_count ?? currentUser?.followingCount ?? activeAccount?.following_count ?? activeAccount?.followingCount ?? 0;
 
-    // 🔄 Infinite Query pagination data hook streams
+    // ðŸ”„ Infinite Query pagination data hook streams
     const {
         data,
         fetchNextPage,
@@ -32,7 +48,7 @@ export function TimelineFeed() {
         refetch
     } = useHomeTimeline();
 
-    // 📡 Real-time Push Staging Buffer Query
+    // ðŸ“¡ Real-time Push Staging Buffer Query
     const { data: bufferedPosts = [] } = useQuery({
         queryKey: ['timeline', 'home', activeTab, 'buffer'],
         queryFn: () => [],
@@ -45,7 +61,7 @@ export function TimelineFeed() {
     const filteredTags = usePostsStore((state) => state.filteredTags);
 
     const unreadCount = bufferedPosts?.length || 0;
-    // 🚀 UNIFIED FILTERS PROCESSING LAYER
+    // ðŸš€ UNIFIED FILTERS PROCESSING LAYER
     const filteredPosts = useMemo(() => {
         const allPosts = data?.pages?.flatMap((page) => page?.posts || []) || [];
 
@@ -89,7 +105,7 @@ export function TimelineFeed() {
         }
     }, []);
 
-    // 🎯 SCROLL RESTORATION: Check if returning from post details page
+    // ðŸŽ¯ SCROLL RESTORATION: Check if returning from post details page
     const scrollTarget = useMemo(() => {
         return getFeedScrollTarget(window.location.pathname);
     }, []);
@@ -217,7 +233,7 @@ export function TimelineFeed() {
             return {
                 ...oldTimelineData,
                 pages: oldTimelineData.pages?.map((page, index) =>
-                    index === 0 ? { ...page, posts: [...bufferedPosts, ...page?.posts] } : page
+                    index === 0 ? { ...page, posts: [...bufferedPosts, ...(page?.posts || [])] } : page
                 ),
             };
         });
@@ -226,22 +242,6 @@ export function TimelineFeed() {
         queryClient.setQueryData(['timeline', 'home', activeTab, 'buffer'], []);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
-
-    const PostSkeleton = () => (
-        <div className="glass-card rounded-[16px] p-6 border border-white/5 animate-pulse flex flex-col gap-4 bg-[#141414]">
-            <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-surface-container-highest/20"></div>
-                <div className="flex-1 space-y-2">
-                    <div className="h-4 bg-surface-container-highest/20 rounded w-1/4"></div>
-                    <div className="h-3 bg-surface-container-highest/10 rounded w-1/6"></div>
-                </div>
-            </div>
-            <div className="space-y-2 mt-2">
-                <div className="h-4 bg-surface-container-highest/20 rounded w-full"></div>
-                <div className="h-4 bg-surface-container-highest/20 rounded w-5/6"></div>
-            </div>
-        </div>
-    );
 
     if (status === 'pending') {
         return (
@@ -259,7 +259,7 @@ export function TimelineFeed() {
 
     if (status === 'error') {
         return (
-            <div className="timeline text-center py-12 text-rose-500 font-bold border border-white/5 rounded-2xl bg-[#141414]">
+            <div className="timeline text-center py-12 text-rose-500 font-bold border border-border rounded-2xl bg-card">
                 Failed to synchronize updates.
             </div>
         );
@@ -273,7 +273,7 @@ export function TimelineFeed() {
         >
             <div className="timeline w-full flex flex-col p-4">
 
-                {/* 🔔 Dynamic real-time staging banner alert */}
+                {/* ðŸ”” Dynamic real-time staging banner alert */}
                 {unreadCount > 0 && (
                     <button
                         className="unread-banner w-full bg-primary-container text-white border border-primary-container crimson-glow font-bold py-3.5 px-4 rounded-xl mb-6 transition-all hover:brightness-110 flex items-center justify-center gap-2 shadow-md animate-in fade-in slide-in-from-top duration-200 cursor-pointer border-none"
@@ -285,7 +285,7 @@ export function TimelineFeed() {
                 )}
 
                 {activeTab === 'Following' && followingCount === 0 && filteredPosts?.length === 0 ? (
-                    <div className="glass-card rounded-[16px] p-12 text-center border border-white/5 bg-[#141414] flex flex-col items-center gap-3">
+                    <div className="glass-card rounded-[16px] p-12 text-center border border-border bg-card flex flex-col items-center gap-3">
                         <span className="material-symbols-outlined text-4xl text-amber-500 mb-1">person_add</span>
                         <h3 className="font-bold text-text-primary text-lg">No followed users yet</h3>
                         <p className="text-text-secondary text-sm max-w-md leading-relaxed">
@@ -293,7 +293,7 @@ export function TimelineFeed() {
                         </p>
                     </div>
                 ) : filteredPosts?.length === 0 ? (
-                    <div className="glass-card rounded-[16px] p-12 text-center border border-white/5 bg-[#141414] flex flex-col items-center gap-3">
+                    <div className="glass-card rounded-[16px] p-12 text-center border border-border bg-card flex flex-col items-center gap-3">
                         <span className="material-symbols-outlined text-4xl text-text-secondary mb-1">
                             {activeTab === 'Following' ? 'group_off' : 'feed'}
                         </span>
@@ -307,8 +307,8 @@ export function TimelineFeed() {
                         </p>
                     </div>
                 ) : (
-                    /* 🏆 Performant Viewport Boundary Shell Container */
-                    <div className="flex flex-col border border-[#262626] bg-transparent overflow-hidden shadow-2xl relative">
+                    /* ðŸ† Performant Viewport Boundary Shell Container */
+                    <div className="flex flex-col border border-border bg-transparent overflow-hidden shadow-2xl relative">
 
                         {/* Sticky top tracking floating bubble shortcut button pill wrapper */}
                         {unreadCount > 0 && (
@@ -366,7 +366,7 @@ export function TimelineFeed() {
                                 Footer: () => (
                                     <>
                                         {isFetchingNextPage && (
-                                            <div className="py-12 flex flex-col items-center gap-4 border-t border-white/5 bg-[#141414]">
+                                            <div className="py-12 flex flex-col items-center gap-4 border-t border-border bg-card">
                                                 <div className="w-6 h-6 rounded-full border-2 border-t-primary-container border-white/10 animate-spin"></div>
                                                 <p className="text-text-secondary text-xs font-bold uppercase tracking-widest font-mono">
                                                     Synchronizing older pagination parameters...
@@ -374,7 +374,7 @@ export function TimelineFeed() {
                                             </div>
                                         )}
                                         {!hasNextPage && filteredPosts.length > 0 && (
-                                            <div className="py-8 text-center bg-[#141414] border-t border-white/5">
+                                            <div className="py-8 text-center bg-card border-t border-border">
                                                 <p className="text-xs text-text-secondary font-mono uppercase tracking-wider italic opacity-40">
                                                     TIMELINE_END: Catch-up matrices complete.
                                                 </p>
@@ -390,3 +390,4 @@ export function TimelineFeed() {
         </PullToRefresh>
     );
 }
+

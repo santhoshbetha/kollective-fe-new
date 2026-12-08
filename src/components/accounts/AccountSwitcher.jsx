@@ -1,17 +1,18 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useSwitchAccount } from '../../store/auth/useSwitchAccount';
 import UserAvatar from './UserAvatar';
 
 export default function AccountSwitcher({
     user: propUser,
-    activeProfile: propActiveProfile,
     setActiveProfile: propSetActiveProfile,
     className = '',
     compact = false
 }) {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef(null);
+    const navigate = useNavigate();
 
     // Store state
     const storeUser = useAuthStore((state) => state.user);
@@ -102,9 +103,12 @@ export default function AccountSwitcher({
                 onClick={() => setIsOpen(!isOpen)}
                 className={`navbar-switch-account-tab flex items-center gap-2.5 px-3 py-1.5 rounded-full border transition-all duration-200 cursor-pointer select-none text-left ${isOpen
                     ? 'bg-surface-container-high border-primary-container shadow-md ring-2 ring-primary-container/20'
-                    : 'bg-surface-container-lowest/60 hover:bg-surface-container border-white/10 hover:border-white/20'
+                    : isPersonalActive
+                        ? 'bg-surface-container-lowest/60 hover:bg-surface-container border-white/10 hover:border-white/20'
+                        : 'bg-amber-400/10 hover:bg-amber-400/15 border-amber-400/30 hover:border-amber-400/50'
                     } ${isSwitching ? 'opacity-70 cursor-wait' : ''}`}
-                title={`Current Account: ${currentAccount?.name || 'Personal'}`}
+                title={`Current Account: ${currentAccount?.name || 'Personal'} · Acting as ${isPersonalActive ? 'individual' : 'organization'}`}
+                aria-label={`Active posting identity: ${currentAccount?.name || 'Personal'}`}
             >
                 {/* Avatar with status / role dot */}
                 <div className="relative flex-shrink-0">
@@ -124,6 +128,9 @@ export default function AccountSwitcher({
                 {/* Account Details */}
                 {!compact && (
                     <div className="flex flex-col min-w-0 pr-1">
+                        <span className={`text-[8px] font-black uppercase tracking-[0.16em] ${isPersonalActive ? 'text-text-secondary/70' : 'text-amber-500'}`}>
+                            Acting as
+                        </span>
                         <div className="flex items-center gap-1.5">
                             <span className="navbar-profile-name text-xs font-bold text-text-primary truncate max-w-[120px] sm:max-w-[150px]">
                                 {currentAccount?.name || currentUser?.name}
@@ -280,6 +287,20 @@ export default function AccountSwitcher({
                                 );
                             })
                         )}
+                    </div>
+
+                    <div className="border-t border-border p-2">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setIsOpen(false);
+                                navigate('/organizations/new');
+                            }}
+                            className="w-full flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-bold text-text-secondary hover:text-text-primary hover:bg-surface-container-low transition-colors cursor-pointer"
+                        >
+                            <span className="material-symbols-outlined text-[18px] text-primary-container">add_business</span>
+                            <span>Create an organization</span>
+                        </button>
                     </div>
                 </div>
             )}

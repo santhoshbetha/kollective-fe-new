@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { useAuthStore } from '../store/auth/useAuthStore';
 import { useLogout } from '../store/auth/useLogout';
@@ -30,7 +30,6 @@ export const MainLayout = () => {
     const user = useAuthStore((state) => state.user);
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
     const activeAccount = useAuthStore((state) => state.activeAccount);
-    const executeGlobalLogout = useAuthStore((state) => state.executeGlobalLogout);
     const logout = useLogout();
 
     // 🎨 UI Store Selectors (Zustand + Immer)
@@ -61,6 +60,7 @@ export const MainLayout = () => {
 
     // Close mobile drawer automatically on path shifts
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setMobileMenuOpen(false);
     }, [currentPath]);
 
@@ -167,7 +167,7 @@ export const MainLayout = () => {
                         >
                             <span className="material-symbols-outlined text-[20px]">add_circle</span>
                             Voice In
-                            <span className="sr-only">Broadcast</span>
+                            <span className="sr-only">Compose</span>
                         </Button>
 
                         {user && (
@@ -362,7 +362,7 @@ export const MainLayout = () => {
                     className="w-14 h-14 bg-primary-container rounded-2xl flex items-center justify-center -mt-8 shadow-2xl shadow-primary-container/40 border-4 border-surface active:scale-90 transition-transform"
                 >
                     <span className="material-symbols-outlined text-white text-[28px]">add</span>
-                    <span className="sr-only">Broadcast</span>
+                    <span className="sr-only">Compose</span>
                 </button>
 
                 <Link

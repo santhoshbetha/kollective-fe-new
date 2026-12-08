@@ -1,13 +1,13 @@
 // src/pages/businesses/EditBusinessProposalPage.jsx
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useProposalDetailsQuery, useUpdateProposal } from '../../features/businesses/useProposalsFeature';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { ImageUploader } from '../../components/ImageUploader';
 import { uploadProfileImageToR2 } from '../../utils/uploadMedia';
 import {
-    ArrowLeft, Loader2, AlertCircle, ChevronDown, Check,
-    Plus, X, Trash2, Upload, MapPin, Landmark, Sparkles, CheckCircle2
+    Loader2, AlertCircle, ChevronDown,
+    Plus, X, MapPin, Landmark, Sparkles, CheckCircle2
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
@@ -34,11 +34,10 @@ export function EditBusinessProposalPage() {
         category: 'Technology',
         description: '',
         location: '',
-        fundingGoal: '',
-        minInvest: '',
-        maxInvest: '',
+        endorsementThreshold: '25',
+        governanceModel: 'One member, one vote',
+        decisionModel: 'Consensus with quorum',
         status: 'Active',
-        daysLeft: 45,
         image: '',
     });
 
@@ -62,32 +61,34 @@ export function EditBusinessProposalPage() {
         if (!proposal) return;
 
         const meta = proposal.metadata || {};
-        const funding = meta.funding_data || proposal.funding_details || proposal.funding_data || {};
 
-        const initialGoal = proposal.fundingGoal ?? funding.fundingGoal ?? funding.money_required ?? '';
-        const initialMin = proposal.minInvest ?? funding.minInvest ?? funding.minimum_amount ?? '';
-        const initialMax = proposal.maxInvest ?? funding.maxInvest ?? funding.maximum_amount ?? '';
-        const initialStatus = proposal.status || funding.status || 'Active';
-        const initialDays = proposal.daysLeft ?? funding.daysLeft ?? 45;
+        const initialThreshold =
+            proposal.endorsement_threshold ??
+            proposal.endorsementThreshold ??
+            meta.endorsement_threshold ??
+            meta.endorsement_quorum ??
+            25;
+        const initialStatus = proposal.status || 'Active';
 
         const rawTags = proposal.tags || meta.tags || meta.looking_for || proposal.looking_for || [];
         const initialTags = Array.isArray(rawTags) ? rawTags : [];
 
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setFormData({
             title: proposal.title || proposal.name || '',
             category: proposal.category || 'Technology',
             description: proposal.description || '',
             location: proposal.location || proposal.address || proposal.city || '',
-            fundingGoal: String(initialGoal),
-            minInvest: String(initialMin),
-            maxInvest: String(initialMax),
+            endorsementThreshold: String(initialThreshold),
+            governanceModel: proposal.governance_model || meta.governance_model || 'One member, one vote',
+            decisionModel: proposal.decision_model || meta.decision_model || 'Consensus with quorum',
             status: initialStatus,
-            daysLeft: initialDays,
             image: proposal.image || proposal.profile_image_url || '',
         });
 
         setSelectedTags(initialTags);
         setAvailableTags(prev => prev.filter(t => !initialTags.includes(t)));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [proposal?.id]);
 
     const handleInputChange = (e) => {
@@ -116,8 +117,8 @@ export function EditBusinessProposalPage() {
 
     const handleSubmit = async (e) => {
         if (e) e.preventDefault();
-        if (!formData.title.trim() || !formData.description.trim() || !formData.fundingGoal) {
-            triggerToast('Please provide a title, description, and funding goal.', 'error');
+        if (!formData.title.trim() || !formData.description.trim() || !formData.endorsementThreshold) {
+            triggerToast('Please provide a title, description, and endorsement threshold.', 'error');
             return;
         }
 
@@ -129,26 +130,9 @@ export function EditBusinessProposalPage() {
                 finalImageUrl = await uploadProfileImageToR2(formData.image, 'proposal');
             }
 
-            const goal = parseInt(formData.fundingGoal, 10) || 50000;
-            const minInv = parseInt(formData.minInvest, 10) || 100;
-            const maxInv = parseInt(formData.maxInvest, 10) || 10000;
-            const days = parseInt(formData.daysLeft, 10) || 45;
+            const threshold = Math.max(1, parseInt(formData.endorsementThreshold, 10) || 25);
 
             const existingMeta = proposal?.metadata || {};
-            const existingFunding = existingMeta.funding_data || {};
-
-            const updatedFunding = {
-                ...existingFunding,
-                funding_required: true,
-                money_required: goal,
-                fundingGoal: goal,
-                minimum_amount: minInv,
-                minInvest: minInv,
-                maximum_amount: maxInv,
-                maxInvest: maxInv,
-                daysLeft: days,
-                status: formData.status
-            };
 
             const payload = {
                 name: formData.title.trim(),
@@ -159,20 +143,19 @@ export function EditBusinessProposalPage() {
                 address: formData.location.trim() || 'Local District',
                 profile_image_url: finalImageUrl || null,
                 image: finalImageUrl || null,
-                fundingGoal: goal,
-                money_required: goal,
-                minInvest: minInv,
-                minimum_amount: minInv,
-                maxInvest: maxInv,
-                maximum_amount: maxInv,
+                endorsement_threshold: threshold,
+                endorsementThreshold: threshold,
+                governance_model: formData.governanceModel,
+                decision_model: formData.decisionModel,
                 status: formData.status,
-                daysLeft: days,
                 tags: selectedTags,
                 looking_for: selectedTags,
-                funding_data: updatedFunding,
                 metadata: {
                     ...existingMeta,
-                    funding_data: updatedFunding,
+                    endorsement_threshold: threshold,
+                    endorsement_quorum: threshold,
+                    governance_model: formData.governanceModel,
+                    decision_model: formData.decisionModel,
                     location: formData.location.trim() || 'Local District',
                     looking_for: selectedTags,
                     tags: selectedTags,
@@ -399,72 +382,71 @@ export function EditBusinessProposalPage() {
                                 </div>
                             </div>
 
-                            {/* Financial Parameters */}
-                            <div className="space-y-4 pt-4 border-t border-black/5 dark:border-white/5 select-none font-mono">
-                                <div className="flex items-center gap-2 text-text-primary dark:text-white">
+                            {/* Governance & Endorsement Thresholds */}
+                            <div className="space-y-4 pt-4 border-t border-border select-none font-mono">
+                                <div className="flex items-center gap-2 text-text-primary">
                                     <Landmark className="w-4 h-4 text-primary-container" />
                                     <h4 className="font-bold text-xs uppercase tracking-wider">
-                                        Financial & Investment Structure
+                                        Governance &amp; Endorsement Thresholds
                                     </h4>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5 font-sans">
                                     <div className="space-y-2">
                                         <label className="text-xs font-bold text-text-secondary uppercase tracking-wider block font-mono">
-                                            Funding Goal (USD) *
+                                            Endorsement Threshold *
                                         </label>
-                                        <div className="relative group">
-                                            <input
-                                                name="fundingGoal"
-                                                value={formData.fundingGoal}
-                                                onChange={handleInputChange}
-                                                className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 pl-8 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
-                                                placeholder="e.g. 50000"
-                                                type="number"
-                                                required
-                                            />
-                                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary/60 font-bold text-sm font-mono group-focus-within:text-primary-container">$</span>
-                                        </div>
+                                        <input
+                                            name="endorsementThreshold"
+                                            value={formData.endorsementThreshold}
+                                            onChange={handleInputChange}
+                                            className="w-full bg-card border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                            placeholder="e.g. 25"
+                                            type="number"
+                                            min="1"
+                                            required
+                                        />
                                     </div>
 
                                     <div className="space-y-2">
                                         <label className="text-xs font-bold text-text-secondary uppercase tracking-wider block font-mono">
-                                            Min Backing (USD)
+                                            Ownership Model
                                         </label>
-                                        <div className="relative group">
-                                            <input
-                                                name="minInvest"
-                                                value={formData.minInvest}
-                                                onChange={handleInputChange}
-                                                className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 pl-8 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
-                                                placeholder="e.g. 50"
-                                                type="number"
-                                            />
-                                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary/60 font-bold text-sm font-mono group-focus-within:text-primary-container">$</span>
-                                        </div>
+                                        <select
+                                            name="governanceModel"
+                                            value={formData.governanceModel}
+                                            onChange={handleInputChange}
+                                            className="w-full bg-card border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm cursor-pointer"
+                                        >
+                                            <option>One member, one vote</option>
+                                            <option>Worker-owned co-operative</option>
+                                            <option>Community land trust</option>
+                                            <option>Multi-stakeholder co-op</option>
+                                            <option>Neighborhood association</option>
+                                        </select>
                                     </div>
 
                                     <div className="space-y-2">
                                         <label className="text-xs font-bold text-text-secondary uppercase tracking-wider block font-mono">
-                                            Max Backing (USD)
+                                            Decision Model
                                         </label>
-                                        <div className="relative group">
-                                            <input
-                                                name="maxInvest"
-                                                value={formData.maxInvest}
-                                                onChange={handleInputChange}
-                                                className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 pl-8 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
-                                                placeholder="e.g. 10000"
-                                                type="number"
-                                            />
-                                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary/60 font-bold text-sm font-mono group-focus-within:text-primary-container">$</span>
-                                        </div>
+                                        <select
+                                            name="decisionModel"
+                                            value={formData.decisionModel}
+                                            onChange={handleInputChange}
+                                            className="w-full bg-card border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm cursor-pointer"
+                                        >
+                                            <option>Consensus with quorum</option>
+                                            <option>Supermajority (two-thirds)</option>
+                                            <option>Simple majority</option>
+                                            <option>Delegated assembly</option>
+                                        </select>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Status & Timeline Row */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t border-black/5 dark:border-white/5">
+                            {/* Status Row */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t border-border">
                                 <div className="space-y-2">
                                     <label className="text-xs font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">
                                         Initiative Status
@@ -474,31 +456,16 @@ export function EditBusinessProposalPage() {
                                             name="status"
                                             value={formData.status}
                                             onChange={handleInputChange}
-                                            className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm appearance-none cursor-pointer outline-none font-medium pr-10"
+                                            className="w-full bg-card border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm appearance-none cursor-pointer outline-none font-medium pr-10"
                                         >
                                             {STATUS_OPTIONS.map(s => (
-                                                <option key={s} value={s} className="bg-white dark:bg-[#141414] text-text-primary dark:text-white">
+                                                <option key={s} value={s} className="bg-card text-text-primary">
                                                     {s}
                                                 </option>
                                             ))}
                                         </select>
                                         <ChevronDown className="w-4 h-4 text-text-secondary absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none group-focus-within:text-primary-container" />
                                     </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <label className="text-xs font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">
-                                        Days Remaining
-                                    </label>
-                                    <input
-                                        name="daysLeft"
-                                        value={formData.daysLeft}
-                                        onChange={handleInputChange}
-                                        className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
-                                        type="number"
-                                        min="1"
-                                        max="365"
-                                    />
                                 </div>
                             </div>
 

@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import {
   useProposalDetailsQuery,
   useProposalCommentsQuery,
   useAddProposalComment,
+  useEndorseProposal,
   uploadProposalCommentImage,
 } from '../../features/businesses/useProposalsFeature';
 import { UserHoverCard } from '../../components/accounts/UserHoverCard';
@@ -24,7 +25,7 @@ export const BusinessProposalDetailsPage = () => {
   const [replyText, setReplyText] = useState('');
   const [replyImage, setReplyImage] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [toastMessage, setToastMessage] = useState(null);
+  const [, setToastMessage] = useState(null);
   const commentFileInputRef = useRef(null);
   const replyFileInputRef = useRef(null);
 
@@ -48,6 +49,7 @@ export const BusinessProposalDetailsPage = () => {
 
   const [hasInterest, setHasInterest] = useState(false);
   const [interestCount, setInterestCount] = useState(23);
+  const endorseMutation = useEndorseProposal();
 
   if (proposalLoading) {
     return (
@@ -180,18 +182,31 @@ export const BusinessProposalDetailsPage = () => {
   };
 
   const handleToggleInterest = () => {
-    if (hasInterest) {
-      setInterestCount(prev => prev - 1);
-      setHasInterest(false);
-    } else {
-      setInterestCount(prev => prev + 1);
-      setHasInterest(true);
-    }
+    if (endorseMutation.isPending) return;
+    endorseMutation.mutate(id, {
+      onSuccess: (data) => {
+        const next = data?.endorsed ?? !hasInterest;
+        setHasInterest(Boolean(next));
+        setInterestCount(
+          data?.endorsements_count ?? data?.upvotes_count ?? Math.max(0, interestCount + (next ? 1 : -1))
+        );
+      },
+    });
   };
 
   const proposalTitle = proposal.title || proposal.name || 'Untitled Proposal';
-  const fundingGoalVal = proposal.fundingGoal ?? proposal.money_required ?? 0;
-  const daysLeftVal = proposal.daysLeft ?? 45;
+  const endorsementsVal =
+    proposal.endorsements_count ??
+    proposal.upvotes_count ??
+    (proposal.endorsed_by_me === undefined ? interestCount : 0);
+  const endorsementThresholdVal =
+    proposal.endorsement_threshold ?? proposal.endorsementThreshold ?? 25;
+  const quorumReachedVal =
+    proposal.quorum_reached ?? endorsementsVal >= endorsementThresholdVal;
+  const isEndorsed = Boolean(proposal.endorsed_by_me ?? hasInterest);
+  const quorumPercent = endorsementThresholdVal > 0
+    ? Math.min(100, Math.round((endorsementsVal / endorsementThresholdVal) * 100))
+    : 0;
   const locationText = proposal.location || proposal.district_l1 || proposal.address || 'Local District';
   const categoryText = proposal.category || 'General';
   const statusText = proposal.status || 'Active';
@@ -202,8 +217,14 @@ export const BusinessProposalDetailsPage = () => {
   const strategyText = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
   const implementationStrategyText =
     strategyText(proposal.implementation_strategy) || strategyText(meta.implementation_strategy);
+  const communityNeedText =
+    strategyText(proposal.community_need) || strategyText(meta.community_need);
   const cooperativeModelText =
     strategyText(proposal.cooperative_model) || strategyText(meta.cooperative_model);
+  const governanceModelText =
+    strategyText(proposal.governance_model) || strategyText(meta.governance_model);
+  const decisionModelText =
+    strategyText(proposal.decision_model) || strategyText(meta.decision_model);
   const projectMilestonesText =
     strategyText(proposal.project_milestones) || strategyText(meta.project_milestones);
   const lookingForText =
@@ -310,6 +331,17 @@ export const BusinessProposalDetailsPage = () => {
             <p className="font-body-lg text-base md:text-lg text-on-surface-variant leading-relaxed max-w-4xl">
               {proposal.description}
             </p>
+
+            {communityNeedText && (
+              <div className="mt-5 rounded-2xl border border-border bg-surface-container-low p-4 max-w-4xl">
+                <p className="text-[10px] font-black uppercase tracking-widest text-text-secondary font-mono mb-1.5">
+                  Community Need
+                </p>
+                <p className="text-sm md:text-base text-text-primary/90 leading-relaxed whitespace-pre-line">
+                  {communityNeedText}
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col sm:flex-row lg:flex-col gap-3 min-w-[200px]">
@@ -325,15 +357,16 @@ export const BusinessProposalDetailsPage = () => {
             )}
             <button
               onClick={handleToggleInterest}
-              className={`px-6 py-3.5 rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2 border-none shadow-lg ${hasInterest
+              disabled={endorseMutation.isPending}
+              className={`px-6 py-3.5 rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2 border-none shadow-lg disabled:opacity-60 ${isEndorsed
                 ? 'bg-green-600 text-white shadow-green-600/10'
                 : 'bg-primary-container text-white shadow-primary-container/10 hover:brightness-110'
                 }`}
             >
               <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>
-                {hasInterest ? 'check_circle' : 'favorite'}
+                {isEndorsed ? 'check_circle' : 'favorite'}
               </span>
-              {hasInterest ? 'Backing Registered' : 'Back this Proposal'}
+              {endorseMutation.isPending ? 'Recording…' : isEndorsed ? 'Endorsed' : 'Endorse Proposal'}
             </button>
             <button
               onClick={handleContactProposerClick}
@@ -351,10 +384,12 @@ export const BusinessProposalDetailsPage = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8 border-t border-white/5 pt-8">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2 text-text-secondary">
-              <span className="material-symbols-outlined text-lg text-primary-container">payments</span>
-              <span className="font-label-sm text-sm uppercase tracking-wider font-bold">Funding Goal</span>
+              <span className="material-symbols-outlined text-lg text-primary-container">favorite</span>
+              <span className="font-label-sm text-sm uppercase tracking-wider font-bold">Endorsements</span>
             </div>
-            <span className="text-xl font-bold text-text-primary">${fundingGoalVal.toLocaleString()}</span>
+            <span className="text-xl font-bold text-text-primary">
+              {endorsementsVal} / {endorsementThresholdVal}
+            </span>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -367,18 +402,20 @@ export const BusinessProposalDetailsPage = () => {
 
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2 text-text-secondary">
-              <span className="material-symbols-outlined text-lg text-primary-container">schedule</span>
-              <span className="font-label-sm text-sm uppercase tracking-wider font-bold">Timeline</span>
+              <span className="material-symbols-outlined text-lg text-primary-container">how_to_vote</span>
+              <span className="font-label-sm text-sm uppercase tracking-wider font-bold">Quorum</span>
             </div>
-            <span className="text-xl font-bold text-text-primary">{daysLeftVal} Days Left</span>
+            <span className={`text-xl font-bold ${quorumReachedVal ? 'text-emerald-500' : 'text-text-primary'}`}>
+              {quorumReachedVal ? 'Reached' : `${quorumPercent}%`}
+            </span>
           </div>
 
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2 text-text-secondary">
               <span className="material-symbols-outlined text-lg text-text-secondary">groups</span>
-              <span className="font-label-sm text-sm uppercase tracking-wider font-bold">Backers</span>
+              <span className="font-label-sm text-sm uppercase tracking-wider font-bold">Neighbors</span>
             </div>
-            <span className="text-xl font-bold text-text-primary">{interestCount} Members</span>
+            <span className="text-xl font-bold text-text-primary">{endorsementsVal} Endorsed</span>
           </div>
         </div>
       </div>
@@ -411,10 +448,34 @@ export const BusinessProposalDetailsPage = () => {
               {cooperativeModelText ||
                 'Revenues generated by this node will be split according to member hours and reinvested into local storage systems, avoiding any transaction tax by credit processors.'}
             </p>
+
+            {(governanceModelText || decisionModelText) && (
+              <div className="mb-6 flex flex-wrap gap-2">
+                {governanceModelText && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-container/25 bg-primary-container/10 px-3 py-1 text-[11px] font-bold text-primary-container">
+                    <span className="material-symbols-outlined text-sm">account_balance</span>
+                    {governanceModelText}
+                  </span>
+                )}
+                {decisionModelText && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-container-low px-3 py-1 text-[11px] font-bold text-text-secondary">
+                    <span className="material-symbols-outlined text-sm">how_to_vote</span>
+                    {decisionModelText}
+                  </span>
+                )}
+              </div>
+            )}
             <div className="p-4 rounded-2xl bg-surface-container-high border border-white/5 max-w-sm">
-              <span className="text-sm font-bold text-text-secondary uppercase tracking-widest">Target Project Valuation</span>
-              <div className="text-2xl font-extrabold text-primary-container mt-1">
-                ${(fundingGoalVal * 1.5).toLocaleString()} <span className="text-sm text-text-secondary font-bold">est. utility</span>
+              <span className="text-sm font-bold text-text-secondary uppercase tracking-widest">Community Quorum</span>
+              <div className={`text-2xl font-extrabold mt-1 ${quorumReachedVal ? 'text-emerald-500' : 'text-primary-container'}`}>
+                {endorsementsVal} / {endorsementThresholdVal}
+                <span className="text-sm text-text-secondary font-bold"> neighbor endorsements</span>
+              </div>
+              <div className="mt-2 h-2 w-full rounded-full bg-surface-container overflow-hidden border border-white/5">
+                <div
+                  className={quorumReachedVal ? 'h-full bg-emerald-500' : 'h-full bg-primary-container'}
+                  style={{ width: `${quorumPercent}%` }}
+                />
               </div>
             </div>
           </div>

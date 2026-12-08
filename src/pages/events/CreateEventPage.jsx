@@ -1,7 +1,8 @@
 // src/pages/CreateEventPage.jsx
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useCreateEvent } from '../../features/events/useEventsFeature';
+import { useAuthStore } from '../../store/auth/useAuthStore';
 import { ImageUploader } from '../../components/ImageUploader';
 import { uploadProfileImageToR2 } from '../../utils/uploadMedia';
 import { Calendar as ShadcnCalendar } from '../../components/ui/calendar';
@@ -109,10 +110,24 @@ const PRESET_COVERS = [
 ];
 export function CreateEventPage() {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const createEventMutation = useCreateEvent();
+    const user = useAuthStore((state) => state.user);
+
+    const memberships = (user?.memberships || []).filter((m) => m?.status === 'active' && m?.organization);
+
+    // Campaign linkage + prefills injected from the Organize campaign workspace
+    const campaignId = searchParams.get('campaign_id') || '';
+    const requestedScope = (searchParams.get('scope') || '').toLowerCase();
+    const initialScope =
+        requestedScope === 'country' || requestedScope === 'national'
+            ? 'national'
+            : ['local', 'state'].includes(requestedScope)
+                ? requestedScope
+                : 'local';
 
     // UNIFIED COMPOSABLE STATE CORE
-    const [title, setTitle] = useState('');
+    const [title, setTitle] = useState(searchParams.get('title') || '');
     const [description, setDescription] = useState('');
     const [formatType, setFormatType] = useState('In-Person');
     const [category, setCategory] = useState('Technology');
@@ -120,8 +135,10 @@ export function CreateEventPage() {
     const [startTime, setStartTime] = useState('');
     const [endDate, setEndDate] = useState('');
     const [endTime, setEndTime] = useState('');
-    const [location, setLocation] = useState('');
+    const [location, setLocation] = useState(searchParams.get('location') || '');
     const [capacity, setCapacity] = useState('');
+    const [scope, setScope] = useState(initialScope);
+    const [hostId, setHostId] = useState('personal');
     const [coverImage, setCoverImage] = useState(PRESET_COVERS[0].url);
     const [bannerError, setBannerError] = useState(null);
     const [showImagePicker, setShowImagePicker] = useState(false);
@@ -200,6 +217,8 @@ export function CreateEventPage() {
                 format: formatType,
                 participation_format: formatMapping[formatType] || 'in_person',
                 category,
+                target_scope: scope === 'national' ? 'country' : scope,
+                organization_id: hostId === 'personal' ? null : hostId,
                 start_time,
                 end_time,
                 date: formattedDate,
@@ -214,12 +233,13 @@ export function CreateEventPage() {
                 banner_url: finalCoverUrl,
                 cover_image_url: finalCoverUrl,
                 image_url: finalCoverUrl,
+                metadata: campaignId ? { campaign_id: campaignId } : {},
             };
 
             createEventMutation.mutate(newEvent, {
                 onSuccess: () => {
                     triggerToast('Event successfully launched!', 'success');
-                    setTimeout(() => navigate('/events'), 1200);
+                    setTimeout(() => navigate(campaignId ? `/organize/${campaignId}` : '/events'), 1200);
                 },
                 onError: (err) => {
                     setIsSubmitting(false);
@@ -247,15 +267,25 @@ export function CreateEventPage() {
                 </div>
             )}
 
-            {/* Back Navigation Row */}
+            {/* Top navigation: back + single Close (X) return to Events */}
             <div className="flex items-center justify-between select-none">
                 <button
                     type="button"
-                    onClick={() => navigate('/events')}
+                    onClick={() => navigate(campaignId ? `/organize/${campaignId}` : '/events')}
                     className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-text-secondary hover:text-text-primary transition-colors group cursor-pointer border-none bg-transparent font-mono outline-none"
                 >
                     <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1 stroke-[2.5px]" />
-                    <span>Back to Events</span>
+                    <span>{campaignId ? 'Back to Campaign' : 'Back to Events'}</span>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => navigate(campaignId ? `/organize/${campaignId}` : '/events')}
+                    aria-label="Close event creator"
+                    title={campaignId ? 'Close and return to campaign' : 'Close and return to Events'}
+                    className="p-2.5 rounded-xl border border-border bg-card text-text-secondary hover:text-text-primary hover:border-primary-container/40 hover:bg-surface-container-low transition-all cursor-pointer"
+                >
+                    <X className="w-5 h-5" />
                 </button>
             </div>
 
@@ -271,6 +301,12 @@ export function CreateEventPage() {
                     <p className="text-lg text-text-secondary leading-relaxed max-w-xl font-medium">
                         Bring your community together for shared experiences, common causes, and revolutionary gatherings across the decentralized network feed.
                     </p>
+                    {campaignId && (
+                        <div className="inline-flex items-center gap-2 rounded-full border border-primary-container/25 bg-primary-container/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-primary-container font-mono">
+                            <Target className="w-3.5 h-3.5" />
+                            Linked to issue campaign #{campaignId}
+                        </div>
+                    )}
                 </div>
 
                 <div className="w-full max-w-sm mx-auto bg-black/[0.01] dark:bg-surface-container rounded-2xl p-4 shadow-xl flex flex-col gap-3">
@@ -322,6 +358,77 @@ export function CreateEventPage() {
             </div>
             {/* Master Event Form */}
             <form onSubmit={handleCreate} className="space-y-6 font-sans">
+                {/* Scope & posting identity */}
+                <section className="bg-surface-container border border-border rounded-2xl p-5 sm:p-6 space-y-5 text-left transition-colors">
+                    <div className="flex items-center gap-2 pb-3 border-b border-border select-none">
+                        <div className="w-8 h-8 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0 shadow-inner">
+                            <Layers className="w-4 h-4" />
+                        </div>
+                        <div>
+                            <h4 className="font-extrabold text-text-primary text-sm uppercase tracking-wider font-mono">Scope &amp; Host</h4>
+                            <p className="text-xs text-text-secondary font-medium mt-0.5">Decide who is hosting and how far this event reaches.</p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <div className="space-y-2">
+                            <label className="text-[12px] font-black uppercase tracking-widest text-text-secondary select-none font-mono">
+                                Event Scope
+                            </label>
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                {[
+                                    { id: 'local', label: 'Local', desc: 'Neighborhood' },
+                                    { id: 'state', label: 'State', desc: 'Statewide' },
+                                    { id: 'national', label: 'National', desc: 'Countrywide' },
+                                ].map((option) => (
+                                    <button
+                                        key={option.id}
+                                        type="button"
+                                        onClick={() => setScope(option.id)}
+                                        className={cn(
+                                            'rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer',
+                                            scope === option.id
+                                                ? 'border-primary-container bg-primary-container/10 text-text-primary'
+                                                : 'border-border bg-card text-text-secondary hover:text-text-primary hover:border-primary-container/40'
+                                        )}
+                                    >
+                                        <span className="block text-xs font-black uppercase tracking-wider">{option.label}</span>
+                                        <span className="block text-[10px] font-medium opacity-70">{option.desc}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-[12px] font-black uppercase tracking-widest text-text-secondary select-none font-mono">
+                                Posting As
+                            </label>
+                            <div className="relative">
+                                <Users className="w-4 h-4 text-text-secondary/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <select
+                                    value={hostId}
+                                    onChange={(e) => setHostId(e.target.value)}
+                                    disabled={memberships.length === 0}
+                                    className="w-full appearance-none bg-card border border-border rounded-xl pl-10 pr-4 py-3 text-sm font-semibold text-text-primary focus:border-primary-container focus:outline-none transition-colors cursor-pointer disabled:opacity-60"
+                                >
+                                    <option value="personal">
+                                        {user?.display_name || user?.name || user?.username || 'My personal profile'} (Individual)
+                                    </option>
+                                    {memberships.map((m) => (
+                                        <option key={m.organization.id} value={m.organization.id}>
+                                            {m.organization.name || m.organization.display_name || m.organization.username} (Organization)
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            {memberships.length === 0 && (
+                                <p className="text-[11px] text-text-secondary/70">
+                                    Join or create an organization to publish events on its behalf.
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                </section>
                 {/* Event Details: Title & Description Card */}
                 <section className="bg-surface-container border border-primary-container/10 rounded-2xl p-5 sm:p-6 space-y-5 text-left transition-colors">
                     <div className="flex items-center gap-2 pb-2 border-b border-black/5 dark:border-white/5 select-none">

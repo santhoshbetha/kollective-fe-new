@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCreateProposal } from '../../features/businesses/useProposalsFeature';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { ImageUploader } from '../../components/ImageUploader';
 import { uploadProfileImageToR2 } from '../../utils/uploadMedia';
-import { ChevronDown, X, Sparkles, Info, Target, Landmark, HelpCircle, MapPin, Globe } from 'lucide-react';
+import { getLocalJurisdictions } from '../../utils/jurisdictionUtils';
+import { ChevronDown, X, Target, Landmark, MapPin, Building2, Users } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
@@ -21,6 +22,27 @@ export function PostBusinessProposalPage() {
     const user = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
     const isOrg = activeAccount?.type === 'organization';
+    const localJurisdictions = getLocalJurisdictions(user);
+
+    const [formData, setFormData] = useState({
+        title: '',
+        description: '',
+        communityNeed: '',
+        category: 'Technology',
+        location: '',
+        endorsementThreshold: '25',
+        governanceModel: 'One member, one vote',
+        decisionModel: 'Consensus with quorum',
+        image: '',
+        // 🧠 STRATEGIC METADATA (persisted inside proposal metadata JSONB)
+        implementationStrategy: '',
+        lookingFor: '',
+        projectMilestones: '',
+        cooperativeModel: '',
+    });
+
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [toastMessage, setToastMessage] = useState(null);
 
     if (isOrg) {
         return (
@@ -42,25 +64,6 @@ export function PostBusinessProposalPage() {
         );
     }
 
-    const [formData, setFormData] = useState({
-        title: '',
-        description: '',
-        category: 'Technology',
-        location: '',
-        fundingGoal: '',
-        minInvest: '',
-        maxInvest: '',
-        image: '',
-        // 🧠 STRATEGIC METADATA (persisted inside proposal metadata JSONB)
-        implementationStrategy: '',
-        lookingFor: '',
-        projectMilestones: '',
-        cooperativeModel: '',
-    });
-
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [toastMessage, setToastMessage] = useState(null);
-
     const triggerToast = (msg, type = 'error') => {
         setToastMessage({ msg, type });
         setTimeout(() => setToastMessage(null), 3500);
@@ -73,8 +76,8 @@ export function PostBusinessProposalPage() {
 
     const handleSubmit = async (e) => {
         if (e) e.preventDefault();
-        if (!formData.title.trim() || !formData.description.trim() || !formData.fundingGoal) {
-            triggerToast('Please fill out the proposal title, description, and funding goal.', 'error');
+        if (!formData.title.trim() || !formData.description.trim() || !formData.endorsementThreshold) {
+            triggerToast('Please fill out the proposal title, description, and endorsement threshold.', 'error');
             return;
         }
 
@@ -86,9 +89,7 @@ export function PostBusinessProposalPage() {
                 finalImageUrl = await uploadProfileImageToR2(formData.image, 'proposal');
             }
 
-            const goal = parseInt(formData.fundingGoal, 10) || 50000;
-            const minInv = parseInt(formData.minInvest, 10) || 100;
-            const maxInv = parseInt(formData.maxInvest, 10) || 10000;
+            const endorsementThreshold = Math.max(1, parseInt(formData.endorsementThreshold, 10) || 25);
 
             // 🚀 STABILITY FIX: Wrapped user fields inside an optional chain to block runtime ReferenceErrors if signed out
             const currentOwnerHandle = user?.username || 'anonymous_organizer';
@@ -96,7 +97,7 @@ export function PostBusinessProposalPage() {
             const userCoords = (() => {
                 if (user?.latitude && user?.longitude) return { latitude: user.latitude, longitude: user.longitude };
                 if (typeof user?.location === 'string') {
-                    const m = user.location.match(/POINT\(\s*([-\d\.]+)\s+([-\d\.]+)\s*\)/i);
+                    const m = user.location.match(/POINT\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
                     if (m) return { longitude: parseFloat(m[1]), latitude: parseFloat(m[2]) };
                 }
                 return null;
@@ -106,9 +107,15 @@ export function PostBusinessProposalPage() {
                 name: formData.title.trim(),
                 title: formData.title.trim(),
                 description: formData.description.trim(),
+                community_need: formData.communityNeed.trim(),
                 category: formData.category,
                 location: formData.location || 'Local District',
                 address: formData.location || 'Local District',
+                city: user?.city_name || '',
+                state: user?.state || '',
+                district_l1: user?.district_l1_id || undefined,
+                district_l2: user?.district_l2_id || undefined,
+                district_l3: user?.district_l3_id || undefined,
                 // 🧠 STRATEGIC METADATA: mapped 1:1 onto backend metadata keys
                 implementation_strategy: formData.implementationStrategy.trim(),
                 looking_for: formData.lookingFor.trim(),
@@ -118,34 +125,24 @@ export function PostBusinessProposalPage() {
                 longitude: userCoords?.longitude,
                 profile_image_url: finalImageUrl || null,
                 image: finalImageUrl || null,
-                fundingGoal: goal,
-                money_required: goal,
-                minInvest: minInv,
-                minimum_amount: minInv,
-                maxInvest: maxInv,
-                maximum_amount: maxInv,
-                funding_required: true,
-                fundingCollected: 0,
-                percent: 0,
-                daysLeft: 45,
-                participants: '0 Members',
-                status: 'New',
+                // 🤝 CO-OP GOVERNANCE: endorsement quorum replaces capital framing
+                endorsement_threshold: endorsementThreshold,
+                endorsementThreshold,
+                governance_model: formData.governanceModel,
+                decision_model: formData.decisionModel,
+                status: 'Seeking support',
                 metadata: {
-                    funding_data: {
-                        funding_required: true,
-                        money_required: goal,
-                        fundingGoal: goal,
-                        minimum_amount: minInv,
-                        minInvest: minInv,
-                        maximum_amount: maxInv,
-                        maxInvest: maxInv,
-                        fundingCollected: 0,
-                        percent: 0,
-                        daysLeft: 45,
-                        participants: '0 Members',
-                        status: 'New'
-                    },
+                    endorsement_threshold: endorsementThreshold,
+                    endorsement_quorum: endorsementThreshold,
+                    governance_model: formData.governanceModel,
+                    decision_model: formData.decisionModel,
                     location: formData.location || 'Local District',
+                    community_need: formData.communityNeed.trim(),
+                    state: user?.state || '',
+                    city: user?.city_name || '',
+                    district_l1: user?.district_l1_id || null,
+                    district_l2: user?.district_l2_id || null,
+                    district_l3: user?.district_l3_id || null,
                     implementation_strategy: formData.implementationStrategy.trim(),
                     looking_for: formData.lookingFor.trim(),
                     project_milestones: formData.projectMilestones.trim(),
@@ -176,8 +173,12 @@ export function PostBusinessProposalPage() {
         }
     };
 
+    const returnToProposals = () => {
+        navigate('/businesses', { state: { returnTab: 'proposals' } });
+    };
+
     return (
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 relative space-y-8 bg-[#090d12]X">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 relative space-y-8 bg-transparent">
             {/* 🥞 Embedded Floating Toast Notification */}
             {toastMessage && (
                 <div className={cn(
@@ -192,34 +193,36 @@ export function PostBusinessProposalPage() {
             )}
 
             {/* 🗺️ Breadcrumb & Navigation Actions Header */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/5 pb-6 select-none text-left">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-border pb-6 select-none text-left">
                 <div>
                     <nav className="flex items-center gap-2 text-text-secondary text-[14px] font-mono font-bold mb-3 uppercase tracking-widest">
-                        <span className="hover:text-white cursor-pointer transition-colors" onClick={() => navigate('/businesses')}>Businesses</span>
+                        <span className="hover:text-text-primary cursor-pointer transition-colors" onClick={returnToProposals}>Business Proposals</span>
                         <ChevronDown className="w-3 h-3 text-text-secondary rotate-270" />
-                        <span className="text-primary-container">Post Proposal Node</span>
+                        <span className="text-primary-container">Draft Proposal</span>
                     </nav>
-                    <h1 className="font-headline-lg text-3xl font-black dark:text-white tracking-tight">New Business Proposal</h1>
+                    <h1 className="font-headline-lg text-3xl font-black text-text-primary tracking-tight">New Business Proposal</h1>
                     <p className="text-text-secondary font-medium text-lg max-w-xl mt-1.5 leading-relaxed font-sans">
-                        Draft your initiative for community backing and investment. Scale solidarity networks and shared infrastructure.
+                        Draft your co-op concept for community backing. Set a clear need, target the right constituencies, and define the endorsement quorum that unlocks assembly review.
                     </p>
                 </div>
                 <div className="flex items-center gap-3 w-full sm:w-auto font-mono text-xs">
                     <button
                         type="button"
-                        onClick={() => navigate('/businesses')}
-                        className="flex-1 sm:flex-none px-6 py-3 border border-white/10 rounded-xl text-text-secondary hover:bg-white/5 hover:text-white transition-all font-bold cursor-pointer bg-transparent"
+                        data-testid="submit-proposal-btn"
+                        onClick={handleSubmit}
+                        disabled={isSubmitting || createProposalMutation.isPending}
+                        className="flex-1 sm:flex-none px-8 py-3 bg-primary-container text-white rounded-xl font-bold hover:brightness-110 active:scale-95 transition-all crimson-glow flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed border-none shadow-lg cursor-pointer"
                     >
-                        Cancel
+                        {isSubmitting || createProposalMutation.isPending ? 'Publishing…' : 'Post Proposal'}
                     </button>
                     <button
                         type="button"
-                        data-testid="submit-proposal-btn"
-                        onClick={handleSubmit}
-                        disabled={isSubmitting}
-                        className="flex-1 sm:flex-none px-8 py-3 bg-primary-container text-white rounded-xl font-bold hover:brightness-110 active:scale-95 transition-all crimson-glow flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed border-none shadow-lg cursor-pointer"
+                        onClick={returnToProposals}
+                        aria-label="Close proposal creator"
+                        title="Close and return to proposals"
+                        className="p-3 rounded-xl border border-border bg-card text-text-secondary hover:text-text-primary hover:border-primary-container/40 transition-all cursor-pointer"
                     >
-                        {isSubmitting ? 'Publishing Matrix...' : 'Post Proposal'}
+                        <X className="w-5 h-5" />
                     </button>
                 </div>
             </div>
@@ -227,17 +230,31 @@ export function PostBusinessProposalPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 {/* 📋 Left Column Content Block Shell */}
                 <div className="lg:col-span-8">
-                    <div className="bg-white dark:bg-surface-container rounded-2xl p-6 sm:p-8 border border-black/10 dark:border-white/5 space-y-6 relative overflow-hidden">
+                    <div className="bg-card rounded-2xl p-6 sm:p-8 border border-border shadow-sm space-y-6 relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-primary-container/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
 
                         <form onSubmit={handleSubmit} className="space-y-6 text-left">
+                            <div className="flex items-center gap-2 pb-3 border-b border-border select-none">
+                                <div className="w-8 h-8 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
+                                    <Building2 className="w-4 h-4" />
+                                </div>
+                                <div>
+                                    <h3 className="font-black text-text-primary text-sm uppercase tracking-wider font-mono">
+                                        Co-Op Concept
+                                    </h3>
+                                    <p className="text-[11px] text-text-secondary font-medium">
+                                        Name the enterprise, describe the model, and set the category.
+                                    </p>
+                                </div>
+                            </div>
+
                             <div className="space-y-2">
                                 <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Proposal Title *</label>
                                 <input
                                     name="title"
                                     value={formData.title}
                                     onChange={handleInputChange}
-                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                    className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
                                     placeholder="e.g. District Solar Hydro-Grid"
                                     type="text"
                                     required
@@ -250,10 +267,36 @@ export function PostBusinessProposalPage() {
                                     name="description"
                                     value={formData.description}
                                     onChange={handleInputChange}
-                                    className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-lg placeholder:text-text-secondary/30 min-h-[160px] h-40 resize-none font-normal"
+                                    className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-lg placeholder:text-text-secondary/30 min-h-[160px] h-40 resize-none font-normal"
                                     placeholder="Provide a detailed breakdown of your vision, the problem it solves, and how the community stands to gain..."
                                     required
                                 ></textarea>
+                            </div>
+
+                            <div className="space-y-2 pb-4 border-b border-border">
+                                <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono select-none">Community Need</label>
+                                <textarea
+                                    name="communityNeed"
+                                    value={formData.communityNeed}
+                                    onChange={handleInputChange}
+                                    className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm placeholder:text-text-secondary/30 min-h-[96px] resize-none font-normal"
+                                    placeholder="What local gap does this close? Who benefits, and what happens if nothing changes?"
+                                    rows={3}
+                                />
+                            </div>
+
+                            <div className="flex items-center gap-2 pb-3 border-b border-border select-none">
+                                <div className="w-8 h-8 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
+                                    <MapPin className="w-4 h-4" />
+                                </div>
+                                <div>
+                                    <h3 className="font-black text-text-primary text-sm uppercase tracking-wider font-mono">
+                                        Location &amp; Constituencies
+                                    </h3>
+                                    <p className="text-[11px] text-text-secondary font-medium">
+                                        Choose the category and target area for this proposal.
+                                    </p>
+                                </div>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -264,9 +307,9 @@ export function PostBusinessProposalPage() {
                                             name="category"
                                             value={formData.category}
                                             onChange={handleInputChange}
-                                            className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm appearance-none cursor-pointer outline-none font-medium pr-10"
+                                            className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm appearance-none cursor-pointer outline-none font-medium pr-10"
                                         >
-                                            {CATEGORIES.map(cat => <option key={cat} value={cat} className="bg-white dark:bg-[#141414] text-text-primary dark:text-white">{cat}</option>)}
+                                            {CATEGORIES.map(cat => <option key={cat} value={cat} className="bg-card text-text-primary">{cat}</option>)}
                                         </select>
                                         <ChevronDown className="w-4 h-4 text-text-secondary absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none group-focus-within:text-primary-container" />
                                     </div>
@@ -279,7 +322,7 @@ export function PostBusinessProposalPage() {
                                             name="location"
                                             value={formData.location}
                                             onChange={handleInputChange}
-                                            className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 pl-10 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                            className="w-full bg-surface-container-low border border-border rounded-xl px-4 py-3 pl-10 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
                                             placeholder="e.g. District 4, Haven City"
                                             type="text"
                                         />
@@ -287,6 +330,21 @@ export function PostBusinessProposalPage() {
                                     </div>
                                 </div>
                             </div>
+
+                            {localJurisdictions.items.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {localJurisdictions.items.map((item) => (
+                                        <span
+                                            key={item.key}
+                                            className="inline-flex items-center gap-1.5 rounded-full border border-primary-container/25 bg-primary-container/10 px-2.5 py-1 text-[10px] font-bold text-primary-container"
+                                        >
+                                            <Users className="w-3 h-3" />
+                                            <span className="opacity-60 uppercase tracking-wider font-mono">{item.label}</span>
+                                            <span>{item.value}</span>
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
                             {/* 🧠 STRATEGIC METADATA PANELS (Gap 2: proposal intake completeness) */}
                             <div className="space-y-4 pt-4 border-t border-black/5 dark:border-white/5 font-mono">
                                 <div className="flex items-center gap-2 text-text-primary dark:text-white">
@@ -360,61 +418,71 @@ export function PostBusinessProposalPage() {
                                 </div>
                             </div>
 
-                            {/* Funding Goal & Investment Bounds Setup */}
-                            <div className="space-y-4 pt-4 border-t border-black/5 dark:border-white/5 select-none font-mono">
-                                <div className="flex items-center gap-2 text-text-primary dark:text-white">
+                            {/* Governance & Endorsement Thresholds */}
+                            <div className="space-y-4 pt-4 border-t border-border select-none font-mono">
+                                <div className="flex items-center gap-2 text-text-primary">
                                     <Landmark className="w-4 h-4 text-primary-container" />
-                                    <h4 className="font-bold text-md uppercase tracking-wider">Financial & Investment Structure</h4>
+                                    <h4 className="font-bold text-md uppercase tracking-wider">Target Support Threshold &amp; Governance</h4>
                                 </div>
+                                <p className="text-xs text-text-secondary/80 font-sans leading-relaxed">
+                                    Proposals advance when neighbors endorse them. Set a realistic quorum and describe how members make decisions.
+                                </p>
 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5 font-sans">
                                     <div className="space-y-2">
                                         <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono">
-                                            Funding Goal (USD) *</label>
+                                            Target Support Threshold *
+                                        </label>
                                         <div className="relative group">
                                             <input
-                                                name="fundingGoal"
-                                                value={formData.fundingGoal}
+                                                name="endorsementThreshold"
+                                                value={formData.endorsementThreshold}
                                                 onChange={handleInputChange}
-                                                className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 pl-8 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
-                                                placeholder="e.g. 150000"
+                                                className="w-full bg-white dark:bg-[#0d1117] border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
+                                                placeholder="e.g. 25"
                                                 type="number"
+                                                min="1"
                                                 required
                                             />
-                                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary/60 font-bold text-sm font-mono group-focus-within:text-primary-container">$</span>
+                                            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-secondary/60 font-bold text-[10px] font-mono uppercase tracking-wider">
+                                                neighbors
+                                            </span>
                                         </div>
                                     </div>
 
                                     <div className="space-y-2">
                                         <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono">
-                                            Min Backing (USD)</label>
-                                        <div className="relative group">
-                                            <input
-                                                name="minInvest"
-                                                value={formData.minInvest}
-                                                onChange={handleInputChange}
-                                                className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 pl-8 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
-                                                placeholder="e.g. 50"
-                                                type="number"
-                                            />
-                                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary/60 font-bold text-sm font-mono group-focus-within:text-primary-container">$</span>
-                                        </div>
+                                            Ownership Model
+                                        </label>
+                                        <select
+                                            name="governanceModel"
+                                            value={formData.governanceModel}
+                                            onChange={handleInputChange}
+                                            className="w-full bg-white dark:bg-[#0d1117] border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm cursor-pointer"
+                                        >
+                                            <option>One member, one vote</option>
+                                            <option>Worker-owned co-operative</option>
+                                            <option>Community land trust</option>
+                                            <option>Multi-stakeholder co-op</option>
+                                            <option>Neighborhood association</option>
+                                        </select>
                                     </div>
 
                                     <div className="space-y-2">
                                         <label className="text-md font-bold text-text-secondary uppercase tracking-wider block font-mono">
-                                            Max Backing (USD)</label>
-                                        <div className="relative group">
-                                            <input
-                                                name="maxInvest"
-                                                value={formData.maxInvest}
-                                                onChange={handleInputChange}
-                                                className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 pl-8 text-text-primary dark:text-white focus:border-primary-container focus:outline-none transition-all text-sm font-medium"
-                                                placeholder="e.g. 25000"
-                                                type="number"
-                                            />
-                                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary/60 font-bold text-sm font-mono group-focus-within:text-primary-container">$</span>
-                                        </div>
+                                            Decision Model
+                                        </label>
+                                        <select
+                                            name="decisionModel"
+                                            value={formData.decisionModel}
+                                            onChange={handleInputChange}
+                                            className="w-full bg-white dark:bg-[#0d1117] border border-border rounded-xl px-4 py-3 text-text-primary focus:border-primary-container focus:outline-none transition-all text-sm cursor-pointer"
+                                        >
+                                            <option>Consensus with quorum</option>
+                                            <option>Supermajority (two-thirds)</option>
+                                            <option>Simple majority</option>
+                                            <option>Delegated assembly</option>
+                                        </select>
                                     </div>
                                 </div>
                             </div>
@@ -425,7 +493,7 @@ export function PostBusinessProposalPage() {
                 <aside className="lg:col-span-4 space-y-6">
 
                     {/* Proposal Image Upload & Preview Card */}
-                    <section className="bg-white dark:bg-[#141414] p-6 rounded-2xl border border-black/10 dark:border-white/5 space-y-4 text-left">
+                    <section className="bg-card p-6 rounded-2xl border border-border shadow-sm space-y-4 text-left">
                         <div className="flex items-center justify-between">
                             <h3 className="font-headline-md text-sm font-bold uppercase tracking-wider text-text-primary dark:text-white font-mono select-none">
                                 Proposal Image
@@ -464,7 +532,7 @@ export function PostBusinessProposalPage() {
                     </section>
 
                     {/* Visual Strategy Layout Card */}
-                    <div className="bg-[#141414] rounded-2xl overflow-hidden border border-white/5 group text-left select-none animate-in fade-in duration-200">
+                    <div className="bg-card rounded-2xl overflow-hidden border border-border group text-left select-none animate-in fade-in duration-200">
                         <div className="relative h-44 w-full bg-black/40 overflow-hidden border-b border-white/5">
                             <img
                                 alt="Strategy Preview"
@@ -482,7 +550,7 @@ export function PostBusinessProposalPage() {
                         <div className="p-5 space-y-2">
                             <h3 className="font-bold text-md uppercase tracking-wider text-primary-container font-mono">Proposal Clarity</h3>
                             <p className="text-md text-text-secondary leading-relaxed font-sans">
-                                Detail exactly how the requested capital will be utilized. Transparent budgeting and milestone planning attract the highest backer engagement.
+                                Show exactly how neighbors will govern the co-op, who owns it, and how endorsement quorum unlocks the next step.
                             </p>
                         </div>
                     </div>
@@ -517,9 +585,9 @@ export function PostBusinessProposalPage() {
                             <li className="flex gap-3 items-start">
                                 <span className="material-symbols-outlined text-primary-container text-base shrink-0 mt-0.5">contract</span>
                                 <div>
-                                    <p className="font-bold text-md text-text-primary uppercase tracking-wide font-mono">Smart Backing</p>
+                                    <p className="font-bold text-md text-text-primary uppercase tracking-wide font-mono">Neighbor Endorsements</p>
                                     <p className="text-md text-text-secondary leading-relaxed mt-0.5">
-                                        Automated mechanisms secure transparent and verifiable capital backing.
+                                        One-click endorsements show visible community support and unlock assembly review.
                                     </p>
                                 </div>
                             </li>
@@ -557,7 +625,7 @@ export function PostBusinessProposalPage() {
                     </div>
 
                     {/* Proposal Guidelines Checklist */}
-                    <div className="bg-[#141414] rounded-2xl p-6 border border-white/5 space-y-4 text-left select-none font-sans">
+                    <div className="bg-card rounded-2xl p-6 border border-border space-y-4 text-left select-none font-sans">
                         <div className="flex items-center justify-between font-mono">
                             <h4 className="text-md font-bold dark:text-white uppercase tracking-wider">Proposal Guidelines</h4>
                             <span className="material-symbols-outlined text-text-secondary text-base">info</span>

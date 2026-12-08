@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { apiFetch } from '../../api/apiClient';
 import { useAuthStore } from '../../store/auth/useAuthStore';
-import { Mail, Check, X, AlertCircle, CheckCircle2, Inbox } from 'lucide-react';
+import { Mail, Check, X, AlertCircle, CheckCircle2, Inbox, Loader2 } from 'lucide-react';
+import { RoleBadge } from '../../components/accounts/RoleBadge';
 import { cn } from "@/lib/utils"; // Adjust to your local helper utils directory path
 
 export default function InvitationsList() {
@@ -9,6 +10,7 @@ export default function InvitationsList() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [actionStatus, setActionStatus] = useState({ type: null, text: '' });
+    const [processingInvite, setProcessingInvite] = useState(null);
 
     const user = useAuthStore((state) => state.user);
     const setSession = useAuthStore((state) => state.setSession);
@@ -31,6 +33,7 @@ export default function InvitationsList() {
 
     useEffect(() => {
         console.log("Fetching invitations...");
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchInvitations();
     }, []);
 
@@ -44,7 +47,9 @@ export default function InvitationsList() {
     };
 
     const handleAction = async (id, action) => {
+        if (processingInvite) return;
         try {
+            setProcessingInvite({ id, action });
             setActionStatus({ type: null, text: '' });
             const response = await apiFetch(`/invitations/${id}/${action}`, { method: 'POST' });
             const payload = response?.data || response;
@@ -78,6 +83,8 @@ export default function InvitationsList() {
                 type: 'error',
                 text: err.data?.error || err.message || `Error processing the requested ${action} operation execution.`
             });
+        } finally {
+            setProcessingInvite(null);
         }
     };
 
@@ -169,6 +176,7 @@ export default function InvitationsList() {
                                                     {org.username ? (org.username.startsWith('@') ? org.username : `@${org.username}`) : org.handle}
                                                 </span>
                                             )}
+                                            <RoleBadge user={{ ...org, type: 'organization', badge_type: 'organization' }} size="xs" />
                                         </div>
 
                                         <div className="flex items-center flex-wrap gap-2 text-md font-medium text-text-secondary pt-0.5 select-none">
@@ -190,8 +198,9 @@ export default function InvitationsList() {
                                     {expired ? (
                                         <button
                                             type="button"
+                                            disabled={Boolean(processingInvite)}
                                             onClick={() => handleAction(invite.id, 'decline')}
-                                            className="bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-white font-bold px-4 py-2 rounded-xl transition border dark:border-white/5 border-black/5 cursor-pointer outline-none active:scale-95"
+                                            className="bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-white font-bold px-4 py-2 rounded-xl transition border dark:border-white/5 border-black/5 cursor-pointer outline-none active:scale-95 disabled:opacity-40"
                                         >
                                             Dismiss
                                         </button>
@@ -199,18 +208,24 @@ export default function InvitationsList() {
                                         <>
                                             <button
                                                 type="button"
+                                                disabled={Boolean(processingInvite)}
                                                 onClick={() => handleAction(invite.id, 'accept')}
-                                                className="bg-primary-container text-white font-extrabold px-4 py-2 rounded-xl shadow-md cursor-pointer flex items-center gap-1.5 border-none outline-none transition-all hover:brightness-105 active:scale-95 crimson-glow"
+                                                className="bg-primary-container text-white font-extrabold px-4 py-2 rounded-xl shadow-md cursor-pointer flex items-center gap-1.5 border-none outline-none transition-all hover:brightness-105 active:scale-95 crimson-glow disabled:opacity-50"
                                             >
-                                                <Check className="w-3.5 h-3.5 stroke-[3px]" />
-                                                <span>Accept</span>
+                                                {processingInvite?.id === invite.id && processingInvite?.action === 'accept' ? (
+                                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                ) : (
+                                                    <Check className="w-3.5 h-3.5 stroke-[3px]" />
+                                                )}
+                                                <span>{processingInvite?.id === invite.id && processingInvite?.action === 'accept' ? 'Accepting…' : 'Accept'}</span>
                                             </button>
                                             <button
                                                 type="button"
+                                                disabled={Boolean(processingInvite)}
                                                 onClick={() => handleAction(invite.id, 'decline')}
-                                                className="bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-white font-bold px-4 py-2 rounded-xl border dark:border-white/5 border-black/5 transition cursor-pointer outline-none active:scale-95"
+                                                className="bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-white font-bold px-4 py-2 rounded-xl border dark:border-white/5 border-black/5 transition cursor-pointer outline-none active:scale-95 disabled:opacity-40"
                                             >
-                                                Decline
+                                                {processingInvite?.id === invite.id && processingInvite?.action === 'decline' ? 'Declining…' : 'Decline'}
                                             </button>
                                         </>
                                     )}

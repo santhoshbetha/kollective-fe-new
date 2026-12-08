@@ -1,6 +1,7 @@
 // components/TeamRosterRow.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { apiFetch } from '../api/apiClient';
+import { RoleBadge } from './accounts/RoleBadge';
 
 export default function TeamRosterRow({ member, onRemoved }) {
     const [loading, setLoading] = useState(false);
@@ -47,6 +48,7 @@ export default function TeamRosterRow({ member, onRemoved }) {
                         <span className={`text-xs px-2 py-0.5 rounded-full border font-medium uppercase tracking-wider text-[10px] ${roleStyle}`}>
                             {member.role}
                         </span>
+                        <RoleBadge user={member.user} size="xs" />
                     </div>
                     <p className="text-xs text-text-secondary mt-0.5">
                         {member.user?.email || member.user?.username ? `@${member.user.username || member.user.email}` : `ID: ${member.user?.id || member.id}`}

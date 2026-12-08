@@ -1,33 +1,40 @@
 // src/components/BusinessCard.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CategoryGraphic } from '../../components/CategoryGraphic';
 import { UserHoverCard } from '../../components/accounts/UserHoverCard';
 import { Star, MapPin, Clock, Phone, Globe, Share2, MessageSquare, CheckCircle2 } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
+const CATEGORY_LABELS = {
+    food_beverage: 'Food & Beverage',
+    sustainable_energy: 'Sustainable Energy',
+    healthcare: 'Healthcare',
+    agriculture: 'Agriculture',
+    infrastructure: 'Infrastructure',
+    cooperative: 'Cooperative',
+    technology: 'Technology',
+    retail: 'Retail',
+    services: 'Services',
+    manufacturing: 'Manufacturing',
+    construction: 'Construction',
+    education: 'Education',
+    online: 'Online',
+    other: 'Other',
+};
+
+function formatCategoryLabel(value) {
+    if (!value) return 'Local Business';
+    const key = String(value).toLowerCase();
+    if (CATEGORY_LABELS[key]) return CATEGORY_LABELS[key];
+    return key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export const BusinessCard = ({ biz }) => {
     const navigate = useNavigate();
     const [imgError, setImgError] = useState(false);
 
     const hasValidImage = Boolean(biz.profile_image_url || biz.image) && !imgError;
-
-    const renderStars = (rating) => {
-        const stars = [];
-        const floor = Math.floor(rating || 5.0);
-        for (let i = 0; i < 5; i++) {
-            stars.push(
-                <Star
-                    key={`star-card-${biz.id}-${i}`}
-                    className={cn(
-                        "w-3.5 h-3.5 shrink-0",
-                        i < floor ? "text-amber-400 fill-amber-400" : "text-text-secondary/20"
-                    )}
-                />
-            );
-        }
-        return stars;
-    };
 
     const handleCardClick = (bizId, e) => {
         if (e.target.closest('button') || e.target.closest('a')) {
@@ -63,7 +70,7 @@ export const BusinessCard = ({ biz }) => {
             key={`biz-card-node-${biz.id}`}
             data-testid="business-card"
             onClick={(e) => handleCardClick(biz.id, e)}
-            className="w-full bg-white dark:bg-[#141414] border border-black/10 dark:border-white/5 rounded-2xl p-4 overflow-hidden flex flex-col sm:flex-row gap-4 hover:bg-black/[0.005] dark:hover:bg-white/[0.005] transition-all shadow-md hover:shadow-xl group cursor-pointer text-left font-sans"
+            className="w-full bg-card border border-border rounded-2xl p-4 overflow-hidden flex flex-col sm:flex-row gap-4 hover:border-primary-container/35 hover:shadow-xl hover:-translate-y-0.5 transition-all shadow-md group cursor-pointer text-left font-sans"
         >
             {/* Image Thumbnail Canvas Stage Area Box */}
             <div className="w-full sm:w-44 h-36 sm:h-auto rounded-xl relative bg-black/[0.02] dark:bg-[#0d1117] overflow-hidden shrink-0 select-none">
@@ -76,7 +83,7 @@ export const BusinessCard = ({ biz }) => {
                         loading="lazy"
                     />
                 ) : (
-                    <CategoryGraphic category={biz.category} title={biz.name} />
+                    <CategoryGraphic category={biz.category} title={biz.name} showCategoryBadge={false} />
                 )}
 
                 {/* Status Badges Overlay System */}
@@ -85,6 +92,12 @@ export const BusinessCard = ({ biz }) => {
                         <span className="bg-emerald-600/90 text-white backdrop-blur-md px-2 py-0.5 rounded-md flex items-center gap-1 shadow-md">
                             <CheckCircle2 className="w-3 h-3 stroke-[2.5px]" />
                             <span>Verified</span>
+                        </span>
+                    )}
+                    {(biz.cooperative || /co-?op|cooperative|collective|worker-owned/i.test(biz.legal_structure || '')) && (
+                        <span className="bg-amber-500/90 text-white backdrop-blur-md px-2 py-0.5 rounded-md flex items-center gap-1 shadow-md">
+                            <span className="material-symbols-outlined text-[12px]">diversity_3</span>
+                            <span>Co-op</span>
                         </span>
                     )}
                     <span className={cn(
@@ -96,12 +109,10 @@ export const BusinessCard = ({ biz }) => {
                     </span>
                 </div>
 
-                {/* Star Ratings Float Badge overlay */}
-                <div className="absolute bottom-2 left-2 bg-black/75 backdrop-blur-md px-2 py-1 rounded-xl flex items-center gap-1.5 border border-white/10 text-xs shadow-xl">
-                    <div className="flex gap-0.5">
-                        {renderStars(biz.rating)}
-                    </div>
-                    <span className="text-white font-mono font-black text-[11px] ml-0.5">{biz.rating || "5.0"}</span>
+                {/* Star rating float badge overlay */}
+                <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-xs font-semibold text-amber-400 backdrop-blur-sm shadow-lg z-10">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
+                    <span className="font-mono font-black">{biz.rating || "5.0"}</span>
                 </div>
             </div>
             {/* Main Details Metadata Section Container */}
@@ -112,13 +123,24 @@ export const BusinessCard = ({ biz }) => {
                             {biz.name}
                         </h3>
                         <span className="shrink-0 px-2 py-0.5 bg-primary-container/10 border border-primary-container/20 text-primary-container text-xs font-black uppercase rounded tracking-wider font-mono">
-                            {biz.category}
+                            {formatCategoryLabel(biz.category)}
                         </span>
                     </div>
 
                     <p className="text-sm text-text-secondary font-medium leading-snug line-clamp-2 mt-1.5">
                         {biz.description}
                     </p>
+
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-primary-container/25 bg-primary-container/10 px-2 py-0.5 text-primary-container">
+                            <span className="material-symbols-outlined text-[12px]">handshake</span>
+                            {biz.legal_structure || 'Community ownership'}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-container-low px-2 py-0.5 text-text-secondary">
+                            <span className="material-symbols-outlined text-[12px]">favorite</span>
+                            {biz.endorsements_count ?? biz.upvotes_count ?? 0} endorsements
+                        </span>
+                    </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4 pt-3 border-t border-black/5 dark:border-white/5 text-xs font-semibold text-text-secondary select-none">
                         {biz.address && (
@@ -158,26 +180,35 @@ export const BusinessCard = ({ biz }) => {
 
                 {/* Footer Owner Profile Node & Sharing Actions Row */}
                 {(() => {
-                    const ownerHandle = typeof biz.owner === 'string' ? biz.owner : (biz.owner_name || biz.owner?.username || "merchant");
-                    const ownerAvatarUrl = biz.ownerAvatar || (typeof biz.owner === 'object' ? biz.owner?.avatar_url : null);
+                    const rawHandle = typeof biz.owner === 'string'
+                        ? biz.owner
+                        : (biz.owner_name || biz.owner?.username || 'community');
+                    const ownerHandle = String(rawHandle).trim().replace(/^@/, '');
+                    const ownerAvatarUrl = biz.ownerAvatar ||
+                        biz.owner_avatar ||
+                        (typeof biz.owner === 'object' ? biz.owner?.avatar_url : null) ||
+                        biz.user?.avatar_url ||
+                        biz.user?.avatar;
+                    const neighbors = biz.endorsements_count ?? biz.upvotes_count ?? 0;
+                    const initial = (biz.owner?.first_name?.[0] || ownerHandle?.[0] || 'C').toUpperCase();
+
                     return (
-                        <div className="flex items-center justify-between gap-2 pt-3 mt-4 border-t border-black/5 dark:border-white/5">
+                        <div className="flex items-center justify-between gap-2 pt-3 mt-4 border-t border-black/5 dark:border-white/5 min-w-0">
                             <UserHoverCard author={biz.owner || biz.user || { name: ownerHandle, username: ownerHandle, avatar: ownerAvatarUrl }}>
-                                <div className="flex items-center gap-2 min-w-0 select-none cursor-pointer">
-                                {ownerAvatarUrl ? (
-                                    <img
-                                        alt="Owner"
-                                        className="w-6 h-6 rounded-full object-cover border border-black/10 dark:border-white/10 shrink-0"
-                                        src={ownerAvatarUrl}
-                                    />
-                                ) : (
-                                    <div className="w-6 h-6 rounded-full bg-black/[0.04] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 flex items-center justify-center text-xs font-black uppercase text-text-primary dark:text-white shrink-0 font-mono">
-                                        {ownerHandle ? ownerHandle[0].toUpperCase() : 'B'}
+                                <div className="flex items-center gap-2.5 min-w-0 cursor-pointer select-none">
+                                    <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-primary/15 border border-border text-xs font-bold text-primary">
+                                        {ownerAvatarUrl ? (
+                                            <img src={ownerAvatarUrl} alt={ownerHandle} className="w-full h-full object-cover" />
+                                        ) : (
+                                            <span>{initial}</span>
+                                        )}
                                     </div>
-                                )}
-                                <span className="text-xs font-bold text-text-secondary truncate hover:underline">@{ownerHandle}</span>
-                                <span className="text-[10px] text-text-secondary/40 font-mono font-bold shrink-0">({biz.reviewsCount || 0} reviews)</span>
-                            </div>
+                                    <div className="flex items-center gap-1.5 min-w-0 text-xs text-text-secondary">
+                                        <span className="font-medium text-text-primary truncate">@{ownerHandle}</span>
+                                        <span className="shrink-0">•</span>
+                                        <span className="shrink-0 whitespace-nowrap">{neighbors} neighbors</span>
+                                    </div>
+                                </div>
                             </UserHoverCard>
 
                             <div className="flex gap-2 shrink-0 font-mono text-[10px] uppercase font-black tracking-wider select-none">

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PollCard } from '../polls/PollCard';
 import { EventCard } from '../events/EventCard';
@@ -65,13 +65,13 @@ export function PostContent({ post, isFocus }) {
                 className={`text-text-primary/90 leading-relaxed transition-all relative ${isTruncated && !isExpanded ? 'max-h-[240px] overflow-hidden' : 'max-h-none'
                     }`}
             >
-                <p className={isFocus ? 'text-xl text-text-primary' : 'text-lg'}>
+                <p className={isFocus ? 'text-xl text-text-primary leading-[1.75] whitespace-pre-wrap break-words' : 'text-[17px] leading-[1.75] whitespace-pre-wrap break-words'}>
                     {renderTextTokens(post?.text || post?.content || post?.body)}
                 </p>
 
                 {/* Linear opacity fading shield layer for truncated mobile views */}
                 {isTruncated && !isExpanded && (
-                    <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-[#141414] to-transparent pointer-events-none" />
+                    <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-card to-transparent pointer-events-none" />
                 )}
             </div>
 

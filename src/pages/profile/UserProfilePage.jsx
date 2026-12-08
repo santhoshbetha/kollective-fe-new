@@ -1,20 +1,19 @@
 // src/features/profile/UserProfilePage.jsx
-import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
+import { useState, useEffect, useMemo } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useStore } from '../../store/useStore';
-import { useQueryClient } from '@tanstack/react-query';
 import { Virtuoso } from 'react-virtuoso';
 import { cn } from '../../lib/utils';
 import { resolveUserPersona } from '../../utils/accountMapper';
 import { PostCard } from '../../components/posts/PostCard';
 import { FollowedTagsList } from '../../components/posts/FollowedTagsList';
-import VerificationBadge from '../../components/VerificationBadge';
+import { RoleBadge } from '../../components/accounts/RoleBadge';
 import UserAvatar from '../../components/accounts/UserAvatar';
 import { TrendingWidget } from '../../components/TrendingWidget';
 import {
-  ArrowLeft, Loader2, CheckCircle2, AlertTriangle, ShieldCheck,
-  MessageSquare, Scale, Calendar, Building2, MapPin, Plus, Edit3
+  Loader2, AlertTriangle,
+  MessageSquare, Scale, Calendar, Building2, MapPin, Plus, Edit3, ArrowLeft, Link2
 } from 'lucide-react';
 import { ModerationAppealForm } from '../../features/moderation/components/ModerationAppealForm';
 import { useDirectMessageStore } from '../../store/useDirectMessageStore';
@@ -26,13 +25,18 @@ import {
 } from '../../features/profile/useProfileFeature';
 import { useEventsQuery } from '../../features/events/useEventsFeature';
 import { useBusinessesQuery } from '../../features/businesses/useBusinessesFeature';
+import { getLocalJurisdictions } from '../../utils/jurisdictionUtils';
+
+const PROFILE_TAB_LABELS = {
+  'Posts & Replies': 'Voices',
+  'My Events': 'Events',
+  'My Businesses': 'Campaigns / Organizing',
+};
 
 export function UserProfilePage() {
   const { username } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
   const openDM = useDirectMessageStore((state) => state.openDM);
-  const queryClient = useQueryClient();
 
   const currentUser = useAuthStore((state) => state.user);
   const activeAccount = useAuthStore((state) => state.activeAccount);
@@ -165,6 +169,10 @@ export function UserProfilePage() {
       followersCount: sourceObj.followers_count ?? sourceObj.follower_count ?? 0,
       badge_type: sourceObj.badge_type || userPersona,
       type: sourceObj.type || (userPersona === 'organization' ? 'organization' : 'user'),
+      district_l1_id: sourceObj.district_l1_id,
+      district_l2_id: sourceObj.district_l2_id,
+      district_l3_id: sourceObj.district_l3_id,
+      city_name: sourceObj.city_name,
       orcid_id: sourceObj.orcid_id || (userPersona === 'scholar' ? '0000-0002-1825-0001' : null),
       publication_count: sourceObj.publication_count || (userPersona === 'scholar' ? 14 : 0),
       recent_publications: sourceObj.recent_publications || (userPersona === 'scholar' ? [
@@ -183,9 +191,12 @@ export function UserProfilePage() {
         }
       ],
       strike_reason: sourceObj.strike_reason || "Incorrect strike worker tally reported.",
+      organizations: sourceObj.organizations || sourceObj.affiliations || sourceObj.memberships || [],
       metadata: mappedMetadata
     };
   }, [remoteProfile, isOwnProfile, currentUser, activeAccount, cleanUsername]);
+
+  const localJurisdictions = useMemo(() => getLocalJurisdictions(profile), [profile]);
 
   const profileTabs = useMemo(() => {
     const baseTabs = (profile.type === 'organization' || profile.badge_type?.toLowerCase() === 'organization' || profile.badge_type?.toLowerCase() === 'warned')
@@ -200,6 +211,7 @@ export function UserProfilePage() {
 
   useEffect(() => {
     if (!isOwnProfile && (activeTab === 'My Events' || activeTab === 'My Businesses')) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setActiveTab('Posts');
     }
   }, [isOwnProfile, activeTab]);
@@ -209,6 +221,7 @@ export function UserProfilePage() {
     if (remoteProfile) {
       const base = remoteProfile.data || remoteProfile.user || remoteProfile;
       const followStatus = !!(base?.following || base?.relationship?.following);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsFollowing(followStatus);
     }
   }, [remoteProfile]);
@@ -273,7 +286,39 @@ export function UserProfilePage() {
       }
     }
     return meta;
-  }, [profile?.metadata, cleanUsername, showPersonalHandle]);
+  }, [profile, cleanUsername, showPersonalHandle]);
+
+  const affiliations = useMemo(() => {
+    const list = [];
+    const push = (value, url) => {
+      const label = typeof value === 'string' ? value.trim() : '';
+      if (!label) return;
+      if (list.some((item) => item.label.toLowerCase() === label.toLowerCase())) return;
+      list.push({ label, url: typeof url === 'string' && url.trim() ? url : null });
+    };
+
+    const raw = profile.organizations || profile.affiliations || profile.fields;
+    if (Array.isArray(raw)) {
+      raw.forEach((item) => {
+        if (typeof item === 'string') {
+          push(item);
+        } else if (item && typeof item === 'object') {
+          const label = item.name || item.label || item.organization?.name || item.value;
+          const url = item.url || item.href || item.organization?.url ||
+            (item.organization?.username ? `/profile/${item.organization.username}` : null);
+          push(label, url);
+        }
+      });
+    }
+
+    displayMetadata.forEach((item) => {
+      if (/organization|affiliation|co-?op|outlet|publication/i.test(item.key || '')) {
+        push(item.value, item.url);
+      }
+    });
+
+    return list;
+  }, [profile.organizations, profile.affiliations, profile.fields, displayMetadata]);
 
   const handleToggleFollow = async () => {
     if (isOrgNonAdmin) return;
@@ -347,32 +392,31 @@ export function UserProfilePage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto flex gap-16 p-4 bg-[#090d12]X">
+    <div className="max-w-7xl mx-auto flex gap-16 p-4 bg-transparent">
       {/* Left Main Axis Column Container */}
       <div className="flex-1 flex flex-col gap-6 max-w-3xl">
 
         {/* Back Button Action Header Row */}
-        <div className="flex items-center gap-4 pb-4 border-b border-white/5 mb-2">
-          {location.state?.fromCard && (
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              className="p-2 rounded-full border border-white/10 hover:bg-white/5 text-text-secondary hover:text-text-primary transition-all active:scale-95 flex items-center justify-center bg-transparent cursor-pointer"
-              title="Go back"
-            >
-              <span className="material-symbols-outlined text-[20px]">arrow_back</span>
-            </button>
-          )}
-          <div>
-            <h2 className="font-bold text-text-primary text-lg leading-tight">{profile.name}</h2>
-            <p className="text-[12px] text-text-secondary font-mono">{profile.postsCount} pulses recorded</p>
+        <div className="flex items-center gap-3 pb-4 border-b border-border mb-2">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[10px] font-black uppercase tracking-wider text-text-secondary hover:text-text-primary hover:border-primary-container/40 transition-all active:scale-95 cursor-pointer font-mono"
+            title="Go back"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </button>
+          <div className="min-w-0">
+            <h2 className="font-bold text-text-primary text-lg leading-tight truncate">{profile.name}</h2>
+            <p className="text-[11px] text-text-secondary font-mono uppercase tracking-wider">{profile.postsCount} entries recorded</p>
           </div>
         </div>
 
         {/* Cover Banner and Avatar Profile Deck Layer */}
-        <div className="glass-panel rounded-2xl overflow-hidden relative border border-white/5 bg-[#141414]">
+        <div className="rounded-2xl overflow-hidden relative border border-border bg-card shadow-sm">
           {/* Cover Banner */}
-          <div className="h-48 w-full relative bg-gradient-to-r from-primary-container/20 via-[#0d0d0d] to-[#1a1822] overflow-hidden select-none">
+          <div className="h-48 w-full relative bg-gradient-to-r from-primary-container/20 via-surface-container to-surface-container-low overflow-hidden select-none">
             {profile.banner ? (
               <img alt="User profile cover canvas banner" className="w-full h-full object-cover opacity-80" src={profile.banner} />
             ) : (
@@ -435,19 +479,78 @@ export function UserProfilePage() {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-2xl md:text-3xl font-extrabold text-text-primary tracking-tight">{profile.name}</h1>
-                {profile.badge_type && (
-                  <VerificationBadge type={profile.badge_type.toLowerCase()} size="lg" />
-                )}
+                <RoleBadge user={{ ...profile, city_name: profile.city_name || profile.location }} size="md" showConstituency />
               </div>
               <p className="text-sm text-text-secondary font-mono mt-1">
                 {profile.handle}@kollective.social
               </p>
+
+              {/* Country-aware local jurisdiction tags */}
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-container-low px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                  <MapPin className="w-3 h-3 text-primary-container" />
+                  {localJurisdictions.country || 'US'}
+                </span>
+                {localJurisdictions.items.map((item) => (
+                  <span
+                    key={item.key}
+                    className="inline-flex items-center gap-1 rounded-full border border-primary-container/25 bg-primary-container/10 px-2.5 py-1 text-[10px] font-bold text-primary-container"
+                  >
+                    <span className="opacity-60 uppercase tracking-wider font-mono">{item.label}</span>
+                    <span>{item.value}</span>
+                  </span>
+                ))}
+              </div>
             </div>
 
             {/* Biography Content Body */}
             <p className="text-sm md:text-base text-text-primary/90 leading-relaxed max-w-2xl font-medium">
               {profile.bio}
             </p>
+
+            {/* Organization affiliations */}
+            {affiliations.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-[10px] font-black uppercase tracking-widest text-text-secondary font-mono">
+                  Organization Affiliations
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {affiliations.map((affiliation, idx) => (
+                    affiliation.url ? (
+                      affiliation.url.startsWith('/') ? (
+                        <Link
+                          key={`aff-${idx}`}
+                          to={affiliation.url}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-primary-container/25 bg-primary-container/10 px-3 py-1 text-[11px] font-bold text-primary-container hover:bg-primary-container/15 transition-colors"
+                        >
+                          <Building2 className="w-3 h-3" />
+                          {affiliation.label}
+                        </Link>
+                      ) : (
+                        <a
+                          key={`aff-${idx}`}
+                          href={affiliation.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-primary-container/25 bg-primary-container/10 px-3 py-1 text-[11px] font-bold text-primary-container hover:bg-primary-container/15 transition-colors"
+                        >
+                          <Link2 className="w-3 h-3" />
+                          {affiliation.label}
+                        </a>
+                      )
+                    ) : (
+                      <span
+                        key={`aff-${idx}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-container-low px-3 py-1 text-[11px] font-bold text-text-secondary"
+                      >
+                        <Building2 className="w-3 h-3 text-primary-container" />
+                        {affiliation.label}
+                      </span>
+                    )
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* 🔬 [SCHOLAR MANIFEST] ORCID Peer Review Audit Trail Panel */}
             {isScholar && profile.orcid_id && (
@@ -724,9 +827,9 @@ export function UserProfilePage() {
         )}
 
         {/* Navigation Section Tabs layout bar */}
-        <div className="flex border-b border-[#262626] mt-4 w-full text-sm font-bold tracking-wide overflow-x-auto scrollbar-none">
+        <div className="flex flex-wrap items-center gap-1.5 mt-4 w-full rounded-2xl border border-border bg-card p-1.5 shadow-sm">
           {profileTabs.map((tab) => {
-            const isTabTargetReplies = tab === 'Posts & replies';
+            const isTabTargetReplies = tab === 'Posts & Replies' || tab === 'Posts & replies';
             const isActive = activeTab === tab || (isTabTargetReplies && activeTab === 'Replies');
             const testId = tab === 'My Events' ? 'tab-my-events' : tab === 'My Businesses' ? 'tab-my-businesses' : undefined;
             return (
@@ -739,14 +842,13 @@ export function UserProfilePage() {
                   setActiveTab(isTabTargetReplies ? 'Replies' : tab);
                 }}
                 className={cn(
-                  "flex-1 min-w-fit px-4 py-4 text-center text-sm font-bold border-none bg-transparent cursor-pointer transition-all relative whitespace-nowrap",
-                  isActive ? "text-primary-container font-extrabold" : "text-text-secondary hover:text-text-primary"
+                  "min-w-fit px-3.5 py-2.5 text-[11px] font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap border cursor-pointer",
+                  isActive
+                    ? "bg-primary-container text-white border-primary-container shadow-sm"
+                    : "bg-transparent text-text-secondary border-transparent hover:text-text-primary hover:bg-surface-container-low"
                 )}
               >
-                {tab}
-                {isActive && (
-                  <div className="absolute bottom-0 inset-x-4 h-[2px] bg-primary-container rounded-t-full shadow-[0_0_8px_var(--color-primary-container)]" />
-                )}
+                {PROFILE_TAB_LABELS[tab] || tab}
               </button>
             );
           })}
@@ -785,7 +887,6 @@ export function UserProfilePage() {
                       if (hasNextConnectionsPage && !isFetchingNextConnectionsPage) fetchNextConnectionsPage();
                     }}
                     itemContent={(index, account) => {
-                      const persona = resolveUserPersona(account);
                       return (
                         <div className="glass-panel p-4 border-b border-white/5 last:border-none flex items-center justify-between hover:bg-white/[0.015] bg-[#141414] transition-all duration-200 animate-in fade-in duration-150">
                           <div className="flex items-center gap-4 min-w-0">
@@ -793,7 +894,7 @@ export function UserProfilePage() {
                             <div className="min-w-0 flex flex-col gap-0.5">
                               <h4 className="font-bold text-text-primary text-sm flex items-center gap-1.5 leading-none">
                                 {account.display_name || account.name || account.username}
-                                {persona !== 'citizen' && <VerificationBadge type={persona} size="sm" />}
+                                <RoleBadge user={account} size="xs" />
                               </h4>
                               <p className="text-xs text-text-secondary font-mono truncate">
                                 @{account.username || 'anonymous'}@kollective.social

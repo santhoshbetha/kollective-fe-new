@@ -54,6 +54,7 @@ vi.mock('../../features/businesses/useProposalsFeature', () => ({
         };
     },
     useAddProposalComment: () => ({ mutate: vi.fn(), isPending: false }),
+    useEndorseProposal: () => ({ mutate: vi.fn(), isPending: false }),
     uploadProposalCommentImage: vi.fn(async (src) => src),
 }));
 

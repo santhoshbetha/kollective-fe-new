@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useUpdateEmailMutation, useUpdatePasswordMutation, useDeleteAccountMutation } from './useSettingsFeature';
+import { useUpdateEmailMutation, useUpdatePasswordMutation, useDeleteAccountMutation, useDeactivateAccountMutation } from './useSettingsFeature';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { AlertCircle, CheckCircle2, ShieldAlert, ShieldCheck, KeyRound, Loader2 } from 'lucide-react';
 import { cn } from "@/lib/utils";
@@ -21,6 +21,7 @@ export function EmailSettingsForm() {
     const [statusMessage, setStatusMessage] = useState({ type: null, text: '' });
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setEmail(activeAccount?.email || currentUser?.email || '');
     }, [activeAccount?.email, currentUser?.email]);
 
@@ -108,6 +109,7 @@ export function EmailSettingsForm() {
 // 🔒 Sub-Form B: Modifying cryptographic password keys
 export function PasswordSettingsForm() {
     const mutation = useUpdatePasswordMutation();
+    const currentUser = useAuthStore((state) => state.user);
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
@@ -164,14 +166,27 @@ export function PasswordSettingsForm() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-5 flex flex-col w-full max-w-md font-sans">
+                {/* Hidden username field keeps browsers from opening an account picker
+                    over the change-password form while preserving password-manager save. */}
+                <input
+                    type="text"
+                    name="username"
+                    autoComplete="username"
+                    value={currentUser?.email || ''}
+                    readOnly
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className="sr-only"
+                />
                 <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-extrabold text-text-secondary uppercase tracking-wider select-none">Old Password Key</label>
                     <input
                         type="password"
                         required
+                        autoComplete="current-password"
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
-                        className="w-full bg-white dark:bg-[#111111] border border-white/10 rounded-xl px-4 py-3 text-md text-text-primary focus:outline-none focus:border-primary-container"
+                        className="w-full bg-card border border-border rounded-xl px-4 py-3 text-md text-text-primary focus:outline-none focus:border-primary-container"
                     />
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -179,9 +194,10 @@ export function PasswordSettingsForm() {
                     <input
                         type="password"
                         required
+                        autoComplete="new-password"
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        className="w-full bg-white dark:bg-[#111111] border border-white/10 rounded-xl px-4 py-3 text-md text-text-primary focus:outline-none focus:border-primary-container"
+                        className="w-full bg-card border border-border rounded-xl px-4 py-3 text-md text-text-primary focus:outline-none focus:border-primary-container"
                     />
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -189,9 +205,10 @@ export function PasswordSettingsForm() {
                     <input
                         type="password"
                         required
+                        autoComplete="new-password"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="w-full bg-white dark:bg-[#111111] border border-white/10 rounded-xl px-4 py-3 text-md text-text-primary focus:outline-none focus:border-primary-container"
+                        className="w-full bg-card border border-border rounded-xl px-4 py-3 text-md text-text-primary focus:outline-none focus:border-primary-container"
                     />
                 </div>
 
@@ -252,7 +269,7 @@ export function ChatKeySettingsSection() {
             localStorage.setItem("active_session_private_key", privateKeyB64);
             setGeneratedPublicKey(publicKeyPem);
             setShowPinSetupModal(true);
-        } catch (err) {
+        } catch {
             setStatusNotice({ type: 'error', text: "Failed to generate cryptographic keypair locally." });
         } finally {
             setIsGenerating(false);
@@ -412,10 +429,35 @@ export function ChatKeySettingsSection() {
 // ⚠️ Sub-Form C: High-impact profile permanent destruction
 export function DangerZoneSettingsForm() {
     const mutation = useDeleteAccountMutation();
+    const deactivateMutation = useDeactivateAccountMutation();
     const [password, setPassword] = useState('');
+    const [deactivatePassword, setDeactivatePassword] = useState('');
     const [confirmedDanger, setConfirmedDanger] = useState(false);
     const [requiresFinalVerify, setRequiresFinalVerify] = useState(false);
     const [statusMessage, setStatusMessage] = useState({ type: null, text: '' });
+
+    const handleDeactivate = () => {
+        if (!deactivatePassword.trim()) return;
+        setStatusMessage({ type: null, text: '' });
+        deactivateMutation.mutate(
+            { password: deactivatePassword.trim() },
+            {
+                onSuccess: (data) => {
+                    setDeactivatePassword('');
+                    setStatusMessage({
+                        type: 'success',
+                        text: data?.message || 'Account deactivated. Sign in again to reactivate.',
+                    });
+                },
+                onError: (err) => {
+                    setStatusMessage({
+                        type: 'error',
+                        text: err?.data?.error || err?.message || 'Failed to deactivate account.',
+                    });
+                },
+            }
+        );
+    };
 
     const handlePreSubmitCheck = (e) => {
         e.preventDefault();
@@ -459,6 +501,37 @@ export function DangerZoneSettingsForm() {
                     <span>{statusMessage.text}</span>
                 </div>
             )}
+
+            {/* Reversible deactivation */}
+            <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 space-y-3 max-w-xl">
+                <div className="flex items-start gap-3">
+                    <span className="material-symbols-outlined text-amber-500 text-xl shrink-0">pause_circle</span>
+                    <div>
+                        <h3 className="font-bold text-text-primary text-sm">Deactivate account temporarily</h3>
+                        <p className="text-xs text-text-secondary leading-relaxed mt-0.5">
+                            Hide your profile and pause activity without deleting your posts. Sign in again to reactivate.
+                        </p>
+                    </div>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                        type="password"
+                        autoComplete="current-password"
+                        value={deactivatePassword}
+                        onChange={(e) => setDeactivatePassword(e.target.value)}
+                        placeholder="Confirm password"
+                        className="flex-1 rounded-xl border border-border bg-surface-container-low px-4 py-2.5 text-sm text-text-primary focus:outline-none focus:border-amber-500"
+                    />
+                    <button
+                        type="button"
+                        onClick={handleDeactivate}
+                        disabled={deactivateMutation.isPending || !deactivatePassword.trim()}
+                        className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 hover:bg-amber-500/15 disabled:opacity-40 cursor-pointer"
+                    >
+                        {deactivateMutation.isPending ? 'Pausing…' : 'Deactivate'}
+                    </button>
+                </div>
+            </div>
 
             <div className="p-4 bg-rose-500/5 rounded-xl border border-rose-500/10 text-base leading-relaxed text-rose-400 select-none max-w-xl font-semibold font-sans">
                 ⚠️ Warning: Committing this operation executes a destructive database purge chain. All authored pulses, historical media vaults, followed hashtags metadata, and connection channels will be wiped immediately from this node network map.
@@ -504,6 +577,7 @@ export function DangerZoneSettingsForm() {
                     <input
                         type="password"
                         required
+                        autoComplete="current-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         disabled={requiresFinalVerify || mutation.isPending}
