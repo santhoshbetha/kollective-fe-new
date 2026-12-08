@@ -427,18 +427,22 @@
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
 }
 
-/* Flat editorial surfaces in Light Mode: cards sit flush with the page canvas.
-   `shadow-sm` / `shadow-md` / `shadow-lg` (and their hover/group variants) are
-   neutralised so nothing floats like a raised box. True overlays (modals,
-   drawers, popovers, toasts) keep `shadow-xl` / `shadow-2xl` for separation.
+/* Flat editorial surfaces in Light Mode: every card, feed wrapper and panel
+   sits flush with the page canvas — no raised drop shadows on any edge.
+   This covers `shadow-sm` through `shadow-2xl` plus all hover/group/responsive
+   variants. Elevation is expressed with warm hairline borders instead.
    Dark Mode is intentionally left untouched. */
 html:not(.dark) [class~="shadow-sm"],
 html:not(.dark) [class~="shadow"],
 html:not(.dark) [class~="shadow-md"],
 html:not(.dark) [class~="shadow-lg"],
+html:not(.dark) [class~="shadow-xl"],
+html:not(.dark) [class~="shadow-2xl"],
 html:not(.dark) [class*=":shadow-sm"],
 html:not(.dark) [class*=":shadow-md"],
-html:not(.dark) [class*=":shadow-lg"] {
+html:not(.dark) [class*=":shadow-lg"],
+html:not(.dark) [class*=":shadow-xl"],
+html:not(.dark) [class*=":shadow-2xl"] {
     box-shadow: none !important;
 }
 

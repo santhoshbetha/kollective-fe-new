@@ -1,5 +1,4 @@
 // src/features/calendar/CalendarBodyMonth.jsx
-import React from 'react';
 import { useCalendarContext } from './calendar-context';
 import { 
     startOfMonth, endOfMonth, 
@@ -24,7 +23,7 @@ export function CalendarBodyMonth() {
     const days = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
 
     return (
-        <div className="bg-surface-container border border-outline-variant/60 rounded-card shadow-2xl overflow-hidden">
+        <div className="bg-surface-container border border-outline-variant/60 rounded-card shadow-none dark:shadow-2xl overflow-hidden">
             {/* Weekday Header */}
             <div className="grid grid-cols-7 border-b border-white/10 bg-surface-container-low text-center">
                 {WEEKDAYS.map((day) => (

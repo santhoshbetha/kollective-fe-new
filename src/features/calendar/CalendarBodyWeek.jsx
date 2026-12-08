@@ -1,5 +1,4 @@
 // src/features/calendar/CalendarBodyWeek.jsx
-import React from 'react';
 import { useCalendarContext } from './calendar-context';
 import { startOfWeek, addDays, format, isSameDay, isToday } from 'date-fns';
 import { COLOR_CLASSES } from './calendar-utils';
@@ -14,7 +13,7 @@ export function CalendarBodyWeek() {
     const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
     return (
-        <div className="bg-surface-container border border-outline-variant/60 rounded-card shadow-2xl overflow-hidden flex flex-col">
+        <div className="bg-surface-container border border-outline-variant/60 rounded-card shadow-none dark:shadow-2xl overflow-hidden flex flex-col">
             {/* Week Header */}
             <div className="grid grid-cols-8 border-b border-white/10 bg-surface-container-low text-center">
                 {/* Empty corner for time column */}
@@ -92,7 +91,7 @@ export function CalendarBodyWeek() {
                                             }}
                                             style={{ top: `${topPx}px`, height: `${heightPx}px` }}
                                             className={cn(
-                                                "absolute inset-x-1 p-2 rounded-lg text-xs text-left border shadow-md overflow-hidden transition-all cursor-pointer z-10 flex flex-col justify-between",
+                                                "absolute inset-x-1 p-2 rounded-lg text-xs text-left border shadow-none dark:shadow-md overflow-hidden transition-all cursor-pointer z-10 flex flex-col justify-between",
                                                 style.bg, style.border, style.text,
                                                 "hover:brightness-125 hover:z-20"
                                             )}

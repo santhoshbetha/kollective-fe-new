@@ -1,24 +1,20 @@
 // src/features/calendar/CalendarBodyDay.jsx
-import React from 'react';
 import { useCalendarContext } from './calendar-context';
-import { format, isSameDay, isToday } from 'date-fns';
+import { format, isSameDay } from 'date-fns';
 import { COLOR_CLASSES } from './calendar-utils';
 import { getOrganizerName } from '../../utils/eventUtils';
 import { MapPin, User, Clock, Heart, CheckCircle2, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
-const HOURS = Array.from({ length: 24 }, (_, i) => i);
-
 export function CalendarBodyDay() {
     const { date, events, setSelectedEvent, onInterestToggle, onAttendanceToggle } = useCalendarContext();
     const navigate = useNavigate();
 
     const dayEvents = events.filter((evt) => isSameDay(evt.start, date));
-    const isCurrentDay = isToday(date);
 
     return (
-        <div className="bg-surface-container border border-outline-variant/60 rounded-card shadow-2xl overflow-hidden flex flex-col">
+        <div className="bg-surface-container border border-outline-variant/60 rounded-card shadow-none dark:shadow-2xl overflow-hidden flex flex-col">
             {/* Day Header Banner */}
             <div className="p-6 bg-surface-container-low border-b border-white/10 flex items-center justify-between">
                 <div>

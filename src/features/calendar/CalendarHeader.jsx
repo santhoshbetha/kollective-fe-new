@@ -1,5 +1,4 @@
 // src/features/calendar/CalendarHeader.jsx
-import React from 'react';
 import { useCalendarContext } from './calendar-context';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -10,8 +9,8 @@ import {
     startOfWeek, endOfWeek 
 } from 'date-fns';
 import { 
-    ChevronLeft, ChevronRight, Calendar as CalendarIcon, 
-    CalendarDays, CalendarRange, Clock, Plus, Filter 
+    ChevronLeft, ChevronRight, 
+    CalendarDays, CalendarRange, Clock, Plus 
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -50,7 +49,7 @@ export function CalendarHeader() {
     return (
         <div className="flex flex-col gap-6 mb-8">
             {/* Top Navigation Row */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-surface-container border border-outline-variant/60 p-4 md:p-6 rounded-card shadow-2xl">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-surface-container border border-outline-variant/60 p-4 md:p-6 rounded-card shadow-none dark:shadow-2xl">
                 
                 {/* Date Controls & Title */}
                 <div className="flex items-center gap-4 flex-wrap">
@@ -124,7 +123,7 @@ export function CalendarHeader() {
                     {/* Create Event CTA */}
                     <button
                         onClick={() => navigate('/events/create')}
-                        className="px-5 py-2.5 bg-primary-container hover:brightness-110 text-white rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer border-none crimson-glow shadow-md"
+                        className="px-5 py-2.5 bg-primary-container hover:brightness-110 text-white rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer border-none crimson-glow shadow-none dark:shadow-md"
                     >
                         <Plus className="w-4 h-4" />
                         <span>Create Event</span>
@@ -139,7 +138,7 @@ export function CalendarHeader() {
                     className={cn(
                         "px-4 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer shrink-0",
                         filterTab === 'all'
-                            ? "bg-surface-container-high text-text-primary border-white/10 shadow-sm"
+                            ? "bg-surface-container-high text-text-primary border-white/10 shadow-none dark:shadow-sm"
                             : "bg-transparent text-text-secondary border-transparent hover:text-white"
                     )}
                 >
@@ -151,7 +150,7 @@ export function CalendarHeader() {
                     className={cn(
                         "px-4 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer shrink-0",
                         filterTab === 'attending'
-                            ? "bg-surface-container-high text-text-primary border-white/10 shadow-sm"
+                            ? "bg-surface-container-high text-text-primary border-white/10 shadow-none dark:shadow-sm"
                             : "bg-transparent text-text-secondary border-transparent hover:text-white"
                     )}
                 >
@@ -163,7 +162,7 @@ export function CalendarHeader() {
                     className={cn(
                         "px-4 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer shrink-0",
                         filterTab === 'my_events'
-                            ? "bg-surface-container-high text-text-primary border-white/10 shadow-sm"
+                            ? "bg-surface-container-high text-text-primary border-white/10 shadow-none dark:shadow-sm"
                             : "bg-transparent text-text-secondary border-transparent hover:text-white"
                     )}
                 >
