@@ -2,10 +2,11 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PollCard } from '../polls/PollCard';
 import { EventCard } from '../events/EventCard';
+import { hashtagPath } from '../../features/hashtags/hashtagUtils';
 
 const HASHTAG_REGEX = /(#[a-zA-Z0-9_\u00C0-\u00FF]+)/g;
 
-export function PostContent({ post, isFocus }) {
+export function PostContent({ post, isFocus, renderText }) {
     const navigate = useNavigate();
     const [isTruncated, setIsTruncated] = useState(false);
     const [isExpanded, setIsExpanded] = useState(false);
@@ -34,7 +35,7 @@ export function PostContent({ post, isFocus }) {
                         onClick={(e) => {
                             e.stopPropagation();
                             e.preventDefault();
-                            navigate(`/timelines/tag/${encodeURIComponent(tagName)}`);
+                            navigate(hashtagPath(tagName));
                         }}
                         className="text-primary-container font-semibold hover:underline cursor-pointer"
                     >
@@ -56,7 +57,7 @@ export function PostContent({ post, isFocus }) {
         });
     };
 
-    const bodyText = post?.text || post?.content || post?.body || '';
+    const bodyText = renderText ?? (post?.text || post?.content || post?.body || '');
     // Editorial serif is reserved for long-form essays and focused reading views.
     // Short micro-posts stay in the crisp civic UI sans.
     const isLongFormReading = Boolean(isFocus) || String(bodyText).trim().length > 280;

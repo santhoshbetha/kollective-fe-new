@@ -36,6 +36,7 @@ import { BookmarksPage } from './pages/bookmarks/BookmarksPage';
 import { NotificationsPage } from './pages/notifications/NotificationsPage';
 import { SuggestionsPage } from './pages/SuggestionsPage';
 import { HashtagTimelinePage } from './pages/HashtagTimelinePage';
+import { HashtagFeedPage } from './pages/HashtagFeedPage';
 import { ExplorePage } from './pages/ExplorePage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { ForgotPassword } from './pages/ForgotPassword';
@@ -151,6 +152,7 @@ export default function App() {
                   <Route path="/tags/:id" element={<HashtagTimelinePage />} />
                   <Route path="/tags/:tag" element={<HashtagTimelinePage />} />
                   <Route path="/timelines/tag/:tag" element={<HashtagTimelinePage />} />
+                  <Route path="/hashtag/:tag" element={<HashtagFeedPage />} />
 
                   {/* Events Flow */}
                   <Route path="/events" element={<EventsPage />} />

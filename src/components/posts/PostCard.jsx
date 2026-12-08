@@ -8,6 +8,7 @@ import { apiFetch } from '../../api/apiClient';
 import { UserHoverCard } from '../accounts/UserHoverCard';
 import { UserAvatar } from '../accounts/UserAvatar';
 import { PostContent } from './PostContent';
+import { splitPostHashtags, hashtagPath } from '../../features/hashtags/hashtagUtils';
 import { PostMedia } from './PostMedia';
 import { LinkPreviewCard } from './LinkPreviewCard';
 import { ImageLightbox } from '../../components/ImageLightbox';
@@ -437,6 +438,17 @@ export const PostCard = React.memo(function PostCard({
 
     const displayPost = storeReblogTarget || (post?.reblog && typeof post.reblog === 'object' ? post.reblog : post);
     const postWarning = displayPost?.content_warning || displayPost?.spoiler_text || displayPost?.contentWarning || post?.content_warning || post?.spoiler_text || post?.contentWarning;
+
+    // Hashtags at the end of the body move into the pill row; tags woven into
+    // prose stay inline. This is what prevents the same tag rendering twice.
+    const hashtagSplit = useMemo(
+        () =>
+            splitPostHashtags(
+                displayPost?.text || displayPost?.content || displayPost?.body || '',
+                displayPost?.tags || []
+            ),
+        [displayPost?.text, displayPost?.content, displayPost?.body, displayPost?.tags]
+    );
     const [isEditing, setIsEditing] = useState(false);
     const [editText, setEditText] = useState(() => displayPost?.text || displayPost?.content || post?.text || post?.content || '');
     const [isSavingEdit, setIsSavingEdit] = useState(false);
@@ -1820,7 +1832,7 @@ export const PostCard = React.memo(function PostCard({
                             renderEditForm()
                         ) : postWarning ? (
                             <ContentWarningWrapper warning={postWarning}>
-                                <PostContent post={displayPost} isFocus={false} />
+                                <PostContent post={displayPost} isFocus={false} renderText={hashtagSplit.text} />
                                 {!isEditing && linkPreview && (
                                     <div className="mt-2">
                                         <LinkPreviewCard preview={linkPreview} />
@@ -1837,7 +1849,7 @@ export const PostCard = React.memo(function PostCard({
                                 )}
                             </ContentWarningWrapper>
                         ) : (
-                            <PostContent post={displayPost} isFocus={false} />
+                            <PostContent post={displayPost} isFocus={false} renderText={hashtagSplit.text} />
                         )}
                     </div>
 
@@ -1857,25 +1869,24 @@ export const PostCard = React.memo(function PostCard({
                         </div>
                     )}
 
-                    {/* Tag Chips Array Mapping Row Layout */}
-                    {displayPost?.tags && displayPost.tags.length > 0 && (
-                        <div className="mt-4 flex gap-1.5 flex-wrap">
-                            {displayPost.tags.map((tag, idx) => {
-                                const name = typeof tag === 'object' ? tag?.name || tag?.tag || '' : tag;
-                                if (!name) return null;
-                                return (
-                                    <span
-                                        key={idx}
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            navigate(`/timeline?tag=${encodeURIComponent(name)}`);
-                                        }}
-                                        className="px-2.5 py-1 rounded-lg bg-white/[0.03] hover:bg-primary-container/20 text-primary-container font-semibold text-xs border border-white/5 transition-all cursor-pointer"
-                                    >
-                                        #{name}
-                                    </span>
-                                );
-                            })}
+                    {/* Hashtag pills: only tags that are not already inline */}
+                    {hashtagSplit.pillTags.length > 0 && (
+                        <div className="mt-4 flex gap-2 flex-wrap">
+                            {hashtagSplit.pillTags.map((tag) => (
+                                <button
+                                    key={tag.tag}
+                                    type="button"
+                                    data-testid="post-hashtag-pill"
+                                    onClick={(event) => {
+                                        event.stopPropagation();
+                                        event.preventDefault();
+                                        navigate(hashtagPath(tag.tag));
+                                    }}
+                                    className="inline-flex items-center rounded-full border border-border bg-muted/60 hover:border-primary/50 hover:bg-primary/10 hover:text-primary px-3 py-1 text-sm font-medium text-foreground/90 transition-colors cursor-pointer"
+                                >
+                                    {tag.display}
+                                </button>
+                            ))}
                         </div>
                     )}
 
