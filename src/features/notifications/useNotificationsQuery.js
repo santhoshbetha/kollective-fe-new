@@ -3,30 +3,105 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { apiFetch } from '../../api/apiClient';
 
 const NOTIFICATIONS_QUERY_KEY = ['notifications', 'history'];
+const NOTIFICATIONS_PAGE_SIZE = 20;
 
+/**
+ * Normalizes the many page envelope shapes the API has used over time.
+ */
+export function extractNotificationItems(page) {
+    if (Array.isArray(page)) return page;
+    return page?.notifications || page?.data || [];
+}
+
+/**
+ * Flattens every fetched page and deduplicates strictly by notification id.
+ * This guarantees the same row can never render twice, even if a page is
+ * refetched or the backend overlaps two cursors.
+ */
 function flattenNotificationPages(data) {
-    return (
-        data?.pages?.flatMap((page) => {
-            if (Array.isArray(page)) return page;
-            return page?.notifications || page?.data || [];
-        }) || []
+    const seen = new Set();
+    const notifications = [];
+
+    for (const page of data?.pages || []) {
+        for (const item of extractNotificationItems(page)) {
+            const id = item?.id;
+            if (id === null || id === undefined) continue;
+
+            const key = String(id);
+            if (seen.has(key)) continue;
+
+            seen.add(key);
+            notifications.push(item);
+        }
+    }
+
+    return notifications;
+}
+
+/**
+ * Resolves the next cursor, but only when another page is guaranteed to exist.
+ * Returning `undefined` stops TanStack Query's infinite scroll permanently.
+ */
+function resolveNextPageParam(lastPage, allPages, lastPageParam) {
+    if (!lastPage) return undefined;
+
+    const items = extractNotificationItems(lastPage);
+    if (items.length === 0) return undefined;
+
+    const explicitHasMore = lastPage?.has_more ?? lastPage?.hasMore;
+    if (explicitHasMore === false) return undefined;
+
+    const rawNext =
+        lastPage?.next_cursor ??
+        lastPage?.nextCursor ??
+        lastPage?.next_page ??
+        lastPage?.nextPageId ??
+        null;
+
+    const nextCursor = rawNext === null || rawNext === undefined ? '' : String(rawNext).trim();
+    if (!nextCursor) return undefined;
+
+    // A cursor that does not advance would replay the same page forever.
+    if (
+        lastPageParam !== null &&
+        lastPageParam !== undefined &&
+        String(lastPageParam).trim() === nextCursor
+    ) {
+        return undefined;
+    }
+
+    // Without an explicit flag, only a full page implies more data exists.
+    if (explicitHasMore !== true && items.length < NOTIFICATIONS_PAGE_SIZE) {
+        return undefined;
+    }
+
+    // Never re-consume a cursor that an earlier page already handed back.
+    const previousCursors = new Set(
+        (allPages || [])
+            .slice(0, -1)
+            .map((page) => page?.next_cursor ?? page?.nextCursor)
+            .filter(Boolean)
+            .map((cursor) => String(cursor).trim())
     );
+
+    if (previousCursors.has(nextCursor)) return undefined;
+
+    return nextCursor;
 }
 
 export function useNotificationsQuery() {
     return useInfiniteQuery({
         queryKey: NOTIFICATIONS_QUERY_KEY,
         queryFn: ({ pageParam }) => {
-            const baseUrl = '/api/v1/notifications';
-            const path = pageParam ? `${baseUrl}?max_id=${encodeURIComponent(pageParam)}` : baseUrl;
-            return apiFetch(path);
+            const params = new URLSearchParams({ limit: String(NOTIFICATIONS_PAGE_SIZE) });
+            const cursor = pageParam === null || pageParam === undefined ? '' : String(pageParam).trim();
+
+            if (cursor) params.set('cursor', cursor);
+
+            return apiFetch(`/api/v1/notifications?${params.toString()}`);
         },
         initialPageParam: null,
-        getNextPageParam: (lastPage) =>
-            lastPage?.next_cursor ??
-            lastPage?.nextCursor ??
-            lastPage?.nextPageId ??
-            undefined,
+        getNextPageParam: resolveNextPageParam,
     });
 }
 
@@ -106,4 +181,9 @@ export function useMarkNotificationRead() {
     });
 }
 
-export { flattenNotificationPages, NOTIFICATIONS_QUERY_KEY };
+export {
+    flattenNotificationPages,
+    resolveNextPageParam,
+    NOTIFICATIONS_QUERY_KEY,
+    NOTIFICATIONS_PAGE_SIZE,
+};

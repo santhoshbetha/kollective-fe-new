@@ -152,13 +152,28 @@ export function NotificationsFeed({ onOpenNotification }) {
                                 {children}
                             </div>
                         )),
-                        Footer: () =>
-                            isFetchingNextPage ? (
-                                <div className="py-8 flex flex-col items-center gap-3 border-t border-border text-[10px] text-text-secondary/50 select-none">
-                                    <div className="w-5 h-5 rounded-full border-2 border-t-primary-container border-border animate-spin" />
-                                    <p className="uppercase tracking-widest animate-pulse">Loading older activity…</p>
-                                </div>
-                            ) : null,
+                        Footer: () => {
+                            if (isFetchingNextPage) {
+                                return (
+                                    <div className="py-8 flex flex-col items-center gap-3 border-t border-border text-[10px] text-text-secondary/50 select-none">
+                                        <div className="w-5 h-5 rounded-full border-2 border-t-primary-container border-border animate-spin" />
+                                        <p className="uppercase tracking-widest animate-pulse">Loading older activity…</p>
+                                    </div>
+                                );
+                            }
+
+                            if (!hasNextPage && rows.length > 0) {
+                                return (
+                                    <div className="py-8 text-center border-t border-border select-none">
+                                        <p className="text-[11px] font-medium tracking-wide text-muted-foreground">
+                                            You're all caught up
+                                        </p>
+                                    </div>
+                                );
+                            }
+
+                            return null;
+                        },
                     }}
                     itemContent={(index, item) => {
                         if (item?.__groupHeader) {
