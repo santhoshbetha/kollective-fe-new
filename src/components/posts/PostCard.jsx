@@ -1450,27 +1450,29 @@ export const PostCard = React.memo(function PostCard({
 
                         {/* Header Context Section */}
                         <div className="flex flex-col gap-3">
-                            <UserHoverCard author={post?.author}>
-                                <div className="inline-flex items-center gap-3 w-fit max-w-full hover:opacity-90 transition-opacity">
-                                    <UserAvatar user={post?.author} className="w-12 h-12" showStatus={false} />
-                                    <div className="flex flex-col min-w-0">
-                                        <div className="flex items-center gap-2">
-                                            <h3 className="font-bold text-base md:text-lg text-text-primary leading-tight truncate">
-                                                {post?.author?.name}
-                                            </h3>
-                                            <RoleBadge user={post?.author} size="md" showSubtitle />
+                            <div className="w-fit self-start">
+                                <UserHoverCard author={post?.author}>
+                                    <div className="inline-flex items-center gap-3 w-fit max-w-full hover:opacity-90 transition-opacity">
+                                        <UserAvatar user={post?.author} className="w-12 h-12" showStatus={false} />
+                                        <div className="flex flex-col min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <h3 className="font-bold text-base md:text-lg text-text-primary leading-tight truncate">
+                                                    {post?.author?.name}
+                                                </h3>
+                                                <RoleBadge user={post?.author} size="md" showSubtitle />
+                                            </div>
+                                            <p className="text-xs md:text-sm text-text-secondary font-medium truncate">
+                                                {authorRole} • {post?.time || 'Just now'}
+                                                {(displayPost?.isEdited || displayPost?.edited_at || post?.isEdited || post?.edited_at) && (
+                                                    <span className="edited-indicator-icon ml-1.5 text-[11px] font-mono text-text-secondary/80 italic">
+                                                        [Edited]
+                                                    </span>
+                                                )}
+                                            </p>
                                         </div>
-                                        <p className="text-xs md:text-sm text-text-secondary font-medium truncate">
-                                            {authorRole} • {post?.time || 'Just now'}
-                                            {(displayPost?.isEdited || displayPost?.edited_at || post?.isEdited || post?.edited_at) && (
-                                                <span className="edited-indicator-icon ml-1.5 text-[11px] font-mono text-text-secondary/80 italic">
-                                                    [Edited]
-                                                </span>
-                                            )}
-                                        </p>
                                     </div>
-                                </div>
-                            </UserHoverCard>
+                                </UserHoverCard>
+                            </div>
 
                             {/* Co-author attribution layouts if organization accounts manage it */}
                             {post?.author?.type === 'organization' && (
