@@ -84,6 +84,7 @@ import { PhoenixSocketProvider } from './context/PhoenixSocketContext';
 import { useAuthStore } from './store/auth/useAuthStore';
 import { KollectiveSpinner } from './components/ui/KollectiveSpinner';
 import { TopProgressBar } from './components/ui/TopProgressBar';
+import { ScrollManager } from './components/ScrollManager';
 import queryClient from './api/queryClient';
 import { VoiceAlertToast } from './components/VoiceAlertToast';
 
@@ -120,6 +121,7 @@ export default function App() {
           {isLoggingOut && <KollectiveSpinner variant="fullscreen" size="lg" text="Securing Session & Logging Out..." />}
           <BrowserRouter>
             <TopProgressBar />
+            <ScrollManager />
             <Routes>
               {/* 🌍 1. PUBLIC ROUTES (No Auth Required) */}
               <Route element={<PublicOnlyRoute />}>

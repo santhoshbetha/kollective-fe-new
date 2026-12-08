@@ -73,6 +73,8 @@ export function useHashtagFeedQuery(tag, scope = 'all') {
     return useInfiniteQuery({
         queryKey: ['hashtag-feed', tag, scope],
         enabled: Boolean(tag),
+        staleTime: 5 * 60 * 1000,
+        gcTime: 30 * 60 * 1000,
         queryFn: ({ pageParam }) => {
             const params = new URLSearchParams({ limit: String(HASHTAG_PAGE_SIZE) });
 

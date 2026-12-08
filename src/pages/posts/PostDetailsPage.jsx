@@ -20,6 +20,14 @@ export const PostDetailsPage = () => {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
 
+    const handleBack = () => {
+        if (typeof window !== 'undefined' && (window.history.state?.idx ?? 0) > 0) {
+            navigate(-1);
+            return;
+        }
+        navigate('/home');
+    };
+
     const postActions = usePostActions();
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
     const currentUser = useAuthStore((state) => state.user);
@@ -42,10 +50,11 @@ export const PostDetailsPage = () => {
 
     const [showToast, setShowToast] = useState(false);
     const [carouselOpen, setCarouselOpen] = useState(false);
-    const [carouselIndex, setCarouselIndex] = useState(0);
+    const [carouselIndex] = useState(0);
 
     // Reset local descendants when navigating between different posts
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setLocalDescendants([]);
         setActiveReplyPostId(null);
     }, [currentPostId]);
@@ -325,7 +334,10 @@ export const PostDetailsPage = () => {
     });
 
     const ancestors = threadContext?.ancestors || [];
-    const rawDescendants = threadContext?.descendants || [];
+    const rawDescendants = useMemo(
+        () => threadContext?.descendants || [],
+        [threadContext?.descendants]
+    );
 
     const isFocusSelf = () => {
         if (!focusPost) return false;
@@ -350,8 +362,8 @@ export const PostDetailsPage = () => {
         const baseList = (rawDescendants && Array.isArray(rawDescendants) && rawDescendants.length > 0)
             ? rawDescendants
             : (focusPost?.comments && Array.isArray(focusPost.comments)
-                ? focusPost.comments.map((c) => ({
-                    id: c.id || `reply-${Math.random().toString(36).substr(2, 6)}`,
+                ? focusPost.comments.map((c, commentIndex) => ({
+                    id: c.id || `reply-${commentIndex}-${c.content || c.text || 'citizen'}`.replace(/\s+/g, '-'),
                     author: c.author || { name: c.userName || 'Citizen', avatar: c.userAvatar || '/default-avatar.jpg' },
                     text: c.content || c.text || '',
                     time: c.time || c.timeAgo || 'Just now',
@@ -369,11 +381,7 @@ export const PostDetailsPage = () => {
             if (item?.id) mergedMap.set(String(item.id), item);
         });
         return Array.from(mergedMap.values());
-    }, [rawDescendants, focusPost?.comments, localDescendants]);
-
-    useEffect(() => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, [currentPostId]);
+    }, [rawDescendants, focusPost, localDescendants]);
 
     useEffect(() => {
         if (focusPost && focusPost?.id === 'renaissance-post') {
@@ -485,7 +493,7 @@ export const PostDetailsPage = () => {
 
                 {/* Sticky configuration navigation header back elements */}
                 <div className="sticky top-[60px] z-30 bg-surface backdrop-blur-md py-3 border-b border-white/5 flex justify-between items-center w-full">
-                    <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-text-secondary hover:text-primary-container transition-colors font-bold text-sm cursor-pointer bg-transparent border-none">
+                    <button onClick={handleBack} className="flex items-center gap-2 text-text-secondary hover:text-primary-container transition-colors font-bold text-sm cursor-pointer bg-transparent border-none">
                         <span className="material-symbols-outlined text-sm">arrow_back</span>
                         <span>Back</span>
                     </button>

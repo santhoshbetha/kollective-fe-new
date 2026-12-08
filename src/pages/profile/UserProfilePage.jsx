@@ -1,5 +1,5 @@
 // src/features/profile/UserProfilePage.jsx
-import { useState, useEffect, useLayoutEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useStore } from '../../store/useStore';
@@ -52,13 +52,16 @@ export function UserProfilePage() {
 
   const cleanUsername = (username || currentUser?.username || activeAccount?.username || '').toLowerCase().replace('@', '');
 
-  // Always open a profile at the very top. React Router keeps the previous
-  // window scroll position across SPA navigation, which previously left the
-  // banner/bio/role header hidden above the fold when arriving from a feed card.
-  useLayoutEffect(() => {
-    if (typeof window === 'undefined') return;
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [username]);
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && (window.history.state?.idx ?? 0) > 0) {
+      navigate(-1);
+      return;
+    }
+    navigate('/home');
+  };
+
+  // Profile scroll position is handled by the global ScrollManager: PUSH opens
+  // at the top, POP (Back) restores the originating feed offset.
 
   // 📡 REST DATA HANDLERS: Fetch profiles straight from your backend storage endpoints
   const {
@@ -408,7 +411,7 @@ export function UserProfilePage() {
         <div className="flex items-center gap-3 pb-4 border-b border-border mb-2">
           <button
             type="button"
-            onClick={() => navigate(-1)}
+            onClick={handleBack}
             className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[10px] font-black uppercase tracking-wider text-text-secondary hover:text-text-primary hover:border-primary-container/40 transition-all active:scale-95 cursor-pointer font-mono"
             title="Go back"
           >

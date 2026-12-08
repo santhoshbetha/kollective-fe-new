@@ -25,6 +25,14 @@ export function HashtagFeedPage() {
     const tag = normalizeHashtag(routeTag);
     const [scope, setScope] = useState('all');
 
+    const handleBack = () => {
+        if (typeof window !== 'undefined' && (window.history.state?.idx ?? 0) > 0) {
+            navigate(-1);
+            return;
+        }
+        navigate('/home');
+    };
+
     const {
         data,
         isPending,
@@ -44,7 +52,7 @@ export function HashtagFeedPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <button
                         type="button"
-                        onClick={() => navigate(-1)}
+                        onClick={handleBack}
                         className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-medium text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors cursor-pointer"
                     >
                         <ArrowLeft className="w-4 h-4" />
