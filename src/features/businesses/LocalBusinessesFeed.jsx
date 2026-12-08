@@ -1,5 +1,5 @@
 // src/features/businesses/LocalBusinessesFeed.jsx
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { useBusinessesQuery } from './useBusinessesFeature';
 import { BusinessCard } from './BusinessCard';
 import { VirtuosoGrid } from 'react-virtuoso';
@@ -90,18 +90,16 @@ export function LocalBusinessesFeed({
 
     if (filteredBusinesses.length === 0) {
         return (
-            <div className="glass-card rounded-[24px] p-12 text-center border border-white/5 bg-[#141414] font-mono text-md text-text-secondary/80 select-none space-y-3">
-                <span className="material-symbols-outlined text-4xl text-text-secondary/60 mb-1 mr-1 block">
-                    storefront
+            <div className="rounded-2xl border border-border bg-card p-10 sm:p-12 text-center shadow-sm select-none space-y-3">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <span className="material-symbols-outlined text-2xl">storefront</span>
                 </span>
-                <p className="font-bold text-text-primary text-base">
-                    No businesses found {scopeMode === '100_miles' ? 'within 100 miles' : `in ${effectiveUserState || 'your state'}`}
+                <p className="font-bold text-foreground text-base">
+                    No local businesses found
                     {searchQuery ? ` matching "${searchQuery}"` : ''}
                 </p>
-                <p className="text-xs text-text-secondary/60 max-w-md mx-auto">
-                    {scopeMode === '100_miles'
-                        ? 'Try expanding your scope to "Entire State" or adjusting your search filters to discover more regional enterprises.'
-                        : 'No enterprises are currently registered matching this criteria in your state.'}
+                <p className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
+                    Local co-op discovery is strictly confined to your city, local constituencies, and immediate neighborhood radius. Try adjusting your search or distance filter.
                 </p>
             </div>
         );

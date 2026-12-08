@@ -1,9 +1,10 @@
 // src/features/businesses/ProposalsFeed.jsx
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useProposalsQuery } from './useProposalsFeature';
 import { BusinessProposalCard } from './BusinessProposalCard';
 import { VirtuosoGrid } from 'react-virtuoso';
-import { MapPin, Layers } from 'lucide-react';
+import { MapPin, Layers, Plus } from 'lucide-react';
 import { isItemInScope } from '../../utils/geoUtils';
 
 const ProposalsGridFooter = () => (
@@ -72,14 +73,14 @@ export function ProposalsFeed({
                     <MapPin className="w-3.5 h-3.5" />
                     Local Co-Op Collaboration • {localLabel}
                 </div>
-                <div className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-text-secondary font-mono">
+                <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
                     <Layers className="w-3.5 h-3.5" />
                     Community Endorsement Queue
                 </div>
-                <h2 className="text-lg sm:text-xl font-black text-text-primary tracking-tight">
+                <h2 className="text-xl sm:text-2xl font-serif font-semibold text-foreground tracking-tight">
                     Neighbor-led co-op concepts
                 </h2>
-                <p className="text-xs sm:text-sm text-text-secondary max-w-2xl leading-relaxed">
+                <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">
                     Back local co-op concepts with one-click endorsements. Proposals unlock assembly review when their quorum is met.
                 </p>
             </div>
@@ -103,15 +104,23 @@ export function ProposalsFeed({
         return (
             <div className="space-y-4 pb-20">
                 {header}
-                <div className="rounded-2xl border border-border bg-card p-12 text-center shadow-sm select-none space-y-3">
+                <div className="rounded-2xl border border-border bg-card p-10 sm:p-12 text-center shadow-sm select-none space-y-4">
                     <FlagEmptyIcon />
-                    <p className="font-bold text-text-primary text-base">
+                    <p className="font-bold text-foreground text-base">
                         No local proposals found in {localLabel}
                         {searchQuery ? ` matching "${searchQuery}"` : ''}
                     </p>
-                    <p className="text-xs text-text-secondary max-w-md mx-auto">
-                        Try clearing the category filter or draft a new community proposal from the page CTA.
+                    <p className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
+                        Try clearing the category filter, or start the first co-op conversation in your neighborhood.
                     </p>
+                    <Link
+                        to="/businesses/propose"
+                        data-testid="empty-proposals-cta"
+                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+                    >
+                        <Plus className="w-4 h-4" />
+                        Draft a Local Co-Op Proposal
+                    </Link>
                 </div>
             </div>
         );
@@ -186,7 +195,7 @@ export function ProposalsFeed({
 
 function FlagEmptyIcon() {
     return (
-        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface-container-low text-primary-container">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <span className="material-symbols-outlined text-2xl">deck</span>
         </span>
     );

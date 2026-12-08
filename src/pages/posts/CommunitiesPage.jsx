@@ -93,9 +93,9 @@ export const CommunitiesPage = () => {
                                 role="tab"
                                 aria-selected={isActive}
                                 onClick={() => setActiveTab(tab)}
-                                className={`px-6 py-2 rounded-full font-bold text-label-md transition-all duration-200 whitespace-nowrap cursor-pointer border ${isActive
-                                    ? 'bg-primary-container text-white border-primary-container crimson-glow'
-                                    : 'bg-surface-container-high text-text-secondary hover:text-text-primary border-white/5 hover:border-white/10'
+                                className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap cursor-pointer border ${isActive
+                                    ? 'bg-primary-container text-white border-primary-container shadow-sm'
+                                    : 'bg-card text-muted-foreground hover:text-foreground border-border hover:border-primary/40'
                                     }`}
                             >
                                 {tab}

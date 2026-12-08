@@ -585,10 +585,10 @@ export const LocalBusinessesPage = () => {
                                             key={cat}
                                             onClick={() => setActiveCategory(cat)}
                                             className={cn(
-                                                "px-3.5 py-1.5 border rounded-xl text-xs font-bold cursor-pointer transition-all shrink-0 font-mono",
+                                                "rounded-full border px-3.5 py-1.5 text-sm font-medium cursor-pointer transition-colors shrink-0",
                                                 isActive
-                                                    ? "bg-primary-container border-primary-container text-white crimson-glow"
-                                                    : "bg-surface-container-low border-black/10 dark:border-white/10 text-text-secondary hover:border-primary-container hover:bg-surface-container-high hover:text-text-primary"
+                                                    ? "bg-primary-container border-primary-container text-white shadow-sm"
+                                                    : "bg-card border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"
                                             )}
                                         >
                                             {cat}

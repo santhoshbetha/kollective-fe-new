@@ -49,7 +49,7 @@ export const BusinessProposalCard = ({ prop, scopeLabel = 'local' }) => {
             key={prop.id}
             data-testid="proposal-card"
             onClick={() => navigate(`/proposals/${prop.id}`, { state: { returnTab: 'proposals' } })}
-            className="glass-card border border-border p-4 sm:p-5 rounded-2xl group cursor-pointer transition-all hover:border-primary-container/35 bg-card hover:bg-surface-container-low shadow-sm hover:shadow-xl hover:-translate-y-0.5 relative overflow-hidden flex flex-col justify-between gap-3"
+            className="border border-border p-5 sm:p-6 rounded-2xl group cursor-pointer bg-card shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 relative overflow-hidden flex flex-col justify-between gap-3"
         >
             <div className="absolute top-0 right-0 w-28 h-28 bg-primary-container/5 rounded-full blur-2xl -mr-12 -mt-12 group-hover:bg-primary-container/10 transition-colors pointer-events-none"></div>
 
@@ -90,7 +90,7 @@ export const BusinessProposalCard = ({ prop, scopeLabel = 'local' }) => {
                 )}
 
                 {/* Title */}
-                <h2 className="font-headline-lg text-lg font-bold text-text-primary tracking-tight group-hover:text-primary-container transition-colors line-clamp-1">
+                <h2 className="font-serif text-lg sm:text-xl font-semibold text-text-primary tracking-tight group-hover:text-primary-container transition-colors line-clamp-1">
                     {prop.title || prop.name}
                 </h2>
 

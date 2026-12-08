@@ -1,5 +1,3 @@
-import { keyframes } from 'framer-motion';
-
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -78,6 +76,8 @@ export default {
         "margin-mobile": "20px"
       },
       fontFamily: {
+        sans: ["Inter", "system-ui", "sans-serif"],
+        serif: ["Newsreader", "Georgia", "serif"],
         "label-sm": ["Plus Jakarta Sans"],
         "headline-md": ["Plus Jakarta Sans"],
         "display-lg": ["Plus Jakarta Sans"],

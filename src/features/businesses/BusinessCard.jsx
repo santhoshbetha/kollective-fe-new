@@ -70,7 +70,7 @@ export const BusinessCard = ({ biz }) => {
             key={`biz-card-node-${biz.id}`}
             data-testid="business-card"
             onClick={(e) => handleCardClick(biz.id, e)}
-            className="w-full bg-card border border-border rounded-2xl p-4 overflow-hidden flex flex-col sm:flex-row gap-4 hover:border-primary-container/35 hover:shadow-xl hover:-translate-y-0.5 transition-all shadow-md group cursor-pointer text-left font-sans"
+            className="w-full bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-4 sm:p-5 overflow-hidden flex flex-col sm:flex-row gap-4 group cursor-pointer text-left font-sans"
         >
             {/* Image Thumbnail Canvas Stage Area Box */}
             <div className="w-full sm:w-44 h-36 sm:h-auto rounded-xl relative bg-black/[0.02] dark:bg-[#0d1117] overflow-hidden shrink-0 select-none">
@@ -119,7 +119,7 @@ export const BusinessCard = ({ biz }) => {
             <div className="flex-1 flex flex-col justify-between min-w-0 font-sans">
                 <div>
                     <div className="flex items-start justify-between gap-4 select-none">
-                        <h3 className="text-xl font-black text-text-primary dark:text-white tracking-tight group-hover:text-primary-container transition-colors truncate">
+                        <h3 className="text-xl font-serif font-semibold text-text-primary dark:text-white tracking-tight group-hover:text-primary-container transition-colors truncate">
                             {biz.name}
                         </h3>
                         <span className="shrink-0 px-2 py-0.5 bg-primary-container/10 border border-primary-container/20 text-primary-container text-xs font-black uppercase rounded tracking-wider font-mono">

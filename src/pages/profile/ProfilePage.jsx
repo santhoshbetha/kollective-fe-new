@@ -1,5 +1,5 @@
 // src/pages/ProfilePage.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useProfileQuery, useToggleFollowMutation } from '../../features/profile/useProfileFeature';
 import { ProfileFeed } from '../../features/profile/ProfileFeed';
@@ -155,7 +155,7 @@ export const ProfilePage = () => {
             <div className="px-4 space-y-3 mt-2 flex flex-col">
                 <div>
                     <div className="flex items-center gap-1.5 flex-wrap">
-                        <h1 className="text-2xl font-black text-text-primary tracking-tight">{profile.name}</h1>
+                        <h1 className="text-2xl sm:text-3xl font-serif font-semibold text-text-primary tracking-tight">{profile.name}</h1>
                         {profile.verified && <span className="material-symbols-outlined text-[18px] text-primary-container shadow-sm" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>}
                         {profile.role && <span className="text-[10px] font-mono font-black uppercase tracking-widest bg-white/5 px-2 py-0.5 rounded border border-white/10 text-text-secondary">{profile.role}</span>}
                     </div>
@@ -164,7 +164,7 @@ export const ProfilePage = () => {
 
                 {/* Profile Bio plain string descriptions block */}
                 {profile.bio && (
-                    <p className="text-sm text-text-secondary leading-relaxed max-w-xl whitespace-pre-wrap">
+                    <p className="text-[15px] font-serif text-text-secondary leading-relaxed max-w-xl whitespace-pre-wrap">
                         {profile.bio}
                     </p>
                 )}

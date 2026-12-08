@@ -49,75 +49,75 @@
     --on-error-container: #991b1b;
 
     /* --- Semantic Interface Layers --- */
-    --background: #f1f5f9;
-    --on-background: #0f172a;
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --foreground: #0f172a;
+    --background: #f7f7f5;
+    --on-background: #18181b;
+    --text-primary: #18181b;
+    --text-secondary: #52525b;
+    --foreground: #18181b;
     --card: #ffffff;
-    --card-foreground: #0f172a;
+    --card-foreground: #18181b;
     --popover: #ffffff;
-    --popover-foreground: #0f172a;
-    --muted: #f1f5f9;
-    --muted-foreground: #64748b;
+    --popover-foreground: #18181b;
+    --muted: #f1f1ee;
+    --muted-foreground: #52525b;
     --accent: #fff1f2;
     --accent-foreground: #881337;
     --destructive: #dc2626;
     --destructive-foreground: #ffffff;
-    --border: #e2e8f0;
-    --input: #e2e8f0;
+    --border: #e4e4e7;
+    --input: #e4e4e7;
     --ring: #c80d44;
     --chart-1: #c80d44;
     --chart-2: #d97706;
-    --chart-3: #0f172a;
+    --chart-3: #18181b;
     --chart-4: #2563eb;
     --chart-5: #9f1239;
-    --outline: #cbd5e1;
-    --outline-variant: #e2e8f0;
+    --outline: #d4d4d8;
+    --outline-variant: #e4e4e7;
 
     /* --- Surface Structure Levels --- */
     --surface: #ffffff;
-    --surface-dim: #e2e8f0;
+    --surface-dim: #e4e4e7;
     --surface-bright: #ffffff;
-    --surface-variant: #f8fafc;
+    --surface-variant: #f7f7f5;
     --surface-ink: #ffffff;
     --surface-tint: #c80d44;
     --surface-crimson-low: #fff1f2;
     --surface-container-lowest: #ffffff;
-    --surface-container-low: #f8fafc;
+    --surface-container-low: #fafaf8;
     --surface-container: #ffffff;
-    --surface-container-high: #f1f5f9;
-    --surface-container-highest: #e2e8f0;
-    --inverse-surface: #0f172a;
-    --inverse-on-surface: #f8fafc;
+    --surface-container-high: #f1f1ee;
+    --surface-container-highest: #e4e4e7;
+    --inverse-surface: #18181b;
+    --inverse-on-surface: #f7f7f5;
 }
 
 .dark {
     /* ==========================================================================
      Base shadcn / Tailwind v4 Tokens (Dark Mode Override)
      ========================================================================== */
-    --background: #090d12;
-    --foreground: #f8fafc;
-    --card: #111823;
-    --card-foreground: #f8fafc;
-    --popover: #111823;
-    --popover-foreground: #f8fafc;
+    --background: #0e0e12;
+    --foreground: #f4f4f6;
+    --card: #17171d;
+    --card-foreground: #f4f4f6;
+    --popover: #1e1e26;
+    --popover-foreground: #f4f4f6;
 
     --primary: #e11d48;
     --primary-foreground: #ffffff;
     --secondary: #f59e0b;
     --secondary-foreground: #ffffff;
 
-    --muted: #182230;
-    --muted-foreground: #94a3b8;
+    --muted: #1e1e26;
+    --muted-foreground: #a1a1aa;
     --accent: #2c2214;
     --accent-foreground: #fbbf24;
 
     --destructive: #f43f5e;
     --destructive-foreground: #f8fafc;
 
-    --border: rgba(255, 255, 255, 0.1);
-    --input: rgba(255, 255, 255, 0.1);
+    --border: #2b2b35;
+    --input: #2b2b35;
     --ring: #e11d48;
 
     --chart-1: #fb7185;
@@ -173,34 +173,36 @@
     --on-error-container: #fee2e2;
 
     /* Text & Boundaries (Fixed structural infinite reference loop) */
-    --on-background: #f8fafc;
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --outline: rgba(255, 255, 255, 0.18);
-    --outline-variant: rgba(255, 255, 255, 0.08);
+    --on-background: #f4f4f6;
+    --text-primary: #f4f4f6;
+    --text-secondary: #a1a1aa;
+    --outline: #3a3a46;
+    --outline-variant: #2b2b35;
 
     /* Surface Structure System */
-    --surface: #0e141c;
-    --surface-dim: #090d12;
-    --surface-bright: #1c2635;
+    --surface: #0e0e12;
+    --surface-dim: #0a0a0e;
+    --surface-bright: #1e1e26;
     --surface-variant: var(--muted);
-    /* --surface-ink: #090d12;*/
-    --surface-ink: #0d1117;
+    --surface-ink: #121218;
     --surface-tint: #e11d48;
     --surface-crimson-low: #2a0b12;
-    --surface-container-lowest: #06090d;
-    /* --surface-container-low: #0b1017;*/
-    --surface-container-low: #0b1017;
-    --surface-container: #111823;
-    --surface-container-high: #182230;
-    --surface-container-highest: #212e3e;
-    --on-surface: #f8fafc;
-    --on-surface-variant: #94a3b8;
-    --inverse-surface: #f8fafc;
-    --inverse-on-surface: #111823;
+    --surface-container-lowest: #0a0a0e;
+    --surface-container-low: #121218;
+    --surface-container: #17171d;
+    --surface-container-high: #1e1e26;
+    --surface-container-highest: #26262f;
+    --on-surface: #f4f4f6;
+    --on-surface-variant: #a1a1aa;
+    --inverse-surface: #f4f4f6;
+    --inverse-on-surface: #17171d;
 }
 
 @theme inline {
+    /* Editorial Typography Stacks (Substack-grade serif + crisp civic UI sans) */
+    --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+
     /* New Semantic shadcn Colors Mappings */
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -344,7 +346,7 @@
     html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
     html.dark textarea,
     html.dark select {
-        background-color: var(--surface-container-low) !important;
+        background-color: var(--surface-container-high) !important;
         color: var(--text-primary) !important;
         border-color: var(--input) !important;
     }

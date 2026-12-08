@@ -419,7 +419,10 @@ export const PostCard = React.memo(function PostCard({
         return false;
     });
 
-    const post = storePost ? { ...propPost, ...storePost } : propPost;
+    const post = useMemo(
+        () => (storePost ? { ...propPost, ...storePost } : propPost),
+        [storePost, propPost]
+    );
 
     const currentUser = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
@@ -1401,13 +1404,15 @@ export const PostCard = React.memo(function PostCard({
                     onClick={handleCardClick}
                     // Replace Line 12 in Part 2 layout frame code block with this:
                     className={cn(
-                        "relative p-0 border-b border-border transition-all group cursor-pointer bg-[#0e1117] hover:bg-[#131720]  bg-[#111720]X hover:bg-[#161f2b]X",
+                        "relative p-0 border-b border-border transition-all group cursor-pointer bg-card hover:bg-muted/40",
                         /* 
                         ðŸš€ THE ATTENTION RAIL: Adds a solid 3px crimson stripe on the left edge.
                         This frames the Voice post instantly without breaking the scroll axis line.
                         */
                         "border-l-[3px] border-l-primary-container",
-                        standalone ? "glass-card rounded-2xl border border-primary-container/30 crimson-glow shadow-[inset_0_0_12px_rgba(211,47,47,0.08)] overflow-hidden" : "",
+                        standalone
+                            ? "bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 overflow-hidden"
+                            : "",
                         showMenu ? "z-30" : "z-10"
                     )}
 
@@ -1426,7 +1431,7 @@ export const PostCard = React.memo(function PostCard({
                             <button
                                 ref={buttonRef}
                                 onClick={handleMenuToggleClick}
-                                className="p-2 rounded-full backdrop-blur-md bg-black/40 hover:bg-black/60 text-text-secondary hover:text-white transition-all cursor-pointer flex items-center justify-center border border-white/5"
+                                className="p-2 rounded-full backdrop-blur-md bg-background/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer flex items-center justify-center border border-border"
                                 title="More actions"
                             >
                                 <span className="material-symbols-outlined text-[18px]">more_horiz</span>
@@ -1475,7 +1480,7 @@ export const PostCard = React.memo(function PostCard({
 
                         {/* Content Core Body Elements */}
                         <div className="flex flex-col gap-3">
-                            <h2 className="text-2xl md:text-3xl font-black text-text-primary tracking-tight leading-tight group-hover:text-primary-container transition-colors duration-300">
+                            <h2 className="text-2xl md:text-3xl font-serif font-semibold text-text-primary tracking-tight leading-tight group-hover:text-primary-container transition-colors duration-300">
                                 {post?.title}
                             </h2>
 
@@ -1483,7 +1488,7 @@ export const PostCard = React.memo(function PostCard({
                                 renderEditForm()
                             ) : postWarning ? (
                                 <ContentWarningWrapper warning={postWarning}>
-                                    <p className="font-body-lg text-base md:text-lg text-text-primary/90 leading-relaxed font-normal">
+                                    <p className="font-body-lg text-base md:text-lg text-text-primary/90 leading-relaxed font-serif">
                                         {post?.text}
                                     </p>
                                     {!isEditing && linkPreview && (
@@ -1712,9 +1717,11 @@ export const PostCard = React.memo(function PostCard({
                 data-testid="post-card"
                 onClick={handleCardClick}
                 className={cn(
-                    "p-5 border-b border-border transition-all group relative bg-card cursor-pointer",
+                    "p-5 sm:p-6 border-b border-border transition-all group relative bg-card cursor-pointer",
                     isLast ? "border-transparent" : "border-border",
-                    standalone ? "glass-card rounded-2xl border border-border shadow-lg" : "",
+                    standalone
+                        ? "bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200"
+                        : "",
                     showMenu ? "z-30" : "z-10",
                     post?.isOptimistic ? "opacity-60 pointer-events-none" : ""
                 )}

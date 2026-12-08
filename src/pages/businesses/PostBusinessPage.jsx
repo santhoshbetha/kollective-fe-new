@@ -380,7 +380,7 @@ export function PostBusinessPage() {
                 <div className="lg:col-span-8 space-y-6">
 
                     {/* Section Matrix: Basic Information */}
-                    <section className="bg-card p-6 sm:p-8 rounded-xl border border-border shadow-sm relative overflow-hidden text-left">
+                    <section className="bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-5 sm:p-6 relative overflow-hidden text-left">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-primary-container/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
                         <div className="flex items-center gap-3 mb-6 select-none">
                             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">01</span>
@@ -448,7 +448,7 @@ export function PostBusinessPage() {
                         </div>
                     </section>
                     {/* Section Matrix: Contact & Location */}
-                    <section className="bg-card p-6 sm:p-8 rounded-xl border border-border shadow-sm text-left">
+                    <section className="bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-5 sm:p-6 text-left">
                         <div className="flex items-center gap-3 mb-6 select-none">
                             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">02</span>
                             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container/10 text-primary-container shrink-0">
@@ -564,7 +564,7 @@ export function PostBusinessPage() {
                     </section>
 
                     {/* Section Matrix: Additional Details Layout */}
-                    <section className="bg-card p-6 sm:p-8 rounded-xl border border-border shadow-sm text-left">
+                    <section className="bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-5 sm:p-6 text-left">
                         <div className="flex items-center gap-3 mb-6 select-none">
                             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">03</span>
                             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container/10 text-primary-container shrink-0">
@@ -787,7 +787,7 @@ export function PostBusinessPage() {
                 <div className="lg:col-span-4 space-y-6">
 
                     {/* Section Matrix: Image Upload & Preview */}
-                    <section className="bg-card p-6 rounded-xl border border-border shadow-sm space-y-4 text-left">
+                    <section className="bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-4 text-left">
                         <h3 className="font-bold text-sm sm:text-base tracking-wide text-foreground select-none">
                             Business Profile Image
                         </h3>

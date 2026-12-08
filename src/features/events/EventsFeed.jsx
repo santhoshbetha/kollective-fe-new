@@ -514,10 +514,10 @@ export function EventsFeed({ navigate }) {
                             aria-selected={scopeFilter === id}
                             onClick={() => setScopeFilter(id)}
                             className={cn(
-                                'shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer',
+                                'shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer',
                                 scopeFilter === id
                                     ? 'bg-primary-container text-white border-primary-container shadow-sm'
-                                    : 'bg-surface-container-low text-text-secondary border-border hover:text-text-primary hover:border-primary-container/40'
+                                    : 'bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/40'
                             )}
                         >
                             <Icon className="w-3.5 h-3.5" />
@@ -692,10 +692,6 @@ export function EventsFeed({ navigate }) {
                                         </div>
                                     )}
 
-                                    {/* Status footer anchor */}
-                                    <div className="p-2 text-center border-t border-black/10 dark:border-white/5 font-mono text-[9px] text-text-secondary/30 select-none uppercase tracking-widest mt-1">
-                                        // state_scoped_events_index_active
-                                    </div>
                                 </div>
                             )}
                         </div>
@@ -847,8 +843,17 @@ export function EventsFeed({ navigate }) {
                         </div>
                     ) : filteredEvents?.length === 0 ? (
                         /* 🌌 Empty State Results Panel Layout */
-                        <div className="bg-surface-container border border-black/10 dark:border-white/10 rounded-2xl p-12 text-center shadow-sm font-mono text-xs text-text-secondary/60">
-                            NO_EVENTS_FOUND_MATCHING_CRITERIA
+                        <div className="bg-card border border-border rounded-2xl p-10 sm:p-12 text-center shadow-sm select-none space-y-3">
+                            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                <span className="material-symbols-outlined text-2xl">event_busy</span>
+                            </span>
+                            <p className="font-bold text-foreground text-base">
+                                No events in scope yet
+                                {searchQuery ? ` matching "${searchQuery}"` : ''}
+                            </p>
+                            <p className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
+                                No upcoming gatherings match your local filters. Try a wider date range or clear the category filter.
+                            </p>
                         </div>
                     ) : (
                         /* 🎨 RESPONSIVE GRID PLATFORM: Integrates VirtuosoGrid for 2D multi-column virtualization */

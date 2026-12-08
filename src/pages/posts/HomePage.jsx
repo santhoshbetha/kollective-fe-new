@@ -34,7 +34,7 @@ export const HomePage = () => {
                 {/* Civic feed tabs */}
                 <div className="px-4 md:px-0 select-none">
                     <div
-                        className="flex flex-wrap sm:flex-nowrap gap-1.5 rounded-2xl border border-border bg-card p-1.5 shadow-sm overflow-x-auto no-scrollbar"
+                        className="flex flex-wrap sm:flex-nowrap gap-2 overflow-x-auto no-scrollbar"
                         role="tablist"
                         aria-label="Feed filters"
                     >
@@ -49,10 +49,10 @@ export const HomePage = () => {
                                     title={tab.description}
                                     onClick={() => setActiveTab(tab.id)}
                                     className={cn(
-                                        'flex items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 py-2 text-xs sm:text-[13px] font-bold whitespace-nowrap transition-all cursor-pointer border',
+                                        'flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer border',
                                         isActive
                                             ? 'bg-primary-container text-white border-primary-container shadow-sm'
-                                            : 'bg-transparent text-text-secondary hover:text-text-primary hover:bg-surface-container-low border-transparent'
+                                            : 'bg-card text-muted-foreground hover:text-foreground border-border hover:border-primary/40'
                                     )}
                                 >
                                     <Icon className="w-3.5 h-3.5 shrink-0" />

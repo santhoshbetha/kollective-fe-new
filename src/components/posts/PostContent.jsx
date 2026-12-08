@@ -56,6 +56,11 @@ export function PostContent({ post, isFocus }) {
         });
     };
 
+    const bodyText = post?.text || post?.content || post?.body || '';
+    // Editorial serif is reserved for long-form essays and focused reading views.
+    // Short micro-posts stay in the crisp civic UI sans.
+    const isLongFormReading = Boolean(isFocus) || String(bodyText).trim().length > 280;
+
     return (
         <div className="status-content-container flex flex-col gap-3 w-full pt-5">
 
@@ -65,8 +70,8 @@ export function PostContent({ post, isFocus }) {
                 className={`text-text-primary/90 leading-relaxed transition-all relative ${isTruncated && !isExpanded ? 'max-h-[240px] overflow-hidden' : 'max-h-none'
                     }`}
             >
-                <p className={isFocus ? 'text-xl text-text-primary leading-[1.75] whitespace-pre-wrap break-words' : 'text-[17px] leading-[1.75] whitespace-pre-wrap break-words'}>
-                    {renderTextTokens(post?.text || post?.content || post?.body)}
+                <p className={`${isLongFormReading ? 'font-serif tracking-[0.005em]' : 'font-sans'} ${isFocus ? 'text-xl text-text-primary leading-[1.75]' : 'text-[17px] leading-[1.75]'} whitespace-pre-wrap break-words`}>
+                    {renderTextTokens(bodyText)}
                 </p>
 
                 {/* Linear opacity fading shield layer for truncated mobile views */}

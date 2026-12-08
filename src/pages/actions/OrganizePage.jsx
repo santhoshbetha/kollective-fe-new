@@ -184,10 +184,10 @@ export const OrganizePage = () => {
                                     type="button"
                                     onClick={() => setActiveIssue(category)}
                                     className={cn(
-                                        'rounded-full border px-2.5 py-1 text-[10px] font-bold transition-all cursor-pointer',
+                                        'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer',
                                         activeIssue === category
-                                            ? 'border-primary-container/30 bg-primary-container/10 text-primary-container'
-                                            : 'border-border bg-surface-container-low text-text-secondary hover:text-text-primary hover:border-primary-container/30'
+                                            ? 'border-primary-container bg-primary-container text-white shadow-sm'
+                                            : 'border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/40'
                                     )}
                                 >
                                     {category}
@@ -224,10 +224,12 @@ export const OrganizePage = () => {
                             <p className="uppercase tracking-widest animate-pulse">Loading active campaigns…</p>
                         </div>
                     ) : filteredActions.length === 0 ? (
-                        <div className="py-16 text-center text-text-secondary bg-card border border-border rounded-2xl p-8 shadow-sm select-none">
-                            <Megaphone className="w-10 h-10 text-primary-container mx-auto mb-3" />
-                            <h3 className="font-black text-text-primary text-lg">No campaigns in this scope yet</h3>
-                            <p className="text-sm mt-1 max-w-md mx-auto">
+                        <div className="py-16 text-center bg-card border border-border rounded-2xl p-8 shadow-sm select-none space-y-3">
+                            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                <Megaphone className="w-6 h-6" />
+                            </span>
+                            <h3 className="font-serif font-semibold text-foreground text-lg">No campaigns in this scope yet</h3>
+                            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto leading-relaxed">
                                 Start the first issue campaign for your local constituencies or switch scope.
                             </p>
                         </div>
