@@ -1,5 +1,5 @@
 // src/features/profile/UserProfilePage.jsx
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useStore } from '../../store/useStore';
@@ -51,6 +51,14 @@ export function UserProfilePage() {
   const [isProfileAppealOpen, setIsProfileAppealOpen] = useState(false);
 
   const cleanUsername = (username || currentUser?.username || activeAccount?.username || '').toLowerCase().replace('@', '');
+
+  // Always open a profile at the very top. React Router keeps the previous
+  // window scroll position across SPA navigation, which previously left the
+  // banner/bio/role header hidden above the fold when arriving from a feed card.
+  useLayoutEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [username]);
 
   // 📡 REST DATA HANDLERS: Fetch profiles straight from your backend storage endpoints
   const {
