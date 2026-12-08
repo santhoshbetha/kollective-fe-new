@@ -809,7 +809,7 @@ export function EditBusinessPage() {
                             </label>
                             <input
                                 name="image"
-                                value={formData.image?.startsWith('data:') ? '[New Cropped Upload Image]' : (formData.image || '')}
+                                value={formData.image?.startsWith('data:') ? '' : (formData.image || '')}
                                 onChange={handleInputChange}
                                 className="w-full bg-black/[0.02] dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-2.5 text-text-primary dark:text-white text-xs focus:border-primary-container focus:outline-none transition-all font-medium"
                                 placeholder="https://..."

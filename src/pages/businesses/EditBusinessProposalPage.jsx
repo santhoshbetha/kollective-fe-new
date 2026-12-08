@@ -552,7 +552,7 @@ export function EditBusinessProposalPage() {
                             </label>
                             <input
                                 name="image"
-                                value={formData.image && formData.image.startsWith('data:') ? '[Cropped Upload Image]' : (formData.image || '')}
+                                value={formData.image?.startsWith('data:') ? '' : (formData.image || '')}
                                 onChange={(e) => setFormData((prev) => ({ ...prev, image: e.target.value }))}
                                 placeholder="https://example.com/proposal-photo.jpg"
                                 type="text"

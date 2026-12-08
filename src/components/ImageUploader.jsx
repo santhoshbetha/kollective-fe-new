@@ -5,6 +5,31 @@ import { Trash2, Edit2, ZoomIn, ZoomOut, RotateCcw, Image as ImageIcon, ImagePlu
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/Dialog';
 
+const PLACEHOLDER_IMAGE_VALUES = new Set([
+    '[Cropped Upload Image]',
+    '[New Cropped Upload Image]',
+    'NO_IMAGE_UPLOADED',
+]);
+
+function isPlaceholderImage(value) {
+    if (typeof value !== 'string') return false;
+
+    const trimmed = value.trim();
+    if (!trimmed) return false;
+    if (PLACEHOLDER_IMAGE_VALUES.has(trimmed)) return true;
+
+    // Legacy fake SVG placeholders that were previously stored as field values.
+    return (
+        trimmed.startsWith('data:image/svg+xml') &&
+        /(NO_IMAGE_UPLOADED|STRATEGY_PREVIEW|ACCESS_BLOCKED)/i.test(trimmed)
+    );
+}
+
+function normalizeImageValue(value) {
+    if (typeof value !== 'string') return '';
+    return isPlaceholderImage(value) ? '' : value;
+}
+
 /**
  * ImageUploader component for Kollective
  * Supports drag & drop file upload, previewing, cropping with aspect ratio & zoom, and image removal.
@@ -21,10 +46,12 @@ export function ImageUploader({
     mode = 'banner', // 'banner' | 'avatar' | 'compact'
     label = 'Upload Image',
     description = '',
+    emptyTitle,
+    emptySubtitle,
     inputTestId,
     onError,
 }) {
-    const [previewImage, setPreviewImage] = useState(value || '');
+    const [previewImage, setPreviewImage] = useState(() => normalizeImageValue(value));
     const [rawImage, setRawImage] = useState(null);
     const [isCropDialogOpen, setIsCropDialogOpen] = useState(false);
     const [zoom, setZoom] = useState(1);
@@ -42,7 +69,7 @@ export function ImageUploader({
     // Sync incoming value prop with previewImage state
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setPreviewImage(value || '');
+        setPreviewImage(normalizeImageValue(value));
     }, [value]);
 
     const handleFileSelect = (file) => {
@@ -277,24 +304,27 @@ export function ImageUploader({
                 onClick={() => inputRef.current?.click()}
                 onDragOver={handleDragOver}
                 onDrop={handleDrop}
-                className="relative w-full h-36 sm:h-44 rounded-xl border-2 border-dashed border-border hover:border-primary/60 bg-gradient-to-r from-primary/10 via-muted/60 to-accent/10 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all select-none overflow-hidden group"
+                className={cn(
+                    "relative w-full rounded-xl border-2 border-dashed border-border hover:border-primary/60 bg-muted/40 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors select-none overflow-hidden group",
+                    previewImage ? "h-40" : "h-36"
+                )}
             >
                 {previewImage ? (
                     <>
-                        <img src={previewImage} alt="Header banner preview" className="w-full h-full object-cover" />
+                        <img src={previewImage} alt="Header banner preview" className="object-cover w-full h-40 rounded-xl" />
                         <div className="absolute top-3 right-3 flex items-center gap-2">
                             <button
                                 type="button"
                                 onClick={(e) => { e.stopPropagation(); inputRef.current?.click(); }}
-                                className="inline-flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-white backdrop-blur-sm hover:bg-black/85 border border-white/10 cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1.5 text-xs font-semibold text-white backdrop-blur-sm hover:bg-black/85 border border-white/10 cursor-pointer"
                             >
                                 <Edit2 className="w-3.5 h-3.5" />
-                                <span>Change Banner</span>
+                                <span>Change</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={(e) => { e.stopPropagation(); handleClearImage(); }}
-                                className="inline-flex items-center gap-1.5 rounded-full bg-rose-600/90 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-white backdrop-blur-sm hover:bg-rose-600 border border-white/10 cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-full bg-rose-600/90 px-2.5 py-1.5 text-xs font-semibold text-white backdrop-blur-sm hover:bg-rose-600 border border-white/10 cursor-pointer"
                             >
                                 <Trash2 className="w-3.5 h-3.5" />
                                 <span>Remove</span>
@@ -303,9 +333,13 @@ export function ImageUploader({
                     </>
                 ) : (
                     <>
-                        <ImagePlus className="w-7 h-7 text-primary-container" />
-                        <span className="text-sm font-bold text-text-primary">Upload Profile Header Banner</span>
-                        <span className="text-xs text-muted-foreground">Recommended 1500 × 500 px • Click or drop image here</span>
+                        <ImagePlus className="w-6 h-6 text-primary" />
+                        <span className="text-sm font-semibold text-foreground">
+                            {emptyTitle || label || 'Click to upload cover image'}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                            {emptySubtitle || 'PNG, JPG, or WebP'}
+                        </span>
                     </>
                 )}
             </div>

@@ -67,8 +67,7 @@ export function PostBusinessPage() {
         website: '',
         established: new Date().getFullYear().toString(),
         employees: '1-5',
-        // 🚀 THE ORB SECURITY FIX: Swapped out network request with an open base64 image vector data string
-        image: 'data:image/svg+xml;utf8,<svg xmlns="http://w3.org" width="100" height="100" viewBox="0 0 100 100"><rect width="100%" height="100%" fill="%231a1a1c"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-size="10" fill="%23555">NO_IMAGE_UPLOADED</text></svg>',
+        image: '',
     });
 
     // 🚀 REFACTOR FIX: State fields replacing old string hours block
@@ -252,8 +251,8 @@ export function PostBusinessPage() {
                 employees: formData.employees,
                 hours: computedHours,
                 business_hours: computedHours,
-                image: finalImageUrl,
-                profile_image_url: finalImageUrl,
+                image: finalImageUrl || null,
+                profile_image_url: finalImageUrl || null,
                 services: selectedTags,
                 tags: selectedTags,
                 // 🖼️ GALLERY + SECONDARY MEDIA COORDINATES
@@ -281,7 +280,7 @@ export function PostBusinessPage() {
                     reviews_count: 0,
                     owner_handle: user?.username || 'anonymous',
                     owner_avatar: user?.avatar_url || '',
-                    image_url: finalImageUrl
+                    image_url: finalImageUrl || null
                 }
             };
 
@@ -802,6 +801,8 @@ export function PostBusinessPage() {
                                 onImageRemove={() => setFormData((prev) => ({ ...prev, image: '' }))}
                                 label="Upload Business Image"
                                 description="Recommended 16:9 format. Drag & drop, crop, and position your photo."
+                                emptyTitle="Click to upload business cover image"
+                                emptySubtitle="PNG, JPG, or WebP"
                             />
                         </div>
 
@@ -811,7 +812,7 @@ export function PostBusinessPage() {
                             </label>
                             <input
                                 name="image"
-                                value={formData.image.startsWith('data:') ? '[Cropped Upload Image]' : formData.image}
+                                value={formData.image?.startsWith('data:') ? '' : (formData.image || '')}
                                 onChange={handleInputChange}
                                 className="w-full bg-background border border-input rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none transition-all font-medium"
                                 placeholder="Enter image URL..."
