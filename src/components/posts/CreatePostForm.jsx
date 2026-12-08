@@ -6,6 +6,7 @@ import { EmojiSelector } from '../EmojiSelector';
 import { PollComposer } from '../../features/polls/PollComposer';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { extractAndMergeHashtags } from '../../utils/tagParser';
+import { useOrganizeActionsQuery } from '../../features/organize/useOrganizeFeature';
 import { apiFetch } from '../../api/apiClient';
 import { Globe, MapPin, Flag, Users, Image as ImageIcon, Smile, BarChart3, CheckCircle2, ShieldAlert, Building2, ChevronDown, UserRound } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose, DialogFooter } from '../ui/Dialog';
@@ -84,9 +85,33 @@ export function CreatePostForm({
               (activeAccount?.type === 'organization' && String(activeAccount.id) === String(postIdentity) ? activeAccount : null);
     const [showIdentityDropdown, setShowIdentityDropdown] = useState(false);
     const [contentType, setContentType] = useState('post');
+    const [selectedCampaignId, setSelectedCampaignId] = useState('');
     const [postTab, setPostTab] = useState('text');
     const [title, setTitle] = useState('');
     const [content, setContent] = useState('');
+
+    const { organizeActions = [] } = useOrganizeActionsQuery('all');
+    const membershipOrgIdsKey = memberships
+        .map((membership) => String(membership.organization.id))
+        .join('|');
+
+    // Active campaigns this account created or joined — the only ones we offer
+    // as an optional link when composing a Voice post.
+    const linkedCampaigns = (organizeActions || []).filter((campaign) => {
+        if (!campaign?.id) return false;
+
+        const uid = user?.id ? String(user.id) : '';
+        const orgIds = new Set(membershipOrgIdsKey ? membershipOrgIdsKey.split('|') : []);
+
+        const authorId = campaign.author?.id ?? campaign.user_id;
+        if (uid && authorId && String(authorId) === uid) return true;
+
+        const orgId = campaign.organization?.id ?? campaign.organization_id;
+        if (orgId && orgIds.has(String(orgId))) return true;
+
+        const rsvp = String(campaign.rsvp || campaign.user_rsvp_status || '');
+        return rsvp === 'Attending' || rsvp === 'Interested' || rsvp === 'attending' || rsvp === 'interested';
+    });
 
     const [uploadedAttachments, setUploadedAttachments] = useState([]);
     const [isUploading, setIsUploading] = useState(false);
@@ -378,6 +403,7 @@ export function CreatePostForm({
             content: finalContent,
             isVoice: contentType === 'voice',
             category: contentType === 'voice' ? 'voice' : 'post',
+            campaign_id: contentType === 'voice' && selectedCampaignId ? selectedCampaignId : null,
             target_scope: targetScope,
             visibility: visibility,
             organization_id: isOrgMode && activeOrg?.id ? activeOrg.id : undefined,
@@ -421,6 +447,7 @@ export function CreatePostForm({
                 // 1. Clear all post field elements on successful execution 
                 setTitle('');
                 setContent('');
+                setSelectedCampaignId('');
                 setUploadedAttachments([]);
                 setLinkUrl('');
                 setCwText('');
@@ -607,7 +634,11 @@ export function CreatePostForm({
                     {!showPollComposer && (
                         <button
                             type="button"
-                            onClick={() => setContentType(contentType === 'post' ? 'voice' : 'post')}
+                            onClick={() => {
+                                const nextType = contentType === 'post' ? 'voice' : 'post';
+                                setContentType(nextType);
+                                if (nextType !== 'voice') setSelectedCampaignId('');
+                            }}
                             className="flex items-center gap-2 px-3 py-2 bg-black/[0.02] dark:bg-[#222] border border-black/10 dark:border-white/10 rounded-full text-text-primary dark:text-white text-xs font-bold cursor-pointer transition-colors outline-none"
                         >
                             <span className="capitalize">Type: {contentType}</span>
@@ -618,13 +649,40 @@ export function CreatePostForm({
                 {/* 📝 Content Editor Textarea Canvas Block */}
                 <div className="space-y-4 pt-1 flex flex-col relative">
                     {contentType === 'voice' && (
-                        <input
-                            type="text"
-                            placeholder="Title (optional)"
-                            value={title}
-                            onChange={(e) => e.target.value.length <= 150 && setTitle(e.target.value)}
-                            className="w-full bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 rounded-xl px-4 py-3 text-sm font-bold text-text-primary dark:text-white focus:outline-none focus:border-primary-container transition-colors"
-                        />
+                        <div className="flex flex-col gap-3">
+                            <input
+                                type="text"
+                                placeholder="Title (optional)"
+                                value={title}
+                                onChange={(e) => e.target.value.length <= 150 && setTitle(e.target.value)}
+                                className="w-full bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 rounded-xl px-4 py-3 text-sm font-bold text-text-primary dark:text-white focus:outline-none focus:border-primary-container transition-colors"
+                            />
+
+                            {/* Optional Organize campaign link */}
+                            <div className="flex flex-col gap-1.5">
+                                <label
+                                    htmlFor="voice-campaign-link"
+                                    className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold tracking-wide text-foreground"
+                                >
+                                    <span className="material-symbols-outlined text-[16px] text-primary">campaign</span>
+                                    <span>Link to an Organize Campaign</span>
+                                    <span className="font-normal text-muted-foreground">(Optional)</span>
+                                </label>
+                                <select
+                                    id="voice-campaign-link"
+                                    value={selectedCampaignId}
+                                    onChange={(e) => setSelectedCampaignId(e.target.value)}
+                                    className="w-full bg-background border border-input rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:border-primary transition-colors cursor-pointer"
+                                >
+                                    <option value="">None — Editorial / Commentary Only</option>
+                                    {linkedCampaigns.map((campaign) => (
+                                        <option key={campaign.id} value={campaign.id}>
+                                            {campaign.title}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
                     )}
 
                     <div className="relative w-full emoji-dropdown-container">

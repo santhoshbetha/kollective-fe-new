@@ -14,7 +14,6 @@ import { LinkPreviewCard } from './LinkPreviewCard';
 import { ImageLightbox } from '../../components/ImageLightbox';
 import { KollectiveVideoPlayer } from '../../components/KollectiveVideoPlayer';
 import { usePostActions } from '../../features/timeline/usePostActions';
-import { useRsvpToAction } from '../../features/organize/useOrganizeFeature';
 import { usePostsStore } from '../../store/usePostsStore';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useToggleBookmark } from '../../features/bookmarks/useToggleBookmark';
@@ -449,6 +448,17 @@ export const PostCard = React.memo(function PostCard({
             ),
         [displayPost?.text, displayPost?.content, displayPost?.body, displayPost?.tags]
     );
+
+    // Optional Organize campaign attached to a Voice post.
+    const linkedCampaign =
+        displayPost?.campaign ||
+        post?.campaign ||
+        (displayPost?.campaign_id || post?.campaign_id
+            ? {
+                  id: displayPost?.campaign_id || post?.campaign_id,
+                  title: displayPost?.campaign_title || post?.campaign_title,
+              }
+            : null);
     const [isEditing, setIsEditing] = useState(false);
     const [editText, setEditText] = useState(() => displayPost?.text || displayPost?.content || post?.text || post?.content || '');
     const [isSavingEdit, setIsSavingEdit] = useState(false);
@@ -903,18 +913,15 @@ export const PostCard = React.memo(function PostCard({
         toggleLike,
         toggleReblog,
         toggleBookmark,
-        isActionPending,
         isLikePending,
         isReblogPending,
         isBookmarkPending,
     } = usePostActions();
-    const rsvpMutation = useRsvpToAction();
     const navigate = useNavigate();
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
     const [isLoginPromptOpen, setIsLoginPromptOpen] = useState(false);
     const [loginPromptMessage, setLoginPromptMessage] = useState("Please log in to interact with posts.");
     const [showMenu, setShowMenu] = useState(false);
-    const [isActionJoined, setIsActionJoined] = useState(false);
     const [isCircleJoined, setIsCircleJoined] = useState(false);
     // 🎛️ Lightbox state parameters sandboxed per post card item
     const [carouselOpen, setCarouselOpen] = useState(false);
@@ -1039,20 +1046,6 @@ export const PostCard = React.memo(function PostCard({
             return;
         }
         setIsCircleJoined(!isCircleJoined);
-    };
-
-    const handleJoinActionClick = (e) => {
-        if (e) e.stopPropagation();
-        if (isOrgNonAdmin) return;
-        if (!isAuthenticated) {
-            triggerLoginPrompt("Please log in to join actions.");
-            return;
-        }
-        const nextState = !isActionJoined;
-        setIsActionJoined(nextState);
-        if (nextState) {
-            rsvpMutation.mutate({ actionId: post?.actionId || 'action-1', status: 'Attending' });
-        }
     };
 
     const buttonRef = useRef(null);
@@ -1458,16 +1451,16 @@ export const PostCard = React.memo(function PostCard({
                         {/* Header Context Section */}
                         <div className="flex flex-col gap-3">
                             <UserHoverCard author={post?.author}>
-                                <div className="flex items-center gap-4 hover:opacity-90 transition-opacity">
+                                <div className="inline-flex items-center gap-3 w-fit max-w-full hover:opacity-90 transition-opacity">
                                     <UserAvatar user={post?.author} className="w-12 h-12" showStatus={false} />
-                                    <div className="flex flex-col">
+                                    <div className="flex flex-col min-w-0">
                                         <div className="flex items-center gap-2">
-                                            <h3 className="font-bold text-base md:text-lg text-text-primary leading-tight">
+                                            <h3 className="font-bold text-base md:text-lg text-text-primary leading-tight truncate">
                                                 {post?.author?.name}
                                             </h3>
                                             <RoleBadge user={post?.author} size="md" showSubtitle />
                                         </div>
-                                        <p className="text-xs md:text-sm text-text-secondary font-medium">
+                                        <p className="text-xs md:text-sm text-text-secondary font-medium truncate">
                                             {authorRole} • {post?.time || 'Just now'}
                                             {(displayPost?.isEdited || displayPost?.edited_at || post?.isEdited || post?.edited_at) && (
                                                 <span className="edited-indicator-icon ml-1.5 text-[11px] font-mono text-text-secondary/80 italic">
@@ -1605,8 +1598,8 @@ export const PostCard = React.memo(function PostCard({
 
                         {/* Action Bar Engagement Matrix Row Footer */}
                         {!(isSelf && (isViewingOnProfilePage || isViewingOnBookmarksPage)) && (
-                            <div className="action-bar-row flex items-center justify-between pt-4 border-t border-white/5 text-text-secondary">
-                                <div className="flex items-center gap-6">
+                            <div className="action-bar-row flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-border text-text-secondary">
+                                <div className="flex items-center gap-4 sm:gap-6 flex-wrap">
 
                                     {/* Standard Response Bubble Action button */}
                                     <button
@@ -1671,24 +1664,48 @@ export const PostCard = React.memo(function PostCard({
                                             {likesCount.toLocaleString()}
                                         </span>
                                     </button>
+
+                                    {/* Bookmark / Saved Reading action button */}
+                                    <button
+                                        type="button"
+                                        onClick={handleBookmarkClick}
+                                        disabled={isBookmarkPending}
+                                        data-testid="bookmark-btn"
+                                        aria-label={isBookmarked ? "Remove bookmark" : "Bookmark post"}
+                                        aria-pressed={isBookmarked}
+                                        className={cn(
+                                            "flex items-center justify-center p-1.5 rounded-full transition-colors border-none bg-transparent cursor-pointer",
+                                            isBookmarked
+                                                ? "text-amber-500 hover:bg-white/5"
+                                                : "text-text-secondary hover:text-text-primary hover:bg-white/5"
+                                        )}
+                                        title={isBookmarked ? "Bookmarked" : "Bookmark"}
+                                    >
+                                        <span
+                                            data-testid="bookmark-icon"
+                                            className="material-symbols-outlined text-[18px]"
+                                            style={{ fontVariationSettings: isBookmarked ? "'FILL' 1" : "'FILL' 0" }}
+                                        >
+                                            bookmark
+                                        </span>
+                                    </button>
                                 </div>
 
-                                {/* Interactive Campaign/Action Button Core Interface */}
-                                <Button
-                                    onClick={(e) => { e.stopPropagation(); handleJoinActionClick(); }}
-                                    disabled={isActionPending || isOrgNonAdmin}
-                                    title={isOrgNonAdmin ? orgNonAdminTooltip : undefined}
-                                    className={cn(
-                                        "px-5 py-2 rounded-xl font-bold text-xs md:text-sm transition-all shadow-md active:scale-95 border",
-                                        isOrgNonAdmin
-                                            ? "opacity-30 cursor-not-allowed pointer-events-none bg-white/5 text-text-secondary border-white/5"
-                                            : isActionJoined
-                                            ? "bg-white/5 text-primary-container border-white/10 cursor-pointer"
-                                            : "bg-primary-container text-white border-transparent hover:brightness-110 crimson-glow cursor-pointer"
-                                    )}
-                                >
-                                    {isActionJoined ? '✓ Joined Action' : 'Join the Action'}
-                                </Button>
+                                {/* Optional Organize campaign link — only when attached */}
+                                {linkedCampaign?.id && (
+                                    <Button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            navigate(`/organize/${linkedCampaign.id}`);
+                                        }}
+                                        title={linkedCampaign.title ? `View campaign: ${linkedCampaign.title}` : 'View campaign'}
+                                        className="inline-flex items-center gap-2 max-w-full self-start sm:self-auto px-4 py-2 rounded-xl font-bold text-xs md:text-sm transition-all border bg-primary-container text-white border-transparent hover:brightness-110 crimson-glow cursor-pointer"
+                                    >
+                                        <span className="material-symbols-outlined text-[16px]">campaign</span>
+                                        <span className="truncate">View Campaign</span>
+                                    </Button>
+                                )}
                             </div>
                         )}
                     </div>
