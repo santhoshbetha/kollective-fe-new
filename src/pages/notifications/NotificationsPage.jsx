@@ -15,7 +15,8 @@ export const NotificationsPage = () => {
     };
 
     return (
-        <div className="max-w-3xl mx-auto flex flex-col gap-5 text-scale-large w-full">
+        <div className="w-full max-w-[1280px] mx-auto px-4 md:px-0 flex flex-col lg:flex-row gap-12 text-scale-large">
+            <div className="flex-1 min-w-0 flex flex-col gap-5 max-w-3xl">
             {/* Compact civic activity header */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-border pb-5">
                 <div className="space-y-1">
@@ -28,7 +29,7 @@ export const NotificationsPage = () => {
                             </span>
                         )}
                     </div>
-                    <h1 className="font-headline-lg text-2xl sm:text-3xl font-black text-text-primary tracking-tight">
+                    <h1 className="font-serif font-bold text-2xl sm:text-3xl text-foreground tracking-tight">
                         Notifications
                     </h1>
                     <p className="text-sm text-text-secondary max-w-xl">
@@ -58,6 +59,7 @@ export const NotificationsPage = () => {
             )}
 
             <NotificationsFeed onOpenNotification={handleOpenNotification} />
+            </div>
         </div>
     );
 };

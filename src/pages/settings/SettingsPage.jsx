@@ -120,11 +120,11 @@ export const SettingsPage = () => {
         }
 
         return [
+            { id: 'index', label: 'Appearance & Preferences', icon: 'settings_accessibility', desc: 'Theme, language, locale, and interface preferences', section: 'Preferences' },
+            { id: 'notifications_privacy', label: 'Notifications & Privacy', icon: 'notifications', desc: 'Email/in-app alerts and local jurisdiction visibility', section: 'Preferences' },
             { id: 'identity', label: 'Role & Verification', icon: 'badge', desc: 'Verified badge status, role selection, and credential submissions', section: 'Identity' },
             { id: 'profile', label: 'Edit Profile', icon: 'account_circle', desc: 'Update profile picture, banner, and info', section: 'Identity' },
             { id: 'invitations', label: 'Organization Invitations', icon: 'mail_lock', desc: 'Pending team invites and access grants', section: 'Identity' },
-            { id: 'notifications_privacy', label: 'Notifications & Privacy', icon: 'notifications', desc: 'Email/in-app alerts and local jurisdiction visibility', section: 'Preferences' },
-            { id: 'index', label: 'Appearance & Preferences', icon: 'settings_accessibility', desc: 'Theme, language, locale, and interface preferences', section: 'Preferences' },
             { id: 'blocked_profiles', label: 'Blocked Profiles', icon: 'block', desc: 'Manage restricted profiles blocked from your timeline', section: 'Community' },
             { id: 'muted_profiles', label: 'Muted Profiles', icon: 'volume_off', desc: 'Manage muted feeds and hidden response cards', section: 'Community' },
             { id: 'password', label: 'Security & Keys', icon: 'lock', desc: 'Modify entry passwords and authorization keys', section: 'Security' },
@@ -161,7 +161,7 @@ export const SettingsPage = () => {
     if (!isAuthenticated) return null;
 
     return (
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 flex flex-col lg:flex-row gap-8 pb-20 text-left font-sans">
+        <div className="w-full max-w-[1280px] mx-auto px-4 md:px-0 flex flex-col lg:flex-row gap-8 pb-20 text-left font-sans">
             {/* Left Hand Sidebar Navigation Column */}
             <div className={cn(
                 "w-full flex flex-col gap-4 shrink-0 select-none transition-all duration-300",
@@ -247,7 +247,7 @@ export const SettingsPage = () => {
                     <button
                         type="button"
                         onClick={() => handleTabChange('index')}
-                        className="hidden lg:flex items-center gap-1.5 text-sm font-bold text-text-secondary hover:text-white transition-colors mb-6 bg-transparent border-none cursor-pointer p-0 outline-none select-none"
+                        className="hidden lg:flex items-center gap-1.5 text-sm font-bold text-text-secondary hover:text-primary transition-colors mb-6 bg-transparent border-none cursor-pointer p-0 outline-none select-none"
                     >
                         <span className="material-symbols-outlined text-[16px] font-bold">arrow_back</span>
                         <span>Return to Preferences</span>
