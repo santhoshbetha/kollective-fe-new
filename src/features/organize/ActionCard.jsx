@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import {
     CalendarDays,
     CheckCircle2,
+    HeartHandshake,
     MapPin,
     Megaphone,
     Share2,
@@ -126,16 +127,16 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                             e.stopPropagation();
                             handleNavigateToDetails();
                         }}
-                        className="text-lg font-serif font-semibold text-text-primary group-hover:text-primary-container transition-colors line-clamp-2 tracking-tight"
+                        className="text-xl font-serif font-bold text-text-primary group-hover:text-primary-container transition-colors line-clamp-2 tracking-tight leading-snug"
                     >
                         {action?.title}
                     </h3>
-                    <p className="mt-1.5 text-xs text-text-secondary leading-relaxed line-clamp-3">
+                    <p className="mt-1.5 text-sm sm:text-[15px] text-foreground/85 leading-relaxed line-clamp-3">
                         {action?.demand || action?.description}
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-[11px] text-text-secondary font-medium">
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground font-medium">
                     <span className="inline-flex items-center gap-1 min-w-0" data-testid="action-time">
                         <CalendarDays className="w-3.5 h-3.5 text-primary-container shrink-0" />
                         <span className="truncate">{action?.time || 'Date TBD'}</span>
@@ -146,11 +147,11 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                     </span>
                 </div>
 
-                <div className="flex items-center gap-2 min-w-0 rounded-xl border border-border bg-surface-container-low px-2.5 py-2">
+                <div className="flex items-center gap-2 min-w-0 rounded-xl border border-border bg-muted/50 px-2.5 py-2">
                     <UserHoverCard author={author}>
-                        <span className="text-[11px] text-text-secondary truncate">
+                        <span className="text-sm text-muted-foreground truncate">
                             Organized by{' '}
-                            <span className="font-bold text-text-primary hover:underline">
+                            <span className="font-semibold text-foreground hover:underline">
                                 {author?.name || getOrganizerName(author)}
                             </span>
                         </span>
@@ -158,24 +159,24 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                     <RoleBadge user={author} size="xs" className="ml-auto" />
                 </div>
 
-                <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-bold">
-                        <span className="inline-flex items-center gap-1 text-text-secondary">
-                            <Users className="w-3 h-3 text-primary-container" />
+                <div className="space-y-2">
+                    <div className="flex items-center justify-between text-sm font-medium">
+                        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                            <Users className="w-4 h-4 text-primary-container" />
                             {supporters} / {goal} supporters
                         </span>
-                        <span className={progress >= 100 ? 'text-emerald-500' : 'text-primary-container'}>
+                        <span className={progress >= 100 ? 'text-emerald-500' : 'text-primary'}>
                             {progress}%
                         </span>
                     </div>
-                    <div className="h-2 rounded-full border border-border bg-surface-container overflow-hidden">
+                    <div className="h-2 rounded-full border border-border bg-muted overflow-hidden">
                         <div
-                            className={progress >= 100 ? 'h-full bg-emerald-500' : 'h-full bg-primary-container'}
+                            className={progress >= 100 ? 'h-full rounded-full bg-emerald-500' : 'h-full rounded-full bg-primary'}
                             style={{ width: `${progress}%` }}
                         />
                     </div>
                     {linkedEventsCount > 0 && (
-                        <p className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider text-text-secondary">
+                        <p className="inline-flex items-center gap-1 text-xs font-mono font-bold uppercase tracking-wider text-text-secondary">
                             <Megaphone className="w-3 h-3 text-primary-container" />
                             {linkedEventsCount} linked {linkedEventsCount === 1 ? 'rally / town hall' : 'rallies / town halls'}
                         </p>
@@ -183,22 +184,22 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                 </div>
             </div>
 
-            <div className="relative flex items-center gap-2 border-t border-border pt-3 font-mono text-[10px] select-none">
+            <div className="relative flex items-center gap-2.5 pt-4 mt-auto border-t border-border/60 select-none">
                 <button
                     type="button"
                     data-testid="support-campaign-btn"
                     disabled={isOrgNonAdmin || rsvpMutation.isPending}
                     onClick={handleSupport}
                     className={cn(
-                        'flex-1 py-2 rounded-lg font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all border',
+                        'flex-1 h-10 px-4 rounded-xl text-sm font-semibold tracking-normal flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap',
                         isOrgNonAdmin
-                            ? 'opacity-40 cursor-not-allowed border-border text-text-secondary'
+                            ? 'opacity-40 cursor-not-allowed bg-muted text-muted-foreground border border-border'
                             : isInterested
-                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
-                                : 'bg-primary-container border-primary-container text-white hover:brightness-110 active:scale-95'
+                                ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/20'
+                                : 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm'
                     )}
                 >
-                    {isInterested ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Star className="w-3.5 h-3.5" />}
+                    {isInterested ? <CheckCircle2 className="w-4 h-4" /> : <HeartHandshake className="w-4 h-4" />}
                     <span>{rsvpMutation.isPending ? 'Saving…' : isInterested ? 'Joined' : 'Support Issue'}</span>
                 </button>
 
@@ -215,15 +216,15 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                         triggerToast(targetStatus === 'Attending' ? 'Marked as Attending!' : 'RSVP Cancelled');
                     }}
                     className={cn(
-                        'px-2.5 py-2 rounded-lg font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all border',
+                        'h-10 px-3.5 rounded-xl border text-sm font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer',
                         isOrgNonAdmin
-                            ? 'opacity-40 cursor-not-allowed border-border text-text-secondary'
+                            ? 'opacity-40 cursor-not-allowed border-border bg-muted text-muted-foreground'
                             : isAttending
-                                ? 'bg-primary-container text-white border-primary-container'
-                                : 'border-border bg-surface-container-low text-text-secondary hover:text-text-primary'
+                                ? 'border-primary/40 bg-primary/10 text-primary'
+                                : 'border-border bg-muted/50 hover:bg-muted text-foreground'
                     )}
                 >
-                    <CalendarDays className="w-3.5 h-3.5" />
+                    <CalendarDays className="w-4 h-4" />
                     <span>{isAttending ? 'Attending ✓' : 'Attend'}</span>
                 </button>
 
@@ -240,18 +241,16 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                         triggerToast(targetStatus === 'Interested' ? 'Marked as Interested!' : 'RSVP Cancelled');
                     }}
                     className={cn(
-                        'p-2 rounded-lg font-bold transition-all border',
+                        'h-10 w-10 shrink-0 rounded-xl border flex items-center justify-center transition-colors cursor-pointer',
                         isOrgNonAdmin
-                            ? 'opacity-40 cursor-not-allowed border-border text-text-secondary'
+                            ? 'opacity-40 cursor-not-allowed border-border bg-muted text-muted-foreground'
                             : isInterested
-                                ? 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-400'
-                                : 'border-border bg-surface-container-low text-text-secondary hover:text-text-primary'
+                                ? 'border-amber-500/50 bg-amber-500/15 text-amber-500'
+                                : 'border-border bg-muted/40 hover:bg-muted text-foreground'
                     )}
-                    title="Interested"
-                    aria-label="Interested"
+                    aria-label={isInterested ? 'Remove saved interest' : 'Save campaign'}
                 >
-                    <Star className="w-3.5 h-3.5" />
-                    <span className="sr-only">{isInterested ? 'Interested ✓' : 'Interested'}</span>
+                    <Star className={cn('w-4 h-4', isInterested && 'fill-current')} />
                 </button>
             </div>
         </article>
