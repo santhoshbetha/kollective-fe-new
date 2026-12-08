@@ -128,7 +128,7 @@ export const OrganizePage = () => {
                                 <Megaphone className="w-3.5 h-3.5" />
                                 <span>Grassroots Issue Campaigns</span>
                             </div>
-                            <h1 className="font-headline-lg text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
+                            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight">
                                 Organize Action
                             </h1>
                             <p className="text-text-secondary text-sm sm:text-base font-medium leading-relaxed max-w-2xl">
@@ -171,7 +171,7 @@ export const OrganizePage = () => {
                 </div>
 
                 {/* Issue filters + sorting */}
-                <div className="rounded-2xl border border-border bg-card p-3 shadow-sm mb-5 space-y-3">
+                <div className="rounded-2xl border border-border bg-card p-3 shadow-none dark:shadow-sm mb-5 space-y-3">
                     <div className="flex items-start gap-2">
                         <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-text-secondary shrink-0">
                             <Layers className="w-3.5 h-3.5 text-primary-container" />
@@ -224,7 +224,7 @@ export const OrganizePage = () => {
                             <p className="uppercase tracking-widest animate-pulse">Loading active campaigns…</p>
                         </div>
                     ) : filteredActions.length === 0 ? (
-                        <div className="py-16 text-center bg-card border border-border rounded-2xl p-8 shadow-sm select-none space-y-3">
+                        <div className="py-16 text-center bg-card border border-border rounded-2xl p-8 shadow-none dark:shadow-sm select-none space-y-3">
                             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                                 <Megaphone className="w-6 h-6" />
                             </span>
@@ -257,12 +257,12 @@ export const OrganizePage = () => {
             </div>
 
             <aside className="w-full lg:w-80 flex flex-col gap-5 shrink-0 lg:sticky lg:top-20 h-fit">
-                <section className="rounded-2xl border border-primary-container/20 bg-card p-5 shadow-sm space-y-3">
+                <section className="rounded-2xl border border-primary-container/20 bg-card p-5 shadow-none dark:shadow-sm space-y-3">
                     <div className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary-container">
                         <Sparkles className="w-3.5 h-3.5" />
                         Momentum playbook
                     </div>
-                    <h3 className="font-headline-md text-lg font-black text-text-primary tracking-tight">
+                    <h3 className="text-lg font-serif font-semibold text-foreground tracking-tight">
                         Turn a local demand into a civic mandate
                     </h3>
                     <p className="text-xs text-text-secondary leading-relaxed">
@@ -277,7 +277,7 @@ export const OrganizePage = () => {
                     </button>
                 </section>
 
-                <section className="rounded-2xl border border-border bg-card p-5 shadow-sm space-y-3">
+                <section className="rounded-2xl border border-border bg-card p-5 shadow-none dark:shadow-sm space-y-3">
                     <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-text-secondary">
                         <TrendingUp className="w-3.5 h-3.5 text-primary-container" />
                         This scope

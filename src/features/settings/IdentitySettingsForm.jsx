@@ -167,7 +167,7 @@ export function IdentitySettingsForm() {
 
             {/* Active posting identity + role card */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                <div className="rounded-2xl border border-border bg-card p-5 shadow-none dark:shadow-sm">
                     <div className="flex items-start gap-4">
                         <UserAvatar user={entity} className="w-14 h-14 shrink-0 text-lg font-bold" roundedClassName={isOrg ? 'rounded-xl' : 'rounded-full'} />
                         <div className="min-w-0 flex-1">
@@ -211,7 +211,7 @@ export function IdentitySettingsForm() {
                     </button>
                 </div>
 
-                <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                <div className="rounded-2xl border border-border bg-card p-5 shadow-none dark:shadow-sm">
                     <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-text-secondary">
                         <Repeat2 className="w-4 h-4 text-primary-container" />
                         Active Posting Identity
@@ -270,7 +270,7 @@ export function IdentitySettingsForm() {
 
             {/* Role selection + verification status */}
             {!isOrg && (
-                <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-5 shadow-sm">
+                <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-5 shadow-none dark:shadow-sm">
                     <div className="flex items-center gap-2">
                         <ShieldCheck className="w-4 h-4 text-primary-container" />
                         <h3 className="text-sm font-black uppercase tracking-wider text-text-primary font-mono">

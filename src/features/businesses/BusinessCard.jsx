@@ -70,7 +70,7 @@ export const BusinessCard = ({ biz }) => {
             key={`biz-card-node-${biz.id}`}
             data-testid="business-card"
             onClick={(e) => handleCardClick(biz.id, e)}
-            className="w-full bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-4 sm:p-5 overflow-hidden flex flex-col sm:flex-row gap-4 group cursor-pointer text-left font-sans"
+            className="w-full bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 p-4 sm:p-5 overflow-hidden flex flex-col sm:flex-row gap-4 group cursor-pointer text-left font-sans"
         >
             {/* Image Thumbnail Canvas Stage Area Box */}
             <div className="w-full sm:w-44 h-36 sm:h-auto rounded-xl relative bg-black/[0.02] dark:bg-[#0d1117] overflow-hidden shrink-0 select-none">

@@ -1,4 +1,4 @@
-﻿/* eslint-disable no-unused-vars, react-hooks/rules-of-hooks, react-hooks/refs, no-irregular-whitespace */
+/* eslint-disable no-unused-vars, react-hooks/rules-of-hooks, react-hooks/refs */
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -678,7 +678,7 @@ export const PostCard = React.memo(function PostCard({
             onClick={(e) => e.stopPropagation()}
             className="flex flex-col gap-3 p-4 rounded-xl bg-black/40 border border-white/10 relative"
         >
-            {/* ðŸš¨ Content Warning Input Row Field */}
+            {/* 🚨 Content Warning Input Row Field */}
             {showCwInput && (
                 <div className="animate-in slide-in-from-top-2 duration-150 w-full">
                     <input
@@ -744,7 +744,7 @@ export const PostCard = React.memo(function PostCard({
                     >
                         <Smile className="w-4 h-4" />
                     </button>
-                    {/* ðŸ›¡ï¸ Content Warning (CW) Action Toggle Button */}
+                    {/* 🛡️ Content Warning (CW) Action Toggle Button */}
                     <button
                         type="button"
                         onClick={() => setShowCwInput(!showCwInput)}
@@ -904,7 +904,7 @@ export const PostCard = React.memo(function PostCard({
     const [showMenu, setShowMenu] = useState(false);
     const [isActionJoined, setIsActionJoined] = useState(false);
     const [isCircleJoined, setIsCircleJoined] = useState(false);
-    // ðŸŽ›ï¸ Lightbox state parameters sandboxed per post card item
+    // 🎛️ Lightbox state parameters sandboxed per post card item
     const [carouselOpen, setCarouselOpen] = useState(false);
     const [carouselIndex, setCarouselIndex] = useState(0);
 
@@ -1132,7 +1132,7 @@ export const PostCard = React.memo(function PostCard({
         }
     };
 
-    // âš¡ Top-Scope Unification: Safe payload normalization
+    // ⚡ Top-Scope Unification: Safe payload normalization
     const videoSource = typeof post?.video === 'string'
         ? post?.video
         : post?.video?.url || post?.videoUrl;
@@ -1276,7 +1276,7 @@ export const PostCard = React.memo(function PostCard({
                     className={cn(
                         "p-6 flex flex-col gap-4 border-b border-border bg-card transition-all relative select-none",
                         isLast ? "border-transparent" : "border-border",
-                        standalone ? "glass-card rounded-[20px] border border-amber-500/20 shadow-xl" : "border-l-4 border-l-amber-500/60"
+                        standalone ? "glass-card rounded-[20px] border border-amber-500/20 shadow-none dark:shadow-xl" : "border-l-4 border-l-amber-500/60"
                     )}
                 >
                     {/* Header info */}
@@ -1289,7 +1289,7 @@ export const PostCard = React.memo(function PostCard({
                             </div>
                             <div className="flex flex-col min-w-0">
                                 <span className="font-bold text-text-primary text-sm truncate">{author?.name}</span>
-                                <span className="text-xs text-text-secondary font-mono truncate">{authorHandle} â€¢ {displayPost?.time || "Recently"}</span>
+                                <span className="text-xs text-text-secondary font-mono truncate">{authorHandle} • {displayPost?.time || "Recently"}</span>
                             </div>
                         </div>
                         <span className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-black uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20">
@@ -1370,7 +1370,7 @@ export const PostCard = React.memo(function PostCard({
                     </div>
                     <div>
                         <h4 className="font-bold text-text-primary">{post?.title}</h4>
-                        <p className="text-sm text-text-secondary">{post?.author.role} â€¢ {post?.time}</p>
+                        <p className="text-sm text-text-secondary">{post?.author.role} • {post?.time}</p>
                     </div>
                 </div>
 
@@ -1406,18 +1406,18 @@ export const PostCard = React.memo(function PostCard({
                     className={cn(
                         "relative p-0 border-b border-border transition-all group cursor-pointer bg-card hover:bg-muted/40",
                         /* 
-                        ðŸš€ THE ATTENTION RAIL: Adds a solid 3px crimson stripe on the left edge.
+                        🚀 THE ATTENTION RAIL: Adds a solid 3px crimson stripe on the left edge.
                         This frames the Voice post instantly without breaking the scroll axis line.
                         */
                         "border-l-[3px] border-l-primary-container",
                         standalone
-                            ? "bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 overflow-hidden"
+                            ? "bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 overflow-hidden"
                             : "",
                         showMenu ? "z-30" : "z-10"
                     )}
 
                 >
-                    {/* ðŸ“£ Absolute Positioning Category Badge Overlay */}
+                    {/* 📣 Absolute Positioning Category Badge Overlay */}
                     <div className="absolute top-0 left-0 bg-primary-container text-white px-4 py-1.5 flex items-center gap-2 rounded-br-xl z-20 shadow-md">
                         <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>
                             campaign
@@ -1425,7 +1425,7 @@ export const PostCard = React.memo(function PostCard({
                         <span className="font-bold text-xs uppercase tracking-widest font-mono">VOICE</span>
                     </div>
 
-                    {/* ðŸ› ï¸ More Actions Kebab Context Layout Anchor */}
+                    {/* 🛠️ More Actions Kebab Context Layout Anchor */}
                     <div className="absolute top-3 right-4 flex items-center gap-2 z-20">
                         <div className="relative">
                             <button
@@ -1456,7 +1456,7 @@ export const PostCard = React.memo(function PostCard({
                                             <RoleBadge user={post?.author} size="md" showSubtitle />
                                         </div>
                                         <p className="text-xs md:text-sm text-text-secondary font-medium">
-                                            {authorRole} â€¢ {post?.time || 'Just now'}
+                                            {authorRole} • {post?.time || 'Just now'}
                                             {(displayPost?.isEdited || displayPost?.edited_at || post?.isEdited || post?.edited_at) && (
                                                 <span className="edited-indicator-icon ml-1.5 text-[11px] font-mono text-text-secondary/80 italic">
                                                     [Edited]
@@ -1579,9 +1579,9 @@ export const PostCard = React.memo(function PostCard({
                                 </div>
                                 {/* Render the refactored player block, feeding parameters directly down to the child layer */}
                                 <KollectiveImagePlayer
-                                    src={post?.image.url} // âœ… Fixed
-                                    staticUrl={post?.image.static_url} // âœ… Matches your PostJSON object key!
-                                    blurhash={post?.image.blurhash}    // âœ… Matches your PostJSON object key!
+                                    src={post?.image.url} // ✅ Fixed
+                                    staticUrl={post?.image.static_url} // ✅ Matches your PostJSON object key!
+                                    blurhash={post?.image.blurhash}    // ✅ Matches your PostJSON object key!
                                     imageMeta={post?.image.imageMeta || post?.imageMeta}
                                     onClick={() => {
                                         setCarouselIndex(0);
@@ -1675,7 +1675,7 @@ export const PostCard = React.memo(function PostCard({
                                             : "bg-primary-container text-white border-transparent hover:brightness-110 crimson-glow cursor-pointer"
                                     )}
                                 >
-                                    {isActionJoined ? 'âœ“ Joined Action' : 'Join the Action'}
+                                    {isActionJoined ? '✓ Joined Action' : 'Join the Action'}
                                 </Button>
                             </div>
                         )}
@@ -1720,13 +1720,13 @@ export const PostCard = React.memo(function PostCard({
                     "p-5 sm:p-6 border-b border-border transition-all group relative bg-card cursor-pointer",
                     isLast ? "border-transparent" : "border-border",
                     standalone
-                        ? "bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200"
+                        ? "bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200"
                         : "",
                     showMenu ? "z-30" : "z-10",
                     post?.isOptimistic ? "opacity-60 pointer-events-none" : ""
                 )}
             >
-                {/* ðŸ”„ Reblogged Context Top Banner */}
+                {/* 🔄 Reblogged Context Top Banner */}
                 {/* Reply-thread connector */}
                 {(post?.in_reply_to_id || post?.parent_id) && (
                     <div className="mb-3 flex items-center gap-2 text-[11px] font-bold text-text-secondary select-none">
@@ -1772,7 +1772,7 @@ export const PostCard = React.memo(function PostCard({
                                         <RoleBadge user={author} size="xs" showConstituency={false} />
                                     </div>
                                     <span className="text-xs text-text-secondary font-mono truncate mt-0.5">
-                                        {authorHandle} â€¢ {displayPost?.time || "Just now"}
+                                        {authorHandle} • {displayPost?.time || "Just now"}
                                         {(displayPost?.isEdited || displayPost?.edited_at || post?.isEdited || post?.edited_at) && (
                                             <span className="edited-indicator-icon ml-1.5 text-[11px] font-mono text-text-secondary/80 italic">
                                                 [Edited]
@@ -1814,7 +1814,7 @@ export const PostCard = React.memo(function PostCard({
                         </div>
                     </div>
 
-                    {/* ðŸ† DECOUPLED CONTENT WRAPPERS */}
+                    {/* 🏆 DECOUPLED CONTENT WRAPPERS */}
                     <div className="text-sm md:text-base text-text-primary leading-relaxed break-words mt-1">
                         {isEditing ? (
                             renderEditForm()
@@ -1846,7 +1846,7 @@ export const PostCard = React.memo(function PostCard({
                         <LinkPreviewCard preview={linkPreview} />
                     )}
 
-                    {/* ðŸ† SINGLE IMAGE INJECTION MODULE POINT */}
+                    {/* 🏆 SINGLE IMAGE INJECTION MODULE POINT */}
                     {!isEditing && !postWarning && (allImages.length > 0 || videoSource) && (
                         <div className="mt-3">
                             <PostMedia
@@ -1958,7 +1958,7 @@ export const PostCard = React.memo(function PostCard({
                                         isCircleJoined ? "bg-white/5 text-text-primary border-white/10" : "border-primary-container/40 text-primary-container hover:bg-primary-container hover:text-white"
                                     )}
                                 >
-                                    {isCircleJoined ? 'âœ“ Joined Circle' : 'Join Circle'}
+                                    {isCircleJoined ? '✓ Joined Circle' : 'Join Circle'}
                                 </button>
                             ) : (
                                 <button
@@ -1987,7 +1987,7 @@ export const PostCard = React.memo(function PostCard({
                     )}
                 </div>
 
-                {/* ðŸ† FULLSCREEN IMAGE CAROUSEL CANVASES */}
+                {/* 🏆 FULLSCREEN IMAGE CAROUSEL CANVASES */}
                 <ImageLightbox
                     isOpen={carouselOpen}
                     images={allImages}
@@ -2042,7 +2042,7 @@ export const ContentWarningWrapper = ({ warning, children }) => {
     return (
         <div
             /* 
-               ðŸš€ THE UX FIX: Stop any clicking/text-selection actions inside this 
+               🚀 THE UX FIX: Stop any clicking/text-selection actions inside this 
                warning box from accidentally triggering a parent row navigation card swipe!
             */
             onClick={(e) => e.stopPropagation()}

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   useEventsQuery,
@@ -8,7 +8,6 @@ import {
   useEventCommentsQuery,
   useLikeEventComment
 } from '../../features/events/useEventsFeature';
-import { EventDateBadge, AttendeeStack } from '../../features/events/EventComponents';
 import { getDisplayLocation, getOrganizerName, getEventState } from '../../utils/eventUtils';
 import { UserHoverCard } from '../../components/accounts/UserHoverCard';
 import { CategoryGraphic } from '../../components/CategoryGraphic';
@@ -280,7 +279,7 @@ export const EventDetailsPage = () => {
         <div className="flex-1 min-w-0 space-y-8">
 
           {/* Cover and header card */}
-          <div className="bg-surface-container rounded-3xl overflow-hidden border border-outline-variant shadow-xl">
+          <div className="bg-card rounded-3xl overflow-hidden border border-border shadow-none dark:shadow-xl">
             {/* Cinematic banner with background blur and main image */}
             {eventImageUrl && !imgError ? (
               <div className="relative h-56 md:h-80 overflow-hidden bg-black/40">
@@ -307,7 +306,7 @@ export const EventDetailsPage = () => {
             <div className="p-6 md:p-8">
               <div className="flex justify-between items-start mb-6 gap-4">
                 <div>
-                  <h2 className="text-2xl md:text-3xl font-extrabold text-text-primary mb-4 leading-tight">
+                  <h2 className="text-2xl md:text-3xl font-serif font-bold text-foreground mb-4 leading-tight">
                     {event?.title}
                   </h2>
                   <div className="flex items-center gap-2.5 text-text-secondary">
@@ -347,7 +346,7 @@ export const EventDetailsPage = () => {
               </div>
 
               {/* Logistics Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8 bg-surface-container-low p-4 rounded-2xl border border-outline-variant">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8 bg-muted/50 dark:bg-surface-container-low p-4 rounded-xl border border-border/70 dark:border-outline-variant shadow-none">
                 <div className="flex items-center gap-3 text-text-secondary">
                   <span className="material-symbols-outlined text-primary-container text-xl">calendar_today</span>
                   <span className="text-sm md:text-lg font-semibold">{event?.date}</span>
@@ -478,12 +477,12 @@ export const EventDetailsPage = () => {
           {/* Tab Panes */}
           <div className="space-y-6">
             {activeTab === 'info' ? (
-              <div className="glass-panel rounded-3xl p-6 md:p-8 border border-white/5 space-y-4">
+              <div className="bg-card rounded-3xl p-6 md:p-8 border border-border shadow-none space-y-4">
                 <h4 className="font-bold text-text-primary text-sm md:text-base">About this Gathering</h4>
                 <p className="text-text-secondary text-lg leading-relaxed whitespace-pre-line">
                   {event?.description}
                 </p>
-                <div className="pt-4 border-t border-white/5 text-[14px] text-text-secondary">
+                <div className="pt-4 border-t border-border text-[14px] text-text-secondary">
                   Format: <span className="text-text-primary font-bold uppercase">{event?.format}</span> • Category: <span className="text-text-primary font-bold uppercase">{event?.category}</span>
                 </div>
               </div>
@@ -510,7 +509,7 @@ export const EventDetailsPage = () => {
               <div className="space-y-6">
 
                 {/* Comment Input */}
-                <form onSubmit={handlePostComment} className="bg-surface-container rounded-2xl border border-white/5 p-4 space-y-4 relative">
+                <form onSubmit={handlePostComment} className="bg-card rounded-2xl border border-border p-4 space-y-4 relative">
                   <textarea
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
@@ -581,7 +580,7 @@ export const EventDetailsPage = () => {
                 {/* Comment Feed */}
                 <div className="space-y-4">
                   {allComments?.length === 0 ? (
-                    <div className="text-center py-10 bg-surface-container/20 rounded-2xl border border-dashed border-white/5">
+                    <div className="text-center py-10 bg-muted/40 dark:bg-surface-container/20 rounded-2xl border border-dashed border-border">
                       <span className="material-symbols-outlined text-3xl text-text-secondary/50 mb-2">
                         forum
                       </span>
@@ -598,7 +597,7 @@ export const EventDetailsPage = () => {
                       const isSelf = isSelfComment(comment);
 
                       return (
-                        <div key={comment.id} className="bg-surface-container rounded-2xl border border-white/5 p-5 space-y-4">
+                        <div key={comment.id} className="bg-card rounded-2xl border border-border p-5 space-y-4">
                           <div className="flex gap-4">
                             <UserHoverCard author={comment.author_obj || comment.user || { name: authorName, username: authorName }}>
                               <div className="cursor-pointer flex-shrink-0">
@@ -867,7 +866,7 @@ export const EventDetailsPage = () => {
         <aside className="w-full lg:w-80 space-y-6 shrink-0 h-fit lg:sticky lg:top-20">
 
           {/* Organizer Card */}
-          <div className="bg-surface-container rounded-3xl border border-white/5 p-6 space-y-4">
+          <div className="bg-card rounded-3xl border border-border p-6 space-y-4">
             <h3 className="text-sm font-bold text-text-secondary uppercase tracking-widest">
               Organizer
             </h3>
@@ -891,7 +890,7 @@ export const EventDetailsPage = () => {
           </div>
 
           {/* Event Stats */}
-          <div className="bg-surface-container rounded-3xl border border-white/5 p-6 space-y-4">
+          <div className="bg-card rounded-3xl border border-border p-6 space-y-4">
             <h3 className="text-sm font-bold text-text-secondary uppercase tracking-widest">
               Event Logistics
             </h3>
@@ -925,7 +924,7 @@ export const EventDetailsPage = () => {
           </div>
 
           {/* Quick Actions */}
-          <div className="bg-surface-container rounded-3xl border border-white/5 p-6 space-y-4">
+          <div className="bg-card rounded-3xl border border-border p-6 space-y-4">
             <h3 className="text-sm font-bold text-text-secondary uppercase tracking-widest">
               Quick Actions
             </h3>

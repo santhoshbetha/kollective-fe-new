@@ -1,10 +1,9 @@
 // src/pages/CalendarPage.jsx
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { useAuthStore } from '../store/auth/useAuthStore';
 import { CalendarView } from '../features/calendar/CalendarView';
-import { Calendar as CalendarIcon, MapPin, MapPinOff } from 'lucide-react';
+import { Calendar as CalendarIcon } from 'lucide-react';
 
 export function CalendarPage() {
     const navigate = useNavigate();
@@ -25,7 +24,7 @@ export function CalendarPage() {
                     <span className="material-symbols-outlined text-3xl">location_off</span>
                 </div>
                 <div className="space-y-2">
-                    <h2 className="text-2xl font-black text-text-primary tracking-tight">Calendar Access Restricted</h2>
+                    <h2 className="text-2xl font-serif font-bold text-foreground tracking-tight">Calendar Access Restricted</h2>
                     <p className="text-text-secondary text-sm leading-relaxed max-w-md mx-auto">
                         To view your personalized community event schedule, please opt-in and provide either your <span className="font-bold text-text-primary">State / Province</span> or <span className="font-bold text-text-primary">Street Address</span> in your Account Settings.
                     </p>
@@ -64,8 +63,8 @@ export function CalendarPage() {
                         <CalendarIcon className="w-3.5 h-3.5" />
                         <span>Personal & Community Schedule</span>
                     </div>
-                    <h1 className="text-3xl md:text-4xl font-extrabold flex items-center gap-3 text-text-primary font-headline-lg">
-                        Events Calendar 📅
+                    <h1 className="text-3xl md:text-4xl font-serif font-bold flex items-center gap-3 text-foreground tracking-tight">
+                        Events Calendar
                     </h1>
                     <p className="text-text-secondary mt-2 font-semibold text-base md:text-lg">
                         Track your upcoming community events, RSVPs, and organized activities.

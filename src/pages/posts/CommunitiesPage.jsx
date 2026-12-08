@@ -74,7 +74,7 @@ export const CommunitiesPage = () => {
             <div className="flex-1 flex flex-col gap-6 max-w-3xl">
                 {/* Header & Description */}
                 <div className="mb-0">
-                    <h1 className="font-headline-lg text-3xl font-extrabold text-text-primary mb-2">
+                    <h1 className="text-3xl font-serif font-bold text-foreground mb-2">
                         Communities Feed
                     </h1>
                     <p className="text-text-secondary font-body-md text-lg font-semibold leading-relaxed">

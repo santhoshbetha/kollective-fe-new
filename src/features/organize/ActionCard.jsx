@@ -82,7 +82,7 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
         <article
             data-testid="action-card"
             onClick={handleNavigateToDetails}
-            className="rounded-2xl border border-border bg-card p-5 sm:p-6 relative overflow-hidden group shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 flex flex-col justify-between gap-4 text-left h-full cursor-pointer"
+            className="rounded-2xl border border-border bg-card p-5 sm:p-6 relative overflow-hidden group shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 flex flex-col justify-between gap-4 text-left h-full cursor-pointer"
         >
             <div className="absolute -top-14 -right-14 h-32 w-32 rounded-full bg-primary-container/5 blur-2xl pointer-events-none group-hover:bg-primary-container/10 transition-colors" />
 

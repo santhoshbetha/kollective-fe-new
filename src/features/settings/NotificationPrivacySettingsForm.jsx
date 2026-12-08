@@ -128,7 +128,7 @@ export function NotificationPrivacySettingsForm() {
                 </div>
             )}
 
-            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm divide-y divide-border">
+            <section className="rounded-2xl border border-border bg-card p-5 shadow-none dark:shadow-sm divide-y divide-border">
                 <div className="mb-1 flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-text-secondary">
                     <Bell className="h-4 w-4 text-primary-container" />
                     Civic activity alerts
@@ -164,7 +164,7 @@ export function NotificationPrivacySettingsForm() {
                 />
             </section>
 
-            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm divide-y divide-border">
+            <section className="rounded-2xl border border-border bg-card p-5 shadow-none dark:shadow-sm divide-y divide-border">
                 <div className="mb-1 flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-text-secondary">
                     <Eye className="h-4 w-4 text-primary-container" />
                     Local jurisdiction visibility

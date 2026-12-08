@@ -47,7 +47,7 @@ export function PostBusinessProposalPage() {
     if (isOrg) {
         return (
             <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-                <div className="p-8 rounded-2xl bg-surface-container border border-outline-variant shadow-sm space-y-4">
+                <div className="p-8 rounded-2xl bg-card border border-border shadow-none dark:shadow-sm space-y-4">
                     <span className="material-symbols-outlined text-4xl text-amber-500">lock</span>
                     <h2 className="text-2xl font-bold text-text-primary">Personal Profile Required</h2>
                     <p className="text-text-secondary text-sm">
@@ -230,7 +230,7 @@ export function PostBusinessProposalPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 {/* 📋 Left Column Content Block Shell */}
                 <div className="lg:col-span-8">
-                    <div className="bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-6 relative overflow-hidden">
+                    <div className="bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-6 relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-primary-container/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
 
                         <form onSubmit={handleSubmit} className="space-y-6 text-left">
@@ -503,7 +503,7 @@ export function PostBusinessProposalPage() {
                 <aside className="lg:col-span-4 space-y-6">
 
                     {/* Proposal Image Upload & Preview Card */}
-                    <section className="bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-4 text-left">
+                    <section className="bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-4 text-left">
                         <div className="flex items-center justify-between">
                             <h3 className="font-headline-md text-sm font-bold uppercase tracking-wider text-text-primary dark:text-white font-mono select-none">
                                 Proposal Image
@@ -542,7 +542,7 @@ export function PostBusinessProposalPage() {
                     </section>
 
                     {/* Visual Strategy Layout Card */}
-                    <div className="bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 overflow-hidden group text-left select-none animate-in fade-in duration-200">
+                    <div className="bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 overflow-hidden group text-left select-none animate-in fade-in duration-200">
                         <div className="relative h-44 w-full bg-black/40 overflow-hidden border-b border-white/5">
                             <img
                                 alt="Strategy Preview"
@@ -635,7 +635,7 @@ export function PostBusinessProposalPage() {
                     </div>
 
                     {/* Proposal Guidelines Checklist */}
-                    <div className="bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-4 text-left select-none font-sans">
+                    <div className="bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-4 text-left select-none font-sans">
                         <div className="flex items-center justify-between font-mono">
                             <h4 className="text-sm sm:text-base font-bold tracking-wide text-foreground">Proposal Guidelines</h4>
                             <span className="material-symbols-outlined text-text-secondary text-base">info</span>

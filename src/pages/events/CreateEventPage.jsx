@@ -309,7 +309,7 @@ export function CreateEventPage() {
                     )}
                 </div>
 
-                <div className="w-full max-w-sm mx-auto bg-black/[0.01] dark:bg-surface-container rounded-2xl p-4 shadow-xl flex flex-col gap-3">
+                <div className="w-full max-w-sm mx-auto bg-muted/40 dark:bg-surface-container rounded-2xl p-4 shadow-none dark:shadow-xl flex flex-col gap-3">
                     <div className="flex justify-between items-center text-[14px] font-mono font-bold uppercase tracking-wider text-text-secondary select-none">
                         <span className="flex items-center gap-1.5"><UploadCloud className="w-4 h-4 text-primary-container" /> Aspect Preview</span>
                         <button
@@ -359,7 +359,7 @@ export function CreateEventPage() {
             {/* Master Event Form */}
             <form onSubmit={handleCreate} className="space-y-6 font-sans">
                 {/* Scope & posting identity */}
-                <section className="bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-5 text-left">
+                <section className="bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-5 text-left">
                     <div className="flex items-center gap-3 pb-3 border-b border-border select-none">
                         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">01</span>
                         <div className="w-8 h-8 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
@@ -431,7 +431,7 @@ export function CreateEventPage() {
                     </div>
                 </section>
                 {/* Event Details: Title & Description Card */}
-                <section className="bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-5 text-left">
+                <section className="bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-5 text-left">
                     <div className="flex items-center gap-3 pb-3 border-b border-border select-none">
                         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">02</span>
                         <div className="w-8 h-8 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
@@ -521,7 +521,7 @@ export function CreateEventPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start font-sans">
 
                     {/* Classification Grid Card */}
-                    <section className="bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-4 h-full">
+                    <section className="bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-4 h-full">
                         <div className="flex items-center gap-3 pb-3 border-b border-border select-none">
                             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">03</span>
                             <div className="w-8 h-8 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
@@ -604,7 +604,7 @@ export function CreateEventPage() {
                         </div>
                     </section>
                     {/* Timing Schedules Section Layout Card */}
-                    <section className="bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-4 h-full">
+                    <section className="bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-4 h-full">
                         <div className="flex items-center gap-3 pb-3 border-b border-border select-none">
                             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">04</span>
                             <div className="w-8 h-8 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
@@ -760,7 +760,7 @@ export function CreateEventPage() {
                     </section>
                 </div>
                 {/* 📍 Location Logistics & Seating Capacity Section Card */}
-                <section className="bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-5 text-left">
+                <section className="bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 p-5 sm:p-6 space-y-5 text-left">
                     <div className="flex items-center justify-between pb-3 border-b border-border">
                         <div className="flex items-center gap-3 select-none">
                             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-white text-[11px] font-black font-mono shrink-0">05</span>

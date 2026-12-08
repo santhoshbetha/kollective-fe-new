@@ -416,7 +416,7 @@ export function EventsFeed({ navigate }) {
                     <span className="material-symbols-outlined text-3xl">location_off</span>
                 </div>
                 <div className="space-y-2">
-                    <h2 className="text-2xl font-black text-text-primary tracking-tight">Events Access Restricted</h2>
+                    <h2 className="text-2xl font-serif font-bold text-foreground tracking-tight">Events Access Restricted</h2>
                     <p className="text-text-secondary text-sm">Please provide your State or Street Address in settings to unlock local event discovery.</p>
                 </div>
                 <button type="button" onClick={() => navigate('/settings?tab=index')} className="px-6 py-3 bg-primary-container text-white font-bold rounded-xl cursor-pointer border-none">
@@ -443,8 +443,8 @@ export function EventsFeed({ navigate }) {
                         <MapPinned className="w-3.5 h-3.5" />
                         <span>Local → National Civic Calendar</span>
                     </div>
-                    <h1 className="text-2xl sm:text-3xl font-black flex items-center gap-2.5 text-text-primary tracking-tight font-headline-lg">
-                        Discover Events <span className="text-xl">🎉</span>
+                    <h1 className="text-2xl sm:text-3xl font-serif font-bold flex items-center gap-2.5 text-foreground tracking-tight">
+                        Discover Events
                     </h1>
                     <p className="text-text-secondary mt-1 font-medium text-sm sm:text-base max-w-xl">
                         Upcoming town halls, rallies, co-op meetings, and community gatherings across your local constituencies and city.
@@ -499,7 +499,7 @@ export function EventsFeed({ navigate }) {
             </div>
 
             {/* Scope pills + in-memory sorting: loads instantly, no Search click required */}
-            <div className="mb-5 flex flex-col xl:flex-row xl:items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 shadow-sm">
+            <div className="mb-5 flex flex-col xl:flex-row xl:items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 shadow-none dark:shadow-sm">
                 <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar" role="tablist" aria-label="Event scope">
                     {[
                         { id: 'all', label: 'All', Icon: Globe2 },
@@ -545,7 +545,7 @@ export function EventsFeed({ navigate }) {
             </div>
 
             {/* Collapsible Search/Filter Card Accordion Container */}
-            <section className={cn("mb-12 bg-surface-container border border-black/10 dark:border-white/10 rounded-2xl shadow-sm font-sans", isSearchExpanded ? "overflow-visible" : "overflow-hidden")}>
+            <section className={cn("mb-12 bg-card border border-border rounded-2xl shadow-none dark:shadow-sm font-sans", isSearchExpanded ? "overflow-visible" : "overflow-hidden")}>
                 <button
                     type="button"
                     data-testid="find-events-accordion"
@@ -893,12 +893,12 @@ export function EventsFeed({ navigate }) {
             )}
             {viewMode === 'calendar' && (
                 /* 📅 Localized Interactive Month Calendar Display Grid Matrix */
-                <section className="bg-surface-container rounded-2xl border border-black/10 dark:border-white/10 shadow-sm overflow-hidden animate-in fade-in duration-300">
+                <section className="bg-card rounded-2xl border border-border shadow-none dark:shadow-sm overflow-hidden animate-in fade-in duration-300">
 
                     {/* Calendar Navigation Panel Header */}
                     <div className="px-8 py-6 border-b border-black/10 dark:border-white/10 flex items-center justify-between select-none">
                         <div className="flex items-center gap-6">
-                            <h2 className="text-xl md:text-2xl font-black text-text-primary tracking-tight">{displayMonthName} {currentYear}</h2>
+                            <h2 className="text-xl md:text-2xl font-serif font-bold text-foreground tracking-tight">{displayMonthName} {currentYear}</h2>
                             <button
                                 type="button"
                                 onClick={handleToday}

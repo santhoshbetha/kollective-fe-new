@@ -49,47 +49,47 @@
     --on-error-container: #991b1b;
 
     /* --- Semantic Interface Layers --- */
-    --background: #f7f7f5;
-    --on-background: #18181b;
-    --text-primary: #18181b;
-    --text-secondary: #52525b;
-    --foreground: #18181b;
+    --background: #f9f8f6;
+    --on-background: #1d1d22;
+    --text-primary: #1d1d22;
+    --text-secondary: #5c5c66;
+    --foreground: #1d1d22;
     --card: #ffffff;
-    --card-foreground: #18181b;
+    --card-foreground: #1d1d22;
     --popover: #ffffff;
-    --popover-foreground: #18181b;
-    --muted: #f1f1ee;
-    --muted-foreground: #52525b;
+    --popover-foreground: #1d1d22;
+    --muted: #f1efea;
+    --muted-foreground: #5c5c66;
     --accent: #fff1f2;
     --accent-foreground: #881337;
     --destructive: #dc2626;
     --destructive-foreground: #ffffff;
-    --border: #e4e4e7;
-    --input: #e4e4e7;
+    --border: #e5e3dd;
+    --input: #dddad3;
     --ring: #c80d44;
     --chart-1: #c80d44;
     --chart-2: #d97706;
-    --chart-3: #18181b;
+    --chart-3: #1d1d22;
     --chart-4: #2563eb;
     --chart-5: #9f1239;
-    --outline: #d4d4d8;
-    --outline-variant: #e4e4e7;
+    --outline: #d6d3cb;
+    --outline-variant: #e5e3dd;
 
     /* --- Surface Structure Levels --- */
     --surface: #ffffff;
-    --surface-dim: #e4e4e7;
+    --surface-dim: #e5e3dd;
     --surface-bright: #ffffff;
-    --surface-variant: #f7f7f5;
+    --surface-variant: #f9f8f6;
     --surface-ink: #ffffff;
     --surface-tint: #c80d44;
     --surface-crimson-low: #fff1f2;
     --surface-container-lowest: #ffffff;
-    --surface-container-low: #fafaf8;
+    --surface-container-low: #f4f2ee;
     --surface-container: #ffffff;
-    --surface-container-high: #f1f1ee;
-    --surface-container-highest: #e4e4e7;
-    --inverse-surface: #18181b;
-    --inverse-on-surface: #f7f7f5;
+    --surface-container-high: #f1efea;
+    --surface-container-highest: #e5e3dd;
+    --inverse-surface: #1d1d22;
+    --inverse-on-surface: #f9f8f6;
 }
 
 .dark {
@@ -408,7 +408,7 @@
     background: var(--surface-container);
     backdrop-filter: blur(12px);
     border: 1px solid var(--outline-variant);
-    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03) !important;
+    box-shadow: none !important;
 }
 
 .dark .glass-card {
@@ -420,36 +420,26 @@
 .glass-panel {
     background: var(--surface-container);
     border: 1px solid var(--outline-variant);
-    box-shadow: 0 2px 8px 0 rgba(15, 23, 42, 0.04) !important;
+    box-shadow: none !important;
 }
 
 .dark .glass-panel {
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
 }
 
-/* Crisp modern elevation shadows in light mode */
-html:not(.dark) .shadow-sm {
-    box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04) !important;
-}
-
-html:not(.dark) .shadow {
-    box-shadow: 0 2px 4px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.03) !important;
-}
-
-html:not(.dark) .shadow-md {
-    box-shadow: 0 4px 10px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04) !important;
-}
-
-html:not(.dark) .shadow-lg {
-    box-shadow: 0 10px 20px -3px rgba(15, 23, 42, 0.07), 0 4px 6px -4px rgba(15, 23, 42, 0.04) !important;
-}
-
-html:not(.dark) .shadow-xl {
-    box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04) !important;
-}
-
-html:not(.dark) .shadow-2xl {
-    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.12) !important;
+/* Flat editorial surfaces in Light Mode: cards sit flush with the page canvas.
+   `shadow-sm` / `shadow-md` / `shadow-lg` (and their hover/group variants) are
+   neutralised so nothing floats like a raised box. True overlays (modals,
+   drawers, popovers, toasts) keep `shadow-xl` / `shadow-2xl` for separation.
+   Dark Mode is intentionally left untouched. */
+html:not(.dark) [class~="shadow-sm"],
+html:not(.dark) [class~="shadow"],
+html:not(.dark) [class~="shadow-md"],
+html:not(.dark) [class~="shadow-lg"],
+html:not(.dark) [class*=":shadow-sm"],
+html:not(.dark) [class*=":shadow-md"],
+html:not(.dark) [class*=":shadow-lg"] {
+    box-shadow: none !important;
 }
 
 .crimson-glow {

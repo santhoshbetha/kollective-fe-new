@@ -195,12 +195,12 @@ export const LocalBusinessesPage = () => {
 
     if (!canAccessBusinesses) {
         return (
-            <div className="max-w-[700px] mx-auto my-16 p-8 bg-[#141414] border border-[#262626] rounded-2xl shadow-2xl text-center space-y-6 animate-in fade-in duration-200">
+            <div className="max-w-[700px] mx-auto my-16 p-8 bg-card dark:bg-[#141414] border border-border dark:border-[#262626] rounded-2xl shadow-none dark:shadow-2xl text-center space-y-6 animate-in fade-in duration-200">
                 <div className="w-16 h-16 rounded-2xl bg-primary-container/10 border border-primary-container/20 flex items-center justify-center mx-auto text-primary-container">
                     <span className="material-symbols-outlined text-3xl">location_off</span>
                 </div>
                 <div className="space-y-2">
-                    <h2 className="text-2xl font-black text-text-primary tracking-tight">Local Businesses Access Restricted</h2>
+                    <h2 className="text-2xl font-serif font-bold text-foreground tracking-tight">Local Businesses Access Restricted</h2>
                     <p className="text-text-secondary text-sm leading-relaxed max-w-md mx-auto">
                         To discover local businesses and proposals in your neighborhood, please opt-in and provide either your <span className="font-bold text-text-primary">State / Province</span> or <span className="font-bold text-text-primary">Street Address</span> in your Account Settings.
                     </p>
@@ -241,7 +241,7 @@ export const LocalBusinessesPage = () => {
 
                     <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
                         <div>
-                            <h1 className="font-headline-lg text-2xl sm:text-3xl font-black text-text-primary tracking-tight">
+                            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight">
                                 {activeTab === 'businesses' ? 'Local Businesses' : 'Business Proposals'}
                             </h1>
                             <p className="font-body-md text-sm sm:text-base text-text-secondary leading-relaxed max-w-2xl mt-1">
@@ -314,7 +314,7 @@ export const LocalBusinessesPage = () => {
                 </div>
 
                 {/* Collapsible Search & Filter Accordion Card */}
-                <section className={cn("mb-8 bg-surface-container border border-black/10 dark:border-white/10 rounded-2xl shadow-sm font-sans transition-all", isSearchExpanded ? "overflow-visible" : "overflow-hidden")}>
+                <section className={cn("mb-8 bg-card border border-border rounded-2xl shadow-none dark:shadow-sm font-sans transition-all", isSearchExpanded ? "overflow-visible" : "overflow-hidden")}>
                     {/* Accordion Trigger Header */}
                     <button
                         type="button"

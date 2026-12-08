@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToggleEventInterest } from '../../features/events/useEventsFeature';
 import { getDisplayLocation } from '../../utils/eventUtils';
@@ -27,7 +27,7 @@ export const EventCard = ({ event, onInterestToggle, isPending }) => {
     return (
         <article
             onClick={() => navigate(`/events/${event?.id}`)}
-            className="event-card group bg-card border border-border rounded-2xl shadow-sm hover:border-primary/40 hover:shadow-md transition-all duration-200 overflow-hidden cursor-pointer flex flex-col justify-between h-full"
+            className="event-card group bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 overflow-hidden cursor-pointer flex flex-col justify-between h-full"
         >
             <div>
                 {/* Compact Image Header */}

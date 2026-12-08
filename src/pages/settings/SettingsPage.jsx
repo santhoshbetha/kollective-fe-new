@@ -172,7 +172,7 @@ export const SettingsPage = () => {
                     isSidebarCollapsed ? "lg:justify-center" : ""
                 )}>
                     <div className={isSidebarCollapsed ? "lg:hidden" : ""}>
-                        <h1 className="text-2xl font-black text-text-primary tracking-tight">{t('settings_title')}</h1>
+                        <h1 className="text-2xl font-serif font-bold text-foreground tracking-tight">{t('settings_title')}</h1>
                         <p className="text-sm text-text-secondary mt-0.5 font-medium">Control node parameters and profile locks</p>
                     </div>
 
@@ -196,7 +196,7 @@ export const SettingsPage = () => {
                     </button>
                 </div>
 
-                <div className="flex flex-col gap-1.5 bg-card border border-border p-2 shadow-sm rounded-xl">
+                <div className="flex flex-col gap-1.5 bg-card border border-border p-2 rounded-xl shadow-none dark:shadow-sm">
                     {settingsMenu.map((menuItem, menuIndex) => {
                         const isTabActive = activeSettingsTab === menuItem.id;
                         const showSection = menuItem.section && settingsMenu[menuIndex - 1]?.section !== menuItem.section;
@@ -242,7 +242,7 @@ export const SettingsPage = () => {
             </div>
 
             {/* Right Hand Dynamic Settings Sub-Form Canvas Area */}
-            <div className="flex-1 min-w-0 bg-card border border-border p-6 sm:p-8 shadow-sm relative min-h-[500px] rounded-xl w-full">
+            <div className="flex-1 min-w-0 bg-card border border-border p-6 sm:p-8 relative min-h-[500px] rounded-2xl w-full shadow-none dark:shadow-sm">
                 {activeSettingsTab !== 'index' && (
                     <button
                         type="button"

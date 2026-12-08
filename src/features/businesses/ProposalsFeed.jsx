@@ -16,7 +16,7 @@ const proposalsGridComponents = { Footer: ProposalsGridFooter };
 
 // Pulse skeleton loader panel
 const ProposalSkeleton = () => (
-    <div className="rounded-2xl border border-border bg-card p-5 animate-pulse space-y-5 shadow-sm">
+    <div className="rounded-2xl border border-border bg-card p-5 animate-pulse space-y-5 shadow-none dark:shadow-sm">
         <div className="flex justify-between items-center">
             <div className="w-12 h-12 bg-surface-container rounded-xl" />
             <div className="h-6 bg-surface-container rounded w-16" />
@@ -67,7 +67,7 @@ export function ProposalsFeed({
     const localLabel = [effectiveUserCity, effectiveUserState].filter(Boolean).join(', ') || 'your local area';
 
     const header = (
-        <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-none dark:shadow-sm space-y-4">
             <div className="space-y-1 min-w-0">
                 <div className="inline-flex items-center gap-2 rounded-full border border-primary-container/25 bg-primary-container/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-primary-container">
                     <MapPin className="w-3.5 h-3.5" />
@@ -104,7 +104,7 @@ export function ProposalsFeed({
         return (
             <div className="space-y-4 pb-20">
                 {header}
-                <div className="rounded-2xl border border-border bg-card p-10 sm:p-12 text-center shadow-sm select-none space-y-4">
+                <div className="rounded-2xl border border-border bg-card p-10 sm:p-12 text-center shadow-none dark:shadow-sm select-none space-y-4">
                     <FlagEmptyIcon />
                     <p className="font-bold text-foreground text-base">
                         No local proposals found in {localLabel}
@@ -133,7 +133,7 @@ export function ProposalsFeed({
             {/* Suggested focus areas & anti-monopoly guidance */}
             <div
                 data-testid="anti-monopoly-banner"
-                className="p-6 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20 shadow-lg space-y-4 text-left select-none animate-in fade-in duration-200"
+                className="p-6 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20 shadow-none dark:shadow-lg space-y-4 text-left select-none animate-in fade-in duration-200"
             >
                 <div className="flex items-center gap-2 text-amber-800 dark:text-amber-400 font-bold text-xs uppercase tracking-wider font-mono">
                     <span className="material-symbols-outlined text-base">lightbulb</span>
