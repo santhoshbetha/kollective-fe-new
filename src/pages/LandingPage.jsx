@@ -20,6 +20,9 @@ import {
 import { useStore } from '../store/useStore';
 import { cn } from '../lib/utils';
 
+// Phase 2: flip to true when Local Businesses and Grassroots Organizing go public.
+const SHOW_ECOSYSTEM_CONTRAST = false;
+
 export const LandingPage = () => {
     const theme = useStore((s) => s.theme);
     const toggleTheme = useStore((s) => s.toggleTheme);
@@ -116,13 +119,13 @@ export const LandingPage = () => {
                         </button>
                         <Link
                             to="/login"
-                            className="px-4 py-2.5 rounded-full text-text-primary hover:bg-black/5 dark:hover:bg-white/10 font-bold text-xs uppercase tracking-wider transition-colors"
+                            className="px-4 py-2.5 rounded-lg text-text-primary hover:bg-black/5 dark:hover:bg-white/10 font-bold text-xs uppercase tracking-wider transition-colors"
                         >
                             Log In
                         </Link>
                         <Link
                             to="/create-account"
-                            className="px-6 py-2.5 rounded-full bg-[#CC033B] hover:bg-[#a3022f] text-white font-bold text-xs uppercase tracking-wider transition-colors shadow-sm"
+                            className="px-6 py-2.5 rounded-lg bg-[#CC033B] hover:bg-[#a3022f] text-white border-2 border-[#8f0229] font-bold text-xs uppercase tracking-wider transition-colors shadow-sm"
                         >
                             Join Kollective
                         </Link>
@@ -135,53 +138,53 @@ export const LandingPage = () => {
                 <section className="relative overflow-hidden pt-20 pb-32 md:pt-32 md:pb-48 w-full border-b dark:border-white/5 border-black/5">
                     <div className={cn(
                         "absolute inset-0 z-0 pointer-events-none select-none",
-                        isLight ? 'opacity-60' : 'opacity-45'
+                        isLight ? 'opacity-45' : 'opacity-30'
                     )}>
                         <img
                             alt="Collective Power Graphic"
                             className="w-full h-full object-cover"
-                            src={isLight ? '/people-light-bg.png' : '/people-dark-bg.png'}
+                            src={!isLight ? '/people-light-bg.png' : '/people-dark-bg.png'}
                         />
                         <div className={cn(
                             "absolute inset-0",
                             isLight
                                 ? 'bg-gradient-to-b from-background/10 via-background/40 to-background'
-                                : 'bg-gradient-to-b from-background/30 via-background/60 to-background'
+                                : 'bg-gradient-to-b from-black/20 via-black/45 to-background'
                         )}></div>
                     </div>
 
                     <div className="max-w-[1280px] mx-auto px-6 md:px-12 relative z-10 text-center">
-                        <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full mb-8 bg-[#CC033B] text-white border border-[#CC033B] shadow-sm select-none">
-                            <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                        <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full mb-8 bg-[#CC033B] dark:bg-amber-400 text-white dark:text-black border border-[#CC033B] dark:border-amber-500 shadow-sm select-none">
+                            <span className="w-2 h-2 rounded-full bg-white dark:bg-black animate-pulse"></span>
                             <span className="font-label-sm uppercase tracking-widest text-sm font-bold">
                                 The Voice of the People
                             </span>
-                            <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                            <span className="w-2 h-2 rounded-full bg-white dark:bg-black animate-pulse"></span>
                         </div>
 
                         <h1 className="font-display-lg text-6xl md:text-8xl text-foreground mb-6 leading-none max-w-5xl mx-auto tracking-tighter font-black select-none"
                             style={{ fontFamily: "Protest Riot, sans-serif" }}>
                             Kollective
-                            <span className="block mt-5 font-sans font-black tracking-tight uppercase text-2xl md:text-5xl text-[#CC033B]">
+                            <span className="block mt-5 font-sans font-black tracking-tight uppercase text-2xl md:text-5xl text-[#CC033B] dark:text-amber-400">
                                 Of the people, for the people
                             </span>
                         </h1>
 
                         <p className="font-body-lg text-on-surface font-medium mb-12 max-w-3xl mx-auto leading-relaxed text-xl bg-white/50 dark:bg-black/30 backdrop-blur-md border border-white/30 dark:border-white/10 p-6 sm:p-8 rounded-2xl font-sans shadow-none">
-                            If 'X', 'Threads' and 'Truth' feel like someone's private property and decentralized apps leave us disconnected, <strong className="font-black text-foreground">Kollective</strong> is where we stand united to reclaim our <span className="font-black tracking-wide underline underline-offset-4 decoration-2 text-[#CC033B] decoration-[#CC033B]">"Voice"</span>—because we are <span className="text-[#CC033B] font-extrabold">stronger together</span>.
+                            If 'X', 'Threads' and 'Truth' feel like someone's private property and decentralized apps leave us disconnected, <strong className="font-black text-foreground">Kollective</strong> is where we stand united to reclaim our <span className="font-black tracking-wide underline underline-offset-4 decoration-2 text-[#CC033B] decoration-[#CC033B] dark:text-amber-400 dark:decoration-amber-400">"Voice"</span>—because we are <span className="text-[#CC033B] dark:text-amber-400 font-extrabold">stronger together</span>.
                         </p>
 
                         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 select-none font-sans">
                             <Link
                                 to="/create-account"
-                                className="inline-flex items-center justify-center gap-2 px-10 py-4 text-base font-black bg-[#CC033B] hover:bg-[#a3022f] text-white rounded-full transition-all active:scale-95 shadow-lg shadow-[#CC033B]/20 uppercase tracking-wider"
+                                className="inline-flex items-center justify-center gap-2 px-10 py-4 text-base font-extrabold uppercase tracking-wider bg-amber-400 hover:bg-amber-300 text-black border-2 border-amber-500/80 rounded-lg transition-all active:scale-95 shadow-lg shadow-amber-500/15"
                             >
                                 Join the Kollective
                                 <ArrowRight className="w-5 h-5" />
                             </Link>
                             <Link
                                 to="/login"
-                                className="inline-flex items-center justify-center gap-2 px-10 py-4 text-base font-black bg-transparent hover:bg-black/5 dark:hover:bg-white/10 text-text-primary border border-border rounded-full transition-all active:scale-95 uppercase tracking-wider"
+                                className="inline-flex items-center justify-center gap-2 px-10 py-4 text-base font-bold uppercase tracking-wider rounded-lg border-2 border-foreground/25 hover:border-amber-400/70 bg-background/60 backdrop-blur-sm text-text-primary transition-all active:scale-95"
                             >
                                 Sign In
                             </Link>
@@ -190,6 +193,7 @@ export const LandingPage = () => {
                 </section>
 
                 {/* Corporate Platforms vs. The Kollective Way */}
+                {SHOW_ECOSYSTEM_CONTRAST && (
                 <section className="py-24 bg-background border-b dark:border-white/5 border-black/5 w-full">
                     <div className="max-w-[1280px] mx-auto px-6 md:px-12">
                         <div className="text-center mb-14 select-none">
@@ -237,6 +241,7 @@ export const LandingPage = () => {
                         </div>
                     </div>
                 </section>
+                )}
 
                 {/* Pillars / Features Bento Grid */}
                 <section className="py-24 bg-background border-b dark:border-white/5 border-black/5 w-full">
@@ -254,7 +259,7 @@ export const LandingPage = () => {
                                     id={id}
                                     className="p-8 bg-card border border-border rounded-2xl shadow-none hover:border-[#CC033B]/40 transition-all text-left"
                                 >
-                                    <div className="w-12 h-12 rounded-xl bg-[#CC033B]/10 border border-[#CC033B]/20 flex items-center justify-center mb-6 text-[#CC033B]">
+                                    <div className="w-12 h-12 rounded-xl bg-[#CC033B]/10 border border-[#CC033B]/20 flex items-center justify-center mb-6 text-[#CC033B] dark:bg-amber-400/10 dark:border-amber-400/20 dark:text-amber-400">
                                         <Icon className="w-6 h-6" />
                                     </div>
                                     <h3 className="text-text-primary mb-3 font-black text-xl tracking-tight">
@@ -285,7 +290,7 @@ export const LandingPage = () => {
                             <div className="relative z-10 select-none">
                                 <Link
                                     to="/create-account"
-                                    className="inline-flex items-center justify-center gap-2 px-12 py-5 bg-[#CC033B] hover:bg-[#a3022f] text-white rounded-full font-bold transition-all active:scale-95 shadow-lg shadow-[#CC033B]/20 uppercase text-sm tracking-wider"
+                                    className="inline-flex items-center justify-center gap-2 px-12 py-5 bg-[#CC033B] hover:bg-[#a3022f] text-white border-2 border-[#8f0229] rounded-lg font-bold transition-all active:scale-95 shadow-lg shadow-[#CC033B]/20 uppercase text-sm tracking-wider"
                                 >
                                     Join the Kollective Today
                                     <ArrowRight className="w-5 h-5" />
@@ -299,7 +304,7 @@ export const LandingPage = () => {
                 <section className="py-24 bg-background w-full">
                     <div className="max-w-[1280px] mx-auto px-6 md:px-12">
                         <div className="text-center mb-16 select-none font-sans">
-                            <h2 className="text-[#CC033B] mb-3 font-black text-4xl uppercase tracking-tight">
+                            <h2 className="text-[#CC033B] dark:text-amber-400 mb-3 font-black text-4xl uppercase tracking-tight">
                                 Frequently Asked Questions
                             </h2>
                             <p className="text-text-secondary text-lg font-medium">
@@ -319,8 +324,8 @@ export const LandingPage = () => {
                                         <div className="flex justify-between items-center select-none gap-4">
                                             <h3 className="text-text-primary font-extrabold text-lg tracking-tight">{faq.q}</h3>
                                             {isOpen
-                                                ? <ChevronUp className="w-5 h-5 shrink-0 text-[#CC033B] transition-colors" />
-                                                : <ChevronDown className="w-5 h-5 shrink-0 text-text-secondary group-hover:text-[#CC033B] transition-colors" />}
+                                                ? <ChevronUp className="w-5 h-5 shrink-0 text-[#CC033B] dark:text-amber-400 transition-colors" />
+                                                : <ChevronDown className="w-5 h-5 shrink-0 text-text-secondary group-hover:text-[#CC033B] dark:group-hover:text-amber-400 transition-colors" />}
                                         </div>
                                         {isOpen && (
                                             <p className="mt-4 text-text-secondary text-base sm:text-lg leading-relaxed border-t border-border pt-4 animate-in fade-in duration-200">
