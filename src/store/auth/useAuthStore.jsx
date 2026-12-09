@@ -69,6 +69,8 @@ export const DEFAULT_MOCK_USER = {
     ]
 };
 
+const EXPLICIT_LOGOUT_KEY = 'kollective_explicit_logout';
+
 const getInitialAuthState = () => {
     if (typeof localStorage === 'undefined') {
         return { token: null, user: null, isAuthenticated: false, activeAccount: null };
@@ -77,7 +79,7 @@ const getInitialAuthState = () => {
     const userStr = localStorage.getItem('auth_user');
     let user = null;
     if (userStr) {
-        try { user = JSON.parse(userStr); } catch (_) {}
+        try { user = JSON.parse(userStr); } catch { /* ignore malformed cached user */ }
     }
     return {
         token,
@@ -112,7 +114,10 @@ export const useAuthStore = create(
             // 🚀 3. IMMER ACTION MUTATORS (Character-Safe Session Lifecycle Controls)
             // =========================================================================
 
-            setSession: (token, user) =>
+            setSession: (token, user) => {
+                if (token && typeof localStorage !== 'undefined') {
+                    localStorage.removeItem(EXPLICIT_LOGOUT_KEY);
+                }
                 set((state) => {
                     state.token = token;
                     state.user = user;
@@ -122,7 +127,8 @@ export const useAuthStore = create(
                     if (!state.activeAccount || state.activeAccount.type === 'personal') {
                         state.activeAccount = buildPersonalAccount(user);
                     }
-                }),
+                });
+            },
 
             setAuthContext: (token, activeAccount, permissions) =>
                 set((state) => {
@@ -217,7 +223,7 @@ export const useAuthStore = create(
                                 Authorization: `Bearer ${token}`
                             }
                         }).catch(() => {});
-                    } catch (e) {
+                    } catch {
                         // Ignore network errors on logout
                     }
                 }
@@ -244,7 +250,13 @@ export const useAuthStore = create(
                 // 4. Force state persistence layer to thoroughly purge browser disk arrays
                 useAuthStore.persist.clearStorage();
 
-                // 5. 🔐 Purge zero-knowledge active session cryptographic private key
+                // 5. Remember this was an explicit logout so dev mock auth does
+                // not silently sign the user back in on the next reload.
+                if (typeof localStorage !== 'undefined') {
+                    localStorage.setItem(EXPLICIT_LOGOUT_KEY, '1');
+                }
+
+                // 6. 🔐 Purge zero-knowledge active session cryptographic private key
                 localStorage.removeItem('active_session_private_key');
             },
 
@@ -276,7 +288,10 @@ export const useAuthStore = create(
                     const currentState = state || useAuthStore.getState() || {};
                     const updates = { isHydrated: true };
                     const isAuthRoute = typeof window !== 'undefined' && ['/login', '/signup', '/register'].some(p => window.location.pathname.startsWith(p));
-                    const isDev = import.meta.env.DEV && import.meta.env.VITE_DISABLE_MOCK_AUTH !== 'true' && !isAuthRoute;
+                    const explicitlyLoggedOut =
+                        typeof localStorage !== 'undefined' &&
+                        localStorage.getItem(EXPLICIT_LOGOUT_KEY) === '1';
+                    const isDev = import.meta.env.DEV && import.meta.env.VITE_DISABLE_MOCK_AUTH !== 'true' && !isAuthRoute && !explicitlyLoggedOut;
 
                     if (isDev) {
                         // If app started fresh in dev/mock environment, seed default user metrics
@@ -316,7 +331,7 @@ export const useAuthStore = create(
                                     updates.user = parsedUser;
                                     updates.isAuthenticated = true;
                                     updates.activeAccount = currentState.activeAccount || buildPersonalAccount(parsedUser);
-                                } catch (_) {
+                                } catch {
                                     updates.token = null;
                                     updates.user = null;
                                     updates.isAuthenticated = false;

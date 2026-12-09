@@ -1,26 +1,30 @@
 // components/ProtectedRoute.jsx
-import React from 'react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet } from 'react-router-dom';
 import { useAuthStore } from '../store/auth/useAuthStore';
 
-export function ProtectedRoute({ allowedRoles }) {
+/**
+ * Authenticated route guard.
+ *
+ * - Waits for the persisted auth session to hydrate before deciding, so a
+ *   valid logged-in page reload is never falsely redirected.
+ * - Redirects unauthenticated visitors to the public Home/Landing page (`/`).
+ */
+export function ProtectedRoute() {
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-    const location = useLocation();
+    const isHydrated = useAuthStore((state) => state.isHydrated);
+    const user = useAuthStore((state) => state.user);
 
-    // 1. Enforce Authentication
-    //  if (!isAuthenticated) {
-    // Redirect them to the /login page, but save the current location they 
-    // were trying to go to so we can send them back after they log in.
-    //      return <Navigate to="/login" state={{ from: location }} replace />;
-    // }
+    if (!isHydrated) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-surface">
+                <div className="w-8 h-8 rounded-full border-2 border-primary-container border-t-transparent animate-spin" />
+            </div>
+        );
+    }
 
-    // 2. Enforce Role-Based Access Control (RBAC)
-    // If allowedRoles is provided, make sure the user's role matches one of them
-    //if (allowedRoles && !allowedRoles.includes(user?.role)) {
-    //    // Redirect to an unauthorized fallback page or home
-    //    return <Navigate to="/unauthorized" replace />;
-    //}
+    if (!isAuthenticated || !user) {
+        return <Navigate to="/" replace />;
+    }
 
-    // Render child matching routes securely
     return <Outlet />;
 }

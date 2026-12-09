@@ -159,14 +159,19 @@ export default function App() {
                   {/* Events Flow */}
                   <Route path="/events" element={<EventsPage />} />
                   <Route path="/calendar" element={<CalendarPage />} />
+                  <Route path="/schedule" element={<Navigate to="/calendar" replace />} />
+                  <Route path="/my-schedule" element={<Navigate to="/calendar" replace />} />
+                  <Route path="/events/new" element={<Navigate to="/events/create" replace />} />
                   <Route path="/events/create" element={<CreateEventPage />} />
                   <Route path="/events/:id/edit" element={<EditEventPage />} />
                   <Route path="/events/:id" element={<EventDetailsPage />} />
 
                   {/* Local Businesses Routes */}
                   <Route path="/businesses" element={<LocalBusinessesPage />} />
+                  <Route path="/businesses/new" element={<Navigate to="/businesses/register" replace />} />
                   <Route path="/businesses/register" element={<PostBusinessPage />} />
                   <Route path="/businesses/propose" element={<PostBusinessProposalPage />} />
+                  <Route path="/businesses/proposals" element={<Navigate to="/businesses" replace />} />
                   <Route path="/businesses/:id/edit" element={<EditBusinessPage />} />
                   <Route path="/businesses/:id" element={<BusinessDetailsPage />} />
                   <Route path="/proposals/:id" element={<BusinessProposalDetailsPage />} />

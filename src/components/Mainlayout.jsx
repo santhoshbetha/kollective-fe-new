@@ -85,12 +85,14 @@ export const MainLayout = () => {
     const navItems = [
         { name: 'Home', path: '/home', icon: 'home' },
         { name: 'Communities', path: '/communities', icon: 'communities' },
-        ...(canAccessLocalizedFeatures ? [{ name: 'Events', path: '/events', icon: 'calendar_today' }] : []),
-        ...(canAccessLocalizedFeatures ? [{ name: 'My Schedule', path: '/calendar', icon: 'event_available' }] : []),
+        // Authenticated-only feature links. These are hidden entirely for
+        // logged-out visitors, even if a stale address/state exists locally.
+        ...(isAuthenticated && canAccessLocalizedFeatures ? [{ name: 'Events', path: '/events', icon: 'calendar_today' }] : []),
+        ...(isAuthenticated && canAccessLocalizedFeatures ? [{ name: 'My Schedule', path: '/calendar', icon: 'event_available' }] : []),
         { name: 'Polls', path: '/polls', icon: 'poll' },
         { name: 'Explore', path: '/explore', icon: 'explore' },
-        ...(canAccessLocalizedFeatures && !isOrganization ? [{ name: 'Local Businesses', path: '/businesses', icon: 'storefront' }] : []),
-        ...(canAccessLocalizedFeatures ? [{ name: 'Classifieds', path: '/classifieds', icon: 'newspaper' }] : []),
+        ...(isAuthenticated && canAccessLocalizedFeatures && !isOrganization ? [{ name: 'Local Businesses', path: '/businesses', icon: 'storefront' }] : []),
+        ...(isAuthenticated && canAccessLocalizedFeatures ? [{ name: 'Classifieds', path: '/classifieds', icon: 'newspaper' }] : []),
         ...(isAuthenticated ? [{ name: 'Organize', path: '/organize', icon: 'campaign' }] : []),
         ...(canAccessCivicAssembly ? [{ name: 'Civic Assembly', path: '/campaigns/local', icon: 'groups' }] : []),
         ...(isAuthenticated ? [{ name: 'Messages', path: '/messages', icon: 'chat' }] : []),
