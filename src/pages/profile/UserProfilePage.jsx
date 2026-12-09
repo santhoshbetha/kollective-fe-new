@@ -30,7 +30,6 @@ import { getLocalJurisdictions } from '../../utils/jurisdictionUtils';
 import { cleanProfileText } from '../../utils/profileTextUtils';
 
 const PROFILE_TAB_LABELS = {
-  'Posts & Replies': 'Voices',
   'My Events': 'Events',
   'My Businesses': 'Campaigns / Organizing',
 };
@@ -111,13 +110,17 @@ export function UserProfilePage() {
     });
   }, [isOwnProfile, businesses, currentUser, activeAccount]);
 
-  const currentTimelineMode = activeTab === 'Posts' ? 'root_only' : 'with_replies';
+  const currentTimelineMode = activeTab === 'Posts' || activeTab === 'Voices' ? 'root_only' : 'with_replies';
+  const timelineOptions = {
+    type: activeTab === 'Voices' ? 'voice' : null,
+    onlyMedia: activeTab === 'Media'
+  };
   const {
     data: timelinePagesData,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage
-  } = useProfileTimelineQuery(cleanUsername, currentTimelineMode);
+  } = useProfileTimelineQuery(cleanUsername, currentTimelineMode, timelineOptions);
 
   // Invoke the connections query lane for follower/following matrices
   const {
@@ -217,8 +220,8 @@ export function UserProfilePage() {
 
   const profileTabs = useMemo(() => {
     const baseTabs = (profile.type === 'organization' || profile.badge_type?.toLowerCase() === 'organization' || profile.badge_type?.toLowerCase() === 'warned')
-      ? ['Posts', 'Posts & Replies', 'Media', 'Team']
-      : ['Posts', 'Posts & Replies', 'Media'];
+      ? ['Posts', 'Voices', 'Media', 'Team']
+      : ['Posts', 'Voices', 'Media'];
 
     if (isOwnProfile) {
       return [...baseTabs, 'My Events', 'My Businesses', 'Followed Tags'];
@@ -248,6 +251,18 @@ export function UserProfilePage() {
   // Flatten timeline parameters from TanStack infinite queries pages
   const finalUserPosts = useMemo(() => {
     const posts = timelinePagesData?.pages?.flatMap(page => page?.posts || page?.data || (Array.isArray(page) ? page : [])) || [];
+
+    const isVoicePost = (post) =>
+      post?.category === 'voice' ||
+      post?.category === 'voices' ||
+      post?.isVoice === true ||
+      post?.is_voice === true ||
+      post?.type === 'voice' ||
+      post?.post_type === 'voice';
+
+    if (activeTab === 'Voices') {
+      return posts.filter(isVoicePost);
+    }
     if (activeTab === 'Posts') {
       return posts.filter(p => !p?.parent_id && !p?.in_reply_to_id && !p?.inReplyToId);
     }

@@ -49,9 +49,13 @@ const getNextCursor = (lastPage) => {
  * @param {string} username - Target handle to load posts for
  * @param {string} currentMode - 'root_only' or 'with_replies'
  */
-export function useProfileTimelineQuery(username, currentMode = 'with_replies') {
+export function useProfileTimelineQuery(username, currentMode = 'with_replies', options = {}) {
+    const { type = null, onlyMedia = false } = options;
+    const typeParam = type ? `&type=${encodeURIComponent(type)}` : '';
+    const mediaParam = onlyMedia ? '&only_media=true' : '';
+
     return useInfiniteQuery({
-        queryKey: ['profile', username, 'timeline-stream', currentMode],
+        queryKey: ['profile', username, 'timeline-stream', currentMode, type || 'all', Boolean(onlyMedia)],
         queryFn: async ({ pageParam = null }) => {
             const maxIdParam = pageParam ? `&max_id=${pageParam}` : '';
             // Enforce Fediverse parameters: root_only triggers the exclude_replies flag on Elixir
@@ -60,11 +64,11 @@ export function useProfileTimelineQuery(username, currentMode = 'with_replies') 
             let res;
             try {
                 res = await apiFetch(
-                    `/api/v1/accounts/${username}/statuses?limit=20${excludeRepliesFlag}${maxIdParam}`
+                    `/api/v1/accounts/${username}/statuses?limit=20${excludeRepliesFlag}${typeParam}${mediaParam}${maxIdParam}`
                 );
             } catch {
                 res = await apiFetch(
-                    `/api/v1/accounts/${username}/posts?limit=20${excludeRepliesFlag}${maxIdParam}`
+                    `/api/v1/accounts/${username}/posts?limit=20${excludeRepliesFlag}${typeParam}${mediaParam}${maxIdParam}`
                 );
             }
             return res?.data || res;
