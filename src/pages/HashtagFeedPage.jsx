@@ -46,7 +46,8 @@ export function HashtagFeedPage() {
     const postCount = data?.pages?.[0]?.post_count ?? posts.length;
 
     return (
-        <div className="w-full max-w-3xl mx-auto flex flex-col gap-5 pb-20 animate-in fade-in duration-200">
+        <div className="w-full max-w-[1280px] mx-auto px-4 md:px-0 flex flex-col lg:flex-row gap-12 pb-20 animate-in fade-in duration-200">
+            <div className="flex-1 min-w-0 flex flex-col gap-5 max-w-3xl">
             {/* Editorial header card */}
             <section className="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-none dark:shadow-sm space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -185,6 +186,7 @@ export function HashtagFeedPage() {
                     />
                 </div>
             )}
+            </div>
         </div>
     );
 }
