@@ -99,10 +99,11 @@ export function EventsFeed({ navigate }) {
         currentUser?.city_name ||
         currentUser?.city ||
         userCity ||
-        (typeof currentUser?.location === 'string' ? currentUser.location : '');
+        '';
 
-    // 🏛️ Resolved constituencies and street address drive the Local scope gate,
-    // mirroring the Communities page.
+    // 🏛️ Resolved constituencies and a *real* street address drive the Local
+    // scope gate, mirroring the Communities page. `location` / `city` are
+    // deliberately excluded: they hold "City, State", not a street address.
     const resolvedConstituencyIds = [
         currentUser?.district_l1_id,
         currentUser?.district_l2_id,
@@ -119,13 +120,14 @@ export function EventsFeed({ navigate }) {
         currentUser?.address ||
         currentUser?.political_location?.street ||
         currentUser?.political_location?.address ||
-        currentUser?.location ||
         activeAccount?.street_address ||
         activeAccount?.street ||
+        activeAccount?.address ||
         '';
 
+    const hasUserStreetAddress = Boolean(String(userStreetAddress || '').trim());
     const hasResolvedLocalGeography =
-        Boolean(String(userStreetAddress || '').trim()) || resolvedConstituencyIds.length > 0;
+        hasUserStreetAddress || resolvedConstituencyIds.length > 0;
 
     const [isSearchDropdownOpen, setIsSearchDropdownOpen] = useState(false);
     const searchContainerRef = useRef(null);
@@ -328,7 +330,7 @@ export function EventsFeed({ navigate }) {
         ]
             .filter(Boolean)
             .map(String);
-        const hasUserGeography = Boolean(normalizedCity || userDistrictIds.length);
+        const hasUserGeography = Boolean(hasUserStreetAddress || userDistrictIds.length);
 
         const eventCityOf = (event) =>
             normalizeToken(
@@ -354,16 +356,18 @@ export function EventsFeed({ navigate }) {
                 .map(String);
 
         // A Local event is one the viewer can physically reach: their own city
-        // or one of their assigned legislative constituencies. Without resolved
-        // geography there is no Local footprint, so Local is gated and State
-        // keeps every in-state event.
+        // or one of their assigned legislative constituencies. City matching is
+        // only allowed once a real street address exists; otherwise a raw
+        // `location` ("San Francisco, Connecticut") must never widen the feed.
         const isLocalEvent = (event) => {
             if (!hasUserGeography) return false;
 
             const city = eventCityOf(event);
             const sameCity = Boolean(
-                normalizedCity && city &&
-                (city === normalizedCity || city.includes(normalizedCity) || normalizedCity.includes(city))
+                hasUserStreetAddress &&
+                normalizedCity &&
+                city &&
+                city === normalizedCity
             );
             const sharesDistrict = eventDistrictIdsOf(event).some((id) => userDistrictIds.includes(id));
 
@@ -468,7 +472,7 @@ export function EventsFeed({ navigate }) {
             }
             return eventTimestamp(a) - eventTimestamp(b);
         });
-    }, [events, filteredEventsData, searchQuery, locationQuery, formatFilter, categoryFilter, effectiveUserState, hasAddressOrCoords, activeAccount, scopeFilter, sortBy, effectiveUserCity, currentUser, districtFederal, districtStateUpper, districtStateLower]);
+    }, [events, filteredEventsData, searchQuery, locationQuery, formatFilter, categoryFilter, effectiveUserState, hasAddressOrCoords, activeAccount, scopeFilter, sortBy, effectiveUserCity, currentUser, districtFederal, districtStateUpper, districtStateLower, hasUserStreetAddress]);
 
     const calendarDays = useMemo(() => {
         const date = new Date(currentYear, currentMonth, 1);
