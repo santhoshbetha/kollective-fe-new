@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAuthStore } from '../../store/auth/useAuthStore';
-import { useUpdateUser } from '../../features/profile/useProfileFeature';
+import { useUpdateUser, useProfileMediaUpload } from '../../features/profile/useProfileFeature';
 import { apiFetch } from '../../api/apiClient';
 import { ImageUploader } from '../../components/ImageUploader';
 import { MapPin, Globe, Loader2, Save } from 'lucide-react';
+import { cleanProfileText } from '../../utils/profileTextUtils';
 
 export const EditProfilePage = () => {
     const navigate = useNavigate();
@@ -14,6 +16,7 @@ export const EditProfilePage = () => {
     const profileEntity = isOrg ? activeAccount : user;
 
     const updateUserMutation = useUpdateUser();
+    const uploadProfileMedia = useProfileMediaUpload();
 
     // Form states prefilled with unified fallback user or organization context details
     const [name, setName] = useState(profileEntity?.name || profileEntity?.display_name || '');
@@ -25,25 +28,135 @@ export const EditProfilePage = () => {
     const [avatar, setAvatar] = useState(profileEntity?.avatar_url || profileEntity?.avatar || '');
     const [banner, setBanner] = useState(profileEntity?.cover_image_url || profileEntity?.banner || profileEntity?.headerImage || '');
     const [isSavingLocal, setIsSavingLocal] = useState(false);
+    const [isAvatarUploading, setIsAvatarUploading] = useState(false);
+    const [isBannerUploading, setIsBannerUploading] = useState(false);
+
+    const persistMedia = async (assetType, finalUrl) => {
+        if (isOrg) {
+            const payload = assetType === 'avatar'
+                ? { avatar_url: finalUrl, avatar: finalUrl }
+                : { cover_image_url: finalUrl, banner: finalUrl };
+            await apiFetch('/org-settings/profile', {
+                method: 'PUT',
+                body: JSON.stringify(payload)
+            });
+            useAuthStore.getState().updateActiveProfile(payload);
+        } else {
+            const payload = assetType === 'avatar'
+                ? { avatar_url: finalUrl }
+                : { cover_image_url: finalUrl };
+            await updateUserMutation.mutateAsync(payload);
+        }
+    };
+
+    const handleAvatarSelected = async (dataUrl) => {
+        if (!dataUrl) return;
+        const previous = avatar;
+        setAvatar(dataUrl);
+        setIsAvatarUploading(true);
+        try {
+            const { finalUrl } = await uploadProfileMedia.mutateAsync({ dataUrl, type: 'avatar' });
+            setAvatar(finalUrl);
+            await persistMedia('avatar', finalUrl);
+            toast.success('Profile picture updated');
+        } catch (err) {
+            setAvatar(previous);
+            toast.error(err?.message || 'Unable to update your profile picture.');
+        } finally {
+            setIsAvatarUploading(false);
+        }
+    };
+
+    const handleBannerSelected = async (dataUrl) => {
+        if (!dataUrl) return;
+        const previous = banner;
+        setBanner(dataUrl);
+        setIsBannerUploading(true);
+        try {
+            const { finalUrl } = await uploadProfileMedia.mutateAsync({ dataUrl, type: 'banner' });
+            setBanner(finalUrl);
+            await persistMedia('banner', finalUrl);
+            toast.success('Profile banner updated');
+        } catch (err) {
+            setBanner(previous);
+            toast.error(err?.message || 'Unable to update the profile banner.');
+        } finally {
+            setIsBannerUploading(false);
+        }
+    };
+
+    const handleAvatarRemove = async () => {
+        const previous = avatar;
+        setAvatar('');
+        setIsAvatarUploading(true);
+        try {
+            if (isOrg) {
+                const payload = { avatar_url: null, avatar: null };
+                await apiFetch('/org-settings/profile', {
+                    method: 'PUT',
+                    body: JSON.stringify(payload)
+                });
+                useAuthStore.getState().updateActiveProfile({ avatar_url: '', avatar: '' });
+            } else {
+                await updateUserMutation.mutateAsync({ avatar_url: null });
+                useAuthStore.getState().updateActiveProfile({ avatar_url: '', avatar: '' });
+            }
+            toast.success('Profile picture removed');
+        } catch (err) {
+            setAvatar(previous);
+            toast.error(err?.message || 'Unable to remove your profile picture.');
+        } finally {
+            setIsAvatarUploading(false);
+        }
+    };
+
+    const handleBannerRemove = async () => {
+        const previous = banner;
+        setBanner('');
+        setIsBannerUploading(true);
+        try {
+            if (isOrg) {
+                const payload = { cover_image_url: null, banner: null };
+                await apiFetch('/org-settings/profile', {
+                    method: 'PUT',
+                    body: JSON.stringify(payload)
+                });
+            } else {
+                await updateUserMutation.mutateAsync({ cover_image_url: null });
+            }
+            useAuthStore.getState().updateActiveProfile({
+                cover_image_url: '',
+                banner: '',
+                header: '',
+                header_url: '',
+                header_image: ''
+            });
+            toast.success('Profile banner removed');
+        } catch (err) {
+            setBanner(previous);
+            toast.error(err?.message || 'Unable to remove the profile banner.');
+        } finally {
+            setIsBannerUploading(false);
+        }
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setIsSavingLocal(true);
 
+        const textPayload = {
+            display_name: cleanProfileText(name),
+            bio: cleanProfileText(bio),
+            official_website: cleanProfileText(website),
+            location: cleanProfileText(location)
+        };
+
         try {
             if (isOrg) {
-                // Update organization profile via org-settings endpoint
                 const payload = {
-                    name,
-                    display_name: name,
-                    bio,
-                    location,
-                    website,
-                    official_website: website,
-                    avatar_url: avatar,
-                    avatar,
-                    cover_image_url: banner,
-                    banner
+                    ...textPayload,
+                    name: textPayload.display_name,
+                    website: textPayload.official_website
                 };
                 await apiFetch('/org-settings/profile', {
                     method: 'PUT',
@@ -51,23 +164,13 @@ export const EditProfilePage = () => {
                 });
                 useAuthStore.getState().updateActiveProfile(payload);
             } else {
-                // 🚀 BE PIPELINE SHIFT: Pass raw local media sources directly for personal user.
-                await updateUserMutation.mutateAsync({
-                    name,
-                    display_name: name,
-                    handle,
-                    email,
-                    bio,
-                    location,
-                    website,
-                    avatar_url: avatar,
-                    cover_image_url: banner,
-                });
+                await updateUserMutation.mutateAsync(textPayload);
             }
 
             navigate('/settings');
         } catch (err) {
             console.error('Error updating profile context parameters:', err);
+            toast.error(err?.message || 'Unable to save profile changes. Please try again.');
         } finally {
             setIsSavingLocal(false);
         }
@@ -107,8 +210,9 @@ export const EditProfilePage = () => {
                         mode="banner"
                         aspectRatio={3}
                         value={banner}
-                        onChange={(newBanner) => setBanner(newBanner)}
-                        onImageRemove={() => setBanner('')}
+                        onChange={(newBanner) => { if (newBanner) handleBannerSelected(newBanner); }}
+                        onImageRemove={handleBannerRemove}
+                        isUploading={isBannerUploading}
                         label="Upload Header Image"
                     />
                 </div>
@@ -119,8 +223,9 @@ export const EditProfilePage = () => {
                         mode="avatar"
                         aspectRatio={1}
                         value={avatar}
-                        onChange={(newAvatar) => setAvatar(newAvatar)}
-                        onImageRemove={() => setAvatar('')}
+                        onChange={(newAvatar) => { if (newAvatar) handleAvatarSelected(newAvatar); }}
+                        onImageRemove={handleAvatarRemove}
+                        isUploading={isAvatarUploading}
                         label="Profile Picture"
                         description="Recommended resolution: 400x400px. Select, crop, and position your profile picture vector node."
                     />

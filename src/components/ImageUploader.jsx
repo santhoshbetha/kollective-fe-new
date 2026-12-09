@@ -1,7 +1,7 @@
 // src/components/ImageUploader.jsx
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { cn } from '../lib/utils';
-import { Trash2, Edit2, ZoomIn, ZoomOut, RotateCcw, Image as ImageIcon, ImagePlus, Camera } from 'lucide-react';
+import { Trash2, Edit2, ZoomIn, ZoomOut, RotateCcw, Image as ImageIcon, ImagePlus, Camera, Loader2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/Dialog';
 
@@ -50,6 +50,7 @@ export function ImageUploader({
     emptySubtitle,
     inputTestId,
     onError,
+    isUploading = false,
 }) {
     const [previewImage, setPreviewImage] = useState(() => normalizeImageValue(value));
     const [rawImage, setRawImage] = useState(null);
@@ -73,7 +74,7 @@ export function ImageUploader({
     }, [value]);
 
     const handleFileSelect = (file) => {
-        if (!file) return;
+        if (!file || isUploading) return;
         setError(null);
         if (onError) onError(null);
 
@@ -115,6 +116,7 @@ export function ImageUploader({
     const handleDrop = (e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (isUploading) return;
         if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
             handleFileSelect(e.dataTransfer.files[0]);
         }
@@ -242,7 +244,7 @@ export function ImageUploader({
                 />
 
                 <div
-                    onClick={() => inputRef.current?.click()}
+                    onClick={() => { if (!isUploading) inputRef.current?.click(); }}
                     onDragOver={handleDragOver}
                     onDrop={handleDrop}
                     className="rounded-xl border-2 border-dashed border-border hover:border-primary/60 bg-muted/40 hover:bg-muted/70 transition-colors p-4 shadow-none cursor-pointer flex items-center gap-4 group select-none"
@@ -258,6 +260,11 @@ export function ImageUploader({
                         <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-white border-2 border-background shadow-sm">
                             <Camera className="w-3.5 h-3.5" />
                         </span>
+                        {isUploading && (
+                            <div className="absolute inset-0 z-10 flex items-center justify-center rounded-full bg-black/55">
+                                <Loader2 className="w-5 h-5 text-white animate-spin" />
+                            </div>
+                        )}
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -301,7 +308,7 @@ export function ImageUploader({
             />
 
             <div
-                onClick={() => inputRef.current?.click()}
+                onClick={() => { if (!isUploading) inputRef.current?.click(); }}
                 onDragOver={handleDragOver}
                 onDrop={handleDrop}
                 className={cn(
@@ -341,6 +348,13 @@ export function ImageUploader({
                             {emptySubtitle || 'PNG, JPG, or WebP'}
                         </span>
                     </>
+                )}
+
+                {isUploading && (
+                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/45 backdrop-blur-sm text-white">
+                        <Loader2 className="w-6 h-6 animate-spin" />
+                        <span className="text-xs font-bold uppercase tracking-wider">Uploading…</span>
+                    </div>
                 )}
             </div>
             {error && <p data-testid="image-upload-error" className="text-xs text-rose-400 font-semibold mt-1 font-sans">{error}</p>}

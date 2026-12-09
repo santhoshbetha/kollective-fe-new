@@ -61,7 +61,7 @@ export function useProfileTimelineQuery(username, currentMode = 'with_replies') 
                 res = await apiFetch(
                     `/api/v1/accounts/${username}/statuses?limit=20${excludeRepliesFlag}${maxIdParam}`
                 );
-            } catch (err) {
+            } catch {
                 res = await apiFetch(
                     `/api/v1/accounts/${username}/posts?limit=20${excludeRepliesFlag}${maxIdParam}`
                 );
@@ -83,8 +83,8 @@ export function useUpdateProfileMutation(username) {
 
     return useMutation({
         mutationFn: async (updatedFields) => {
-            return apiFetch(`/api/v1/accounts/update_credentials`, {
-                method: 'PATCH',
+            return apiFetch('/api/v1/profile', {
+                method: 'PUT',
                 body: JSON.stringify(updatedFields),
             });
         },
@@ -114,7 +114,7 @@ export function useUpdateUser() {
 
     return useMutation({
         mutationFn: async (updatedData) => {
-            const res = await apiFetch('/profile', {
+            const res = await apiFetch('/api/v1/profile', {
                 method: 'PUT',
                 body: JSON.stringify(updatedData),
             });
@@ -128,14 +128,28 @@ export function useUpdateUser() {
             if (updatedUser) {
                 const userObj = updatedUser.data || updatedUser.user || updatedUser;
 
+                const hasAvatar = 'avatar_url' in userObj || 'avatar' in userObj;
+                const hasCover =
+                    'cover_image_url' in userObj ||
+                    'banner' in userObj ||
+                    'header' in userObj ||
+                    'header_url' in userObj;
+
+                const nextAvatar = hasAvatar
+                    ? (userObj.avatar_url ?? userObj.avatar ?? '')
+                    : (currentUser?.avatar_url ?? currentUser?.avatar ?? '');
+                const nextCover = hasCover
+                    ? (userObj.cover_image_url ?? userObj.banner ?? userObj.header ?? userObj.header_url ?? '')
+                    : (currentUser?.cover_image_url ?? currentUser?.banner ?? currentUser?.header ?? '');
+
                 // 🚀 STRUCTURAL NORMALIZATION FIX: Standardize asset parameter names
                 const mergedUser = {
                     ...currentUser,
                     ...userObj,
-                    avatar: userObj.avatar_url || userObj.avatar || currentUser?.avatar,
-                    avatar_url: userObj.avatar_url || userObj.avatar || currentUser?.avatar_url,
-                    banner: userObj.cover_image_url || userObj.banner || userObj.header || currentUser?.banner,
-                    cover_image_url: userObj.cover_image_url || userObj.banner || userObj.header || currentUser?.cover_image_url,
+                    avatar: nextAvatar,
+                    avatar_url: nextAvatar,
+                    banner: nextCover,
+                    cover_image_url: nextCover,
                 };
 
                 // Update authentication layer session keys
@@ -147,6 +161,63 @@ export function useUpdateUser() {
                     queryClient.setQueryData(['profile', mergedUser.username], mergedUser);
                 }
             }
+        },
+    });
+}
+
+const dataUrlToBlob = (dataUrl) => {
+    const [header, base64] = String(dataUrl || '').split(',');
+    const mime = /data:([^;]+);base64/.exec(header || '')?.[1] || 'image/jpeg';
+    const binary = typeof atob === 'function' ? atob(base64 || '') : '';
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+    }
+    return new Blob([bytes], { type: mime });
+};
+
+/**
+ * 📸 Uploads a cropped avatar/banner immediately through the profile presign
+ * route and returns the final CDN URL. Callers persist it on the correct
+ * profile context (personal user or active organization).
+ */
+export function useProfileMediaUpload() {
+    return useMutation({
+        mutationFn: async ({ dataUrl, type }) => {
+            if (!dataUrl || !String(dataUrl).startsWith('data:')) {
+                throw new Error('Please choose an image to upload.');
+            }
+
+            const assetType = type === 'avatar' ? 'avatar' : 'cover';
+            const blob = dataUrlToBlob(dataUrl);
+            const extension = blob.type.includes('png')
+                ? 'png'
+                : blob.type.includes('webp')
+                    ? 'webp'
+                    : 'jpg';
+            const filename = `${assetType}-${Date.now()}.${extension}`;
+
+            const presign = await apiFetch(
+                `/profile/media/presign?filename=${encodeURIComponent(filename)}&type=${assetType}&content_type=${encodeURIComponent(blob.type)}`
+            );
+            const uploadUrl = presign?.upload_url || presign?.data?.upload_url;
+            const finalUrl = presign?.final_asset_url || presign?.data?.final_asset_url;
+
+            if (!uploadUrl || !finalUrl) {
+                throw new Error('Unable to prepare the profile image upload.');
+            }
+
+            const uploadResponse = await fetch(uploadUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': blob.type },
+                body: blob,
+            });
+
+            if (!uploadResponse.ok) {
+                throw new Error('Unable to upload the profile image.');
+            }
+
+            return { finalUrl, assetType };
         },
     });
 }
@@ -168,9 +239,7 @@ export function useToggleFollowMutation(username) {
                 }),
             });
         },
-        onSuccess: (res) => {
-            const relationshipState = res?.data || res;
-
+        onSuccess: () => {
             // Flash queries in parallel to trigger fresh data hydration layouts instantly
             if (username) {
                 queryClient.invalidateQueries({ queryKey: ['profile', username] });

@@ -84,7 +84,7 @@ export async function apiFetch(endpoint, options = {}, incomingQueryClient) {
 
     // 4️⃣ Execute response body payload mapping and error text extraction loops
     const contentType = response.headers.get('content-type') || '';
-    let data = null;
+    let data;
 
     if (contentType.includes('application/json')) {
         if (response.status === 204) {
@@ -93,9 +93,12 @@ export async function apiFetch(endpoint, options = {}, incomingQueryClient) {
             try {
                 data = await response.json();
                 console.log("apiFetch data 1:;", data)
-            } catch (e) {
+            } catch (error) {
                 if (!response.ok) {
-                    throw new Error(`Server returned invalid JSON with status ${response.status}`);
+                    throw new Error(
+                        `Server returned invalid JSON with status ${response.status}`,
+                        { cause: error }
+                    );
                 }
                 data = {};
             }
@@ -103,7 +106,12 @@ export async function apiFetch(endpoint, options = {}, incomingQueryClient) {
     } else {
         const text = await response.text();
         if (!response.ok) {
-            throw new Error(text || `Server error (${response.status})`);
+            const isHtmlError = /^\s*<!doctype html|^\s*<html/i.test(text || '');
+            throw new Error(
+                isHtmlError
+                    ? 'Unable to save profile changes. Please try again.'
+                    : (text || `Server error (${response.status})`)
+            );
         }
         return text;
     }
