@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { recoverPrivateKeyFromServer } from '../../../utils/cryptoBackup';
 import { apiFetch } from '../../../api/apiClient';
 import { useAuthStore } from '../../../store/auth/useAuthStore';
+import { notifyChatKeyUpdated } from '../hooks/useChatKeyGate';
 import { KeyRound, Loader2, AlertCircle, ShieldX, Lock, X } from 'lucide-react';
 
 export function ChatKeyRecoveryDialog({ userUuid, onRestored, onClose }) {
@@ -66,6 +67,7 @@ export function ChatKeyRecoveryDialog({ userUuid, onRestored, onClose }) {
             // Re-seed storage maps
             localStorage.setItem(`user_sk:${userUuid}`, rawPrivateKeyB64);
             localStorage.setItem("active_session_private_key", rawPrivateKeyB64);
+            notifyChatKeyUpdated();
 
             if (onRestored) onRestored(rawPrivateKeyB64);
         } catch {

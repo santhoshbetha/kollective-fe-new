@@ -1,60 +1,89 @@
 // src/features/conversations/DirectMessageDrawer.jsx
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { X, Send, MessageSquare, Loader2, Lock, Minimize2, Maximize2 } from 'lucide-react';
-import { Paperclip, FileImage } from 'lucide-react';
-import { encryptAndUploadAttachment } from './utils/mediaCrypto';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import {
+    X,
+    Send,
+    MessageSquare,
+    Loader2,
+    Lock,
+    Minimize2,
+    Maximize2,
+    ExternalLink,
+    Paperclip,
+    FileImage,
+    Smile,
+    Search,
+    ChevronDown,
+    ChevronUp,
+} from 'lucide-react';
+import { cn } from '../../lib/utils';
+import { apiFetch } from '../../api/apiClient';
+import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useDirectMessageStore } from '../../store/useDirectMessageStore';
 import { useConversationChannel } from './hooks/useConversationChannel';
-import { useAuthStore } from '../../store/auth/useAuthStore';
-import { apiFetch } from '../../api/apiClient';
-import { cn } from '../../lib/utils';
+import { useChatKeyGate } from './hooks/useChatKeyGate';
+import { encryptAndUploadAttachment } from './utils/mediaCrypto';
+import { UserAvatar } from '../../components/accounts/UserAvatar';
+import { RoleBadge } from '../../components/accounts/RoleBadge';
+import { EmojiSelector } from '../../components/EmojiSelector';
+import { ChatKeyRecoveryDialog } from './components/ChatKeyRecoveryDialog';
 
-// Dummy substitute if you have a custom UserAvatar component; replace path if needed
-const LocalUserAvatar = ({ user, className }) => (
-    <img
-        src={user?.avatar || user?.avatar_url || "/default-avatar.jpg"}
-        className={cn("object-cover rounded-full", className)}
-        alt="Profile"
-    />
-);
+function TypingDots({ className = '' }) {
+    return (
+        <span className={cn('inline-flex items-center gap-1', className)} aria-hidden="true">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce [animation-delay:0ms]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce [animation-delay:150ms]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce [animation-delay:300ms]" />
+        </span>
+    );
+}
 
 // Individual single chat window dock component unit
-function SingleChatWindow({ chat, index }) {
+function SingleChatWindow({ chat }) {
     const { conversationId: initialConvId, recipient, isMinimized: initialMinimized } = chat;
+    const navigate = useNavigate();
     const closeDM = useDirectMessageStore((state) => state.closeDM);
     const toggleMinimize = useDirectMessageStore((state) => state.toggleMinimize);
     const setConvIdInStore = useDirectMessageStore((state) => state.setConversationIdForRecipient);
     const currentUser = useAuthStore((state) => state.user);
+    const { hasKey, unlock } = useChatKeyGate(currentUser?.id);
 
-    const [activeConvId, setActiveConvId] = useState(initialConvId || null);
+    const [resolvedConvId, setResolvedConvId] = useState(null);
+    const activeConvId = resolvedConvId || (initialConvId ? String(initialConvId) : null);
     const [isResolvingConv, setIsResolvingConv] = useState(false);
-    const [typedText, setTypedText] = useState("");
+    const [typedText, setTypedText] = useState('');
     const [resolveError, setResolveError] = useState(null);
-
     const [isUploadingMedia, setIsUploadingMedia] = useState(false);
-    const fileInputRef = useRef(null);
+    const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+    const [showKeyDialog, setShowKeyDialog] = useState(false);
 
+    const fileInputRef = useRef(null);
     const messagesEndRef = useRef(null);
     const isResolvingRef = useRef(false);
 
     const chatKey = recipient?.id || recipient?.username || recipient?.handle || initialConvId;
+    const username = String(recipient?.username || recipient?.handle || recipient?.name || '')
+        .replace(/^@/, '')
+        .trim();
+    const recipientName =
+        recipient?.name ||
+        recipient?.display_name ||
+        (username ? `@${username}` : 'Conversation');
+    const recipientHandle = recipient?.handle || (username ? `@${username}` : '');
+    const profileRoute = username ? `/profile/${username}` : null;
 
-    useEffect(() => {
-        if (initialConvId) {
-            setActiveConvId(String(initialConvId));
-        }
-    }, [initialConvId]);
-
-    // Resolve or retrieve 1-on-1 conversation ID from server when missing
+    // Resolve or retrieve 1-on-1 conversation ID from server when missing.
+    // Never create a thread while the E2EE key gate is locked.
     const resolveConversation = useCallback(async () => {
+        if (!hasKey) return null;
         if (activeConvId) return activeConvId;
         if (isResolvingRef.current) return null;
 
-        const username = (recipient?.username || recipient?.handle || recipient?.name || '').replace(/^@/, '');
         const userId = recipient?.id;
-
         if (!username && !userId) {
-            setResolveError("User parameters un-extracted.");
+            setResolveError('User details unavailable.');
             return null;
         }
 
@@ -67,56 +96,62 @@ function SingleChatWindow({ chat, index }) {
                 method: 'POST',
                 body: JSON.stringify({
                     username,
-                    recipient_id: userId
-                })
+                    recipient_id: userId,
+                }),
             });
 
             const convData = res?.data || res;
-            const convId = convData?.id || convData?.conversation_id || (typeof convData === 'string' ? convData : null);
+            const convId =
+                convData?.id ||
+                convData?.conversation_id ||
+                (typeof convData === 'string' ? convData : null);
 
             if (convId) {
                 const strId = String(convId);
-                setActiveConvId(strId);
+                setResolvedConvId(strId);
                 setConvIdInStore(chatKey, strId);
                 return strId;
-            } else {
-                setResolveError("Could not resolve communication pipe.");
             }
+
+            setResolveError('Could not start conversation.');
         } catch (err) {
             console.warn('Could not resolve conversation thread ID:', err);
-            setResolveError(err?.message || "Failed to establish chat pipe.");
+            setResolveError(err?.message || 'Failed to establish chat pipe.');
         } finally {
             setIsResolvingConv(false);
             isResolvingRef.current = false;
         }
+
         return null;
-    }, [activeConvId, recipient, chatKey, setConvIdInStore]);
+    }, [activeConvId, chatKey, hasKey, recipient, setConvIdInStore, username]);
 
     useEffect(() => {
-        if (!activeConvId) {
+        if (activeConvId || !hasKey) return;
+
+        // Defer the resolver so it is not a synchronous setState inside an effect.
+        const timer = setTimeout(() => {
             resolveConversation();
-        }
-    }, [activeConvId, resolveConversation]);
+        }, 0);
 
-    // Bind Phoenix Socket real-time channel hook for active conversation
-    const { messages, isJoining, joinError, sendMessage } = useConversationChannel(activeConvId);
+        return () => clearTimeout(timer);
+    }, [activeConvId, hasKey, resolveConversation]);
 
-    // Auto-scroll to bottom as new messages arrive
+    const { messages, isJoining, joinError, sendMessage, channel } = useConversationChannel(
+        hasKey ? activeConvId : null
+    );
+
     useEffect(() => {
         if (!initialMinimized && messagesEndRef.current) {
             messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
         }
     }, [messages, initialMinimized]);
 
-    const recipientName = recipient?.name || recipient?.display_name || `@${recipient?.username || recipient?.handle || 'User'}`;
-    const recipientHandle = recipient?.handle || `@${recipient?.username || 'user'}`;
-
     const handleFormSubmit = async (e) => {
         e.preventDefault();
-        if (!typedText.trim()) return;
+        if (!hasKey || !typedText.trim()) return;
 
         const textToSend = typedText.trim();
-        setTypedText("");
+        setTypedText('');
 
         try {
             let targetConvId = activeConvId;
@@ -133,302 +168,412 @@ function SingleChatWindow({ chat, index }) {
 
     const handleFileChange = async (e) => {
         const selectedFile = e.target.files?.[0];
-        if (!selectedFile || !activeConvId) return;
+        if (!selectedFile || !activeConvId || !hasKey || !channel) return;
 
         setIsUploadingMedia(true);
         try {
-            // Fetch your partner's cryptographic key stored on the participant schema map [1.4]
-            const partnerPublicKeyPem = chat?.recipient?.public_key || localStorage.getItem("my_cached_partner_key");
+            const partnerPublicKeyPem =
+                recipient?.public_key || localStorage.getItem(`pubkey:${recipient?.id}`);
 
             if (!partnerPublicKeyPem) {
-                throw new Error("Recipient public public-key index is unregistered. Cannot sign file payload.");
+                throw new Error('Recipient public key is not available for secure attachments.');
             }
 
-            // 1. Process encryption keys and stream the encrypted ciphertext blob straight to R2/S3
-            const securePayload = await encryptAndUploadAttachment(selectedFile, partnerPublicKeyPem);
+            const securePayload = await encryptAndUploadAttachment(
+                selectedFile,
+                partnerPublicKeyPem
+            );
 
-            // 2. Deliver the cryptographic keys over the active WebSocket channel immediately [1.4]
-            // This hits your ConversationChannel.handle_in("send_direct_message") backend function [1.4]
-            await channel.push('send_direct_message', {
-                text: "[Attachment: Media Secured]",
-                encrypted_content: "[Attachment: Media Secured]",
-                ...securePayload
+            channel.push('send_direct_message', {
+                text: '[Attachment: Media Secured]',
+                encrypted_content: '[Attachment: Media Secured]',
+                ...securePayload,
             });
-
         } catch (err) {
-            console.error("Media transmission rejected:", err);
+            console.error('Media transmission rejected:', err);
         } finally {
             setIsUploadingMedia(false);
-            if (fileInputRef.current) fileInputRef.current.value = "";
+            if (fileInputRef.current) fileInputRef.current.value = '';
         }
     };
 
-    const handleMediaPreview = async (msg) => {
-        if (msg.type === "media" && msg.attachment_payload) {
-            // Extract file hash and IV from the backend-delivered payload
-            const fileHash = msg.attachment_payload.file_hash;
-            const fileIV = msg.attachment_payload.file_iv;
-
-            if (!fileHash || !fileIV) return null;
-
-            // Retrieve the local Symmetric Key from your encrypted storage map
-            const mediaKeyMap = useConversationChannel.getState().mediaDecryptionKeys;
-            const mediaKey = mediaKeyMap[fileHash];
-
-            if (!mediaKey) return null;
-
-            // Convert stored base64 values back to raw buffers for crypto operations
-            const ivBuffer = Uint8Array.from(atob(fileIV), c => c.charCodeAt(0));
-
-            // Decrypt the filename locally in RAM for the user's UI display [1.4]
-            let finalFileName = "unnamed_file.dat";
-            if (msg.attachment_payload.encrypted_file_name) {
-                try {
-                    const encNameBuf = Uint8Array.from(atob(msg.attachment_payload.encrypted_file_name), c => c.charCodeAt(0));
-                    const decryptedNameBuf = await window.crypto.subtle.decrypt(
-                        { name: "AES-GCM", iv: ivBuffer },
-                        mediaKey,
-                        encNameBuf
-                    );
-                    finalFileName = new TextDecoder().decode(decryptedNameBuf);
-                } catch (err) {
-                    console.warn("Media filename decryption failed, using fallback:", err);
-                }
-            }
-
-            // Return a standard anchor link pointing to the secure CDN URL (S3/R2) [1.4]
-            return (
-                <a
-                    href={msg.attachment_payload.file_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-white text-neutral-900 px-3 py-2 rounded-xl border border-neutral-200 hover:bg-neutral-50 transition-colors font-medium text-xs shadow-sm"
-                >
-                    {isImage(finalFileName) ? (
-                        <FileImage className="w-4 h-4 text-neutral-600" />
-                    ) : (
-                        <FileIcon className="w-4 h-4 text-neutral-600" />
-                    )}
-                    <span>{finalFileName}</span>
-                </a>
-            );
-        }
-        return null;
-    };
-
-    const isImage = (filename) => {
-        const ext = filename.split('.').pop().toLowerCase();
-        return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext);
+    const openFullInbox = () => {
+        navigate(activeConvId ? `/messages/${activeConvId}` : '/messages');
     };
 
     return (
         <div
             className={cn(
-                "pointer-events-auto w-72 sm:w-80 md:w-96 bg-white border border-neutral-200 rounded-t-2xl shadow-2xl transition-all duration-300 flex flex-col font-sans text-left shrink-0 select-none overflow-hidden",
-                initialMinimized ? "h-14" : "h-[460px] sm:h-[500px]"
+                'pointer-events-auto flex w-80 shrink-0 select-none flex-col overflow-hidden rounded-t-2xl border border-b-0 border-border bg-card text-left font-sans shadow-xl transition-all duration-300 sm:w-96',
+                initialMinimized ? 'h-14' : 'h-[460px] sm:h-[520px]'
             )}
         >
-            {/* 🎀 Premium Control Bar Ribbon Header (LinkedIn/Twitter Styled) */}
-            <div className="px-3.5 py-3 bg-neutral-900 text-white rounded-t-2xl flex items-center justify-between shadow-md shrink-0">
-                <div
-                    onClick={() => toggleMinimize(chatKey)}
-                    className="flex items-center gap-2.5 cursor-pointer min-w-0 flex-1"
+            {/* Header */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-3.5 py-2.5">
+                <button
+                    type="button"
+                    onClick={() => profileRoute && navigate(profileRoute)}
+                    disabled={!profileRoute}
+                    title={profileRoute ? 'Open profile' : recipientName}
+                    className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left transition-colors hover:bg-muted/60 focus:outline-none disabled:cursor-default"
                 >
-                    <LocalUserAvatar
+                    <UserAvatar
                         user={recipient}
-                        className="w-8 h-8 rounded-full border border-white/10 shrink-0"
+                        name={recipientName}
+                        avatar={recipient?.avatar}
+                        className="h-8 w-8 shrink-0"
+                        showStatus
+                        roundedClassName="rounded-full"
                     />
 
                     <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                            <h4 className="text-xs font-black truncate text-white">
+                            <h4 className="truncate text-sm font-bold text-foreground">
                                 {recipientName}
                             </h4>
-                            <Lock className="w-3 h-3 text-emerald-400 shrink-0 stroke-[2.5px]" title="E2EE Protected Shield" />
+                            <RoleBadge user={recipient} size="xs" />
+                            <Lock
+                                className="h-3 w-3 shrink-0 text-emerald-500"
+                                title="End-to-end encrypted"
+                            />
                         </div>
-                        <p className="text-[10px] font-mono text-neutral-400 truncate tracking-wide">
-                            {recipientHandle}
+                        <p className="truncate text-[11px] font-medium text-muted-foreground">
+                            {recipientHandle || 'Encrypted conversation'}
                         </p>
                     </div>
-                </div>
+                </button>
 
-                <div className="flex items-center gap-1.5 shrink-0 select-none">
+                <div className="flex shrink-0 items-center gap-0.5">
+                    <button
+                        type="button"
+                        onClick={openFullInbox}
+                        className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        title="Expand to full inbox"
+                    >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                    </button>
                     <button
                         type="button"
                         onClick={() => toggleMinimize(chatKey)}
-                        className="p-1 text-neutral-400 hover:text-white transition-colors cursor-pointer rounded-lg hover:bg-white/10 outline-none"
-                        title={initialMinimized ? "Expand chat" : "Minimize chat"}
+                        className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        title={initialMinimized ? 'Expand chat' : 'Minimize chat'}
                     >
-                        {initialMinimized ? <Maximize2 className="w-3.5 h-3.5 stroke-[2.5px]" /> : <Minimize2 className="w-3.5 h-3.5 stroke-[2.5px]" />}
+                        {initialMinimized ? (
+                            <Maximize2 className="h-3.5 w-3.5" />
+                        ) : (
+                            <Minimize2 className="h-3.5 w-3.5" />
+                        )}
                     </button>
                     <button
                         type="button"
                         onClick={() => closeDM(chatKey)}
-                        className="p-1 text-neutral-400 hover:text-white transition-colors cursor-pointer rounded-lg hover:bg-white/10 outline-none"
+                        className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-500"
                         title="Close chat"
                     >
-                        <X className="w-3.5 h-3.5 stroke-[2.5px]" />
+                        <X className="h-3.5 w-3.5" />
                     </button>
                 </div>
             </div>
 
-
-            {/* Main Chat Body Window Canvas (Hidden when minimized) */}
             {!initialMinimized && (
                 <>
-                    {/* Continuous Scrolling History Viewport */}
-                    <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar bg-neutral-50/50">
-                        {isResolvingConv ? (
-                            <div className="py-24 text-center text-neutral-400 font-mono text-xs flex flex-col items-center gap-2 opacity-70">
-                                <Loader2 className="w-4 h-4 animate-spin text-primary-container" />
-                                <span>Opening conversation thread...</span>
+                    {!hasKey ? (
+                        <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-background/40 p-6 text-center">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
+                                <Lock className="h-5 w-5" />
                             </div>
-                        ) : resolveError ? (
-                            <div className="py-16 text-center text-rose-600 font-mono text-xs space-y-1 p-4 bg-rose-50/20 rounded-2xl border border-rose-100">
-                                <p className="font-black uppercase tracking-wider">Chat Setup Error</p>
-                                <p className="text-neutral-500 font-sans font-medium text-[11px] leading-normal">{resolveError}</p>
+                            <div className="space-y-1">
+                                <p className="text-sm font-bold text-foreground">
+                                    Unlock encrypted chat
+                                </p>
+                                <p className="text-xs leading-relaxed text-muted-foreground">
+                                    Your messaging keys are locked on this device. Unlock once to
+                                    read and send messages here and in the full inbox.
+                                </p>
                             </div>
-                        ) : isJoining ? (
-                            <div className="py-24 text-center text-neutral-400 font-mono text-xs flex flex-col items-center gap-2 opacity-70">
-                                <Loader2 className="w-4 h-4 animate-spin text-primary-container" />
-                                <span>Connecting live socket pipe...</span>
-                            </div>
-                        ) : joinError ? (
-                            <div className="py-16 text-center text-rose-600 font-mono text-xs space-y-1 p-4 bg-rose-50/20 rounded-2xl border border-rose-100">
-                                <p className="font-black uppercase tracking-wider">Chat Restricted</p>
-                                <p className="text-neutral-500 font-sans font-medium text-[11px] leading-normal">{joinError}</p>
-                            </div>
-                        ) : messages.length > 0 ? (
-                            messages.map((msg, idx) => {
-                                const isMe = msg.author?.id === currentUser?.id || msg.sender_id === currentUser?.id || msg.author?.username === 'me';
-                                const timestamp = msg.inserted_at
-                                    ? new Date(msg.inserted_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                                    : "";
-
-                                return (
-                                    <div
-                                        key={msg.id || `msg-${idx}`}
-                                        className={cn(
-                                            "flex w-full mb-1.5 items-end gap-2 text-left animate-in fade-in duration-150",
-                                            isMe ? "justify-end" : "justify-start"
-                                        )}
-                                    >
-                                        {!isMe && (
-                                            <LocalUserAvatar
-                                                user={recipient}
-                                                className="w-6 h-6 rounded-full border border-neutral-200 shrink-0 mb-0.5"
-                                            />
-                                        )}
-                                        {msg.file_url && (
-                                            <div className="mt-2 p-2 bg-black/10 rounded-xl border border-white/5 flex items-center gap-2 select-none font-mono text-[10px] text-neutral-400">
-                                                <FileImage className="w-4 h-4 text-primary-container stroke-[2px]" />
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="text-white truncate font-bold">🔒 Encrypted Asset Attachment</p>
-                                                    <a
-                                                        href={msg.file_url}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                        className="text-primary-container font-black hover:underline cursor-pointer"
-                                                    >
-                                                        Download Ciphertext Binary
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        )}
-                                        <div className="flex flex-col max-w-[78%] gap-0.5">
-                                            <div className={cn(
-                                                "p-3 rounded-2xl text-xs font-medium border leading-relaxed break-words shadow-sm",
-                                                isMe
-                                                    ? "bg-primary-container text-white border-primary-container rounded-br-none"
-                                                    : "bg-white border-neutral-200 text-neutral-800 rounded-bl-none"
-                                            )}>
-                                                {msg.text || msg.content || ""}
-                                            </div>
-                                            {timestamp && (
-                                                <div className="flex justify-end font-mono text-[9px] text-neutral-400 px-1 select-none font-bold">
-                                                    <span>{timestamp}</span>
-                                                    {msg.is_sending && <span className="text-primary-container ml-1 animate-pulse">(sending...)</span>}
-                                                </div>
-                                            )}
-                                        </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowKeyDialog(true)}
+                                className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90"
+                            >
+                                Unlock / Set Up Keys
+                            </button>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="custom-scrollbar flex-1 space-y-3 overflow-y-auto bg-background/40 p-4">
+                                {isResolvingConv ? (
+                                    <div className="flex flex-col items-center justify-center gap-2 py-20 text-xs text-muted-foreground">
+                                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                                        <span>Opening conversation…</span>
                                     </div>
-                                );
-                            })
-                        ) : (
-                            <div className="py-24 text-center text-neutral-400 font-mono text-xs flex flex-col items-center gap-1 select-none opacity-60">
-                                <MessageSquare className="w-5 h-5 stroke-[1.5px] text-neutral-300 mb-1" />
-                                <span>Start a secure connection with</span>
-                                <span className="font-black text-neutral-800">{recipientName}</span>
+                                ) : resolveError ? (
+                                    <div className="space-y-1 rounded-2xl border border-rose-500/20 bg-rose-500/5 p-4 text-center text-rose-500">
+                                        <p className="text-xs font-bold">Chat setup error</p>
+                                        <p className="text-[11px] font-medium">{resolveError}</p>
+                                    </div>
+                                ) : isJoining ? (
+                                    <div className="flex flex-col items-center justify-center gap-2 py-20 text-xs text-muted-foreground">
+                                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                                        <span>Decrypting messages…</span>
+                                        <TypingDots />
+                                    </div>
+                                ) : joinError ? (
+                                    <div className="space-y-1 rounded-2xl border border-rose-500/20 bg-rose-500/5 p-4 text-center text-rose-500">
+                                        <p className="text-xs font-bold">Chat restricted</p>
+                                        <p className="text-[11px] font-medium">{joinError}</p>
+                                    </div>
+                                ) : messages.length > 0 ? (
+                                    messages.map((msg, idx) => {
+                                        const isMe =
+                                            msg.author?.id === currentUser?.id ||
+                                            msg.sender_id === currentUser?.id ||
+                                            msg.author?.username === 'me';
+                                        const timestamp = msg.inserted_at
+                                            ? new Date(msg.inserted_at).toLocaleTimeString([], {
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                            })
+                                            : '';
+
+                                        return (
+                                            <div
+                                                key={msg.id || `msg-${idx}`}
+                                                className={cn(
+                                                    'flex w-full items-end gap-2 text-left',
+                                                    isMe ? 'justify-end' : 'justify-start'
+                                                )}
+                                            >
+                                                {!isMe && (
+                                                    <UserAvatar
+                                                        user={recipient}
+                                                        name={recipientName}
+                                                        avatar={recipient?.avatar}
+                                                        className="mb-0.5 h-6 w-6 shrink-0"
+                                                        showStatus={false}
+                                                        roundedClassName="rounded-full"
+                                                    />
+                                                )}
+                                                <div className="flex max-w-[80%] flex-col gap-0.5">
+                                                    {msg.file_url && (
+                                                        <a
+                                                            href={msg.file_url}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="flex items-center gap-2 rounded-xl border border-border bg-muted/60 p-2 text-[10px] text-foreground"
+                                                        >
+                                                            <FileImage className="h-4 w-4 text-primary" />
+                                                            <span className="truncate font-semibold">
+                                                                Encrypted attachment
+                                                            </span>
+                                                        </a>
+                                                    )}
+                                                    <div
+                                                        className={cn(
+                                                            'break-words rounded-2xl border p-3 text-xs font-medium leading-relaxed',
+                                                            isMe
+                                                                ? 'rounded-br-none border-primary bg-primary text-primary-foreground'
+                                                                : 'rounded-bl-none border-border bg-muted text-foreground'
+                                                        )}
+                                                    >
+                                                        {msg.text || msg.content || ''}
+                                                    </div>
+                                                    {timestamp && (
+                                                        <div className="flex justify-end px-1 text-[10px] font-medium text-muted-foreground">
+                                                            <span>{timestamp}</span>
+                                                            {msg.is_sending && (
+                                                                <span className="ml-1 animate-pulse text-primary">
+                                                                    sending…
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })
+                                ) : (
+                                    <div className="flex flex-col items-center justify-center gap-1 py-20 text-center text-xs text-muted-foreground">
+                                        <MessageSquare className="mb-1 h-5 w-5 text-muted-foreground/60" />
+                                        <span>End-to-end encrypted conversation with</span>
+                                        <span className="font-bold text-foreground">
+                                            {recipientName}
+                                        </span>
+                                        <TypingDots className="mt-2 opacity-60" />
+                                    </div>
+                                )}
+                                <div ref={messagesEndRef} />
                             </div>
-                        )}
-                        <div ref={messagesEndRef} />
-                    </div>
 
-                    {/* Footer Ingress Text Input Row */}
-                    <form onSubmit={handleFormSubmit} className="p-2.5 border-t border-neutral-200 bg-white flex gap-2 items-center select-none shrink-0">
-                        {/* Hidden File Input Node */}
-                        <input
-                            type="file"
-                            ref={fileInputRef}
-                            onChange={handleFileChange}
-                            className="hidden"
-                            accept="image/*,application/pdf,video/*"
+                            <form
+                                onSubmit={handleFormSubmit}
+                                className="relative flex shrink-0 items-center gap-1.5 border-t border-border bg-muted/40 p-2.5"
+                            >
+                                <input
+                                    type="file"
+                                    ref={fileInputRef}
+                                    onChange={handleFileChange}
+                                    className="hidden"
+                                    accept="image/*,application/pdf,video/*"
+                                />
+
+                                <button
+                                    type="button"
+                                    disabled={isUploadingMedia || isJoining}
+                                    onClick={() => fileInputRef.current?.click()}
+                                    className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
+                                    title="Attach secure file"
+                                >
+                                    {isUploadingMedia ? (
+                                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                                    ) : (
+                                        <Paperclip className="h-4 w-4" />
+                                    )}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowEmojiPicker((prev) => !prev)}
+                                    className={cn(
+                                        'rounded-full p-2 transition-colors hover:bg-muted hover:text-foreground',
+                                        showEmojiPicker
+                                            ? 'bg-primary/10 text-primary'
+                                            : 'text-muted-foreground'
+                                    )}
+                                    title="Insert emoji"
+                                >
+                                    <Smile className="h-4 w-4" />
+                                </button>
+
+                                {showEmojiPicker && (
+                                    <EmojiSelector
+                                        onSelect={(emoji) => {
+                                            setTypedText((prev) => prev + emoji);
+                                            setShowEmojiPicker(false);
+                                        }}
+                                        onClose={() => setShowEmojiPicker(false)}
+                                        className="bottom-14 left-0 z-50"
+                                    />
+                                )}
+
+                                <input
+                                    type="text"
+                                    placeholder={
+                                        isUploadingMedia
+                                            ? 'Encrypting attachment…'
+                                            : 'Write a message…'
+                                    }
+                                    value={typedText}
+                                    disabled={isUploadingMedia}
+                                    onChange={(e) => setTypedText(e.target.value)}
+                                    className="min-w-0 flex-1 rounded-full border border-border bg-background px-3.5 py-2 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none disabled:opacity-40"
+                                />
+
+                                <button
+                                    type="submit"
+                                    disabled={!typedText.trim() || isUploadingMedia}
+                                    className="flex shrink-0 items-center justify-center rounded-full bg-primary p-2.5 text-primary-foreground transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                    <Send className="h-3.5 w-3.5" />
+                                </button>
+                            </form>
+                        </>
+                    )}
+
+                    {showKeyDialog && (
+                        <ChatKeyRecoveryDialog
+                            userUuid={currentUser?.id}
+                            onRestored={(rawKey) => {
+                                unlock(rawKey);
+                                setShowKeyDialog(false);
+                            }}
+                            onClose={() => setShowKeyDialog(false)}
                         />
-
-                        <button
-                            type="button"
-                            disabled={isUploadingMedia || isJoining}
-                            onClick={() => fileInputRef.current?.click()}
-                            className="p-2 text-neutral-400 hover:text-white transition-colors cursor-pointer bg-transparent border-none outline-none disabled:opacity-30"
-                            title="Attach secure file"
-                        >
-                            {isUploadingMedia ? (
-                                <Loader2 className="w-4 h-4 animate-spin text-primary-container" />
-                            ) : (
-                                <Paperclip className="w-4 h-4 stroke-[2.5px]" />
-                            )}
-                        </button>
-                        <input
-                            type="text"
-                            placeholder={isUploadingMedia ? "Locking file container via AES-256..." : "Type an encrypted message..."}
-                            value={typedText}
-                            disabled={isUploadingMedia}
-                            onChange={(e) => setTypedText(e.target.value)}
-                            className="flex-1 bg-[#181818] border border-white/10 py-2 px-3 text-xs text-white rounded-xl focus:border-primary-container focus:outline-none placeholder:text-neutral-500 font-medium font-sans disabled:opacity-40"
-                        />
-
-                        <button
-                            type="submit"
-                            disabled={!typedText.trim() || isUploadingMedia}
-                            className="p-2.5 bg-primary-container text-white rounded-xl hover:brightness-105 transition-all outline-none disabled:opacity-40 disabled:cursor-not-allowed shrink-0 flex items-center justify-center cursor-pointer border-none"
-                        >
-                            <Send className="w-3.5 h-3.5 stroke-[2.5px]" />
-                        </button>
-                    </form>
+                    )}
                 </>
             )}
         </div>
     );
 }
 
-// 🚀 MULTI-DOCK FLOATING LAYER DOCKER CONTAINER
+// Multi-dock container exported for Mainlayout
 export function DirectMessageDrawer() {
+    const navigate = useNavigate();
+    const location = useLocation();
     const activeChats = useDirectMessageStore((state) => state.activeChats) || [];
+    const [isDockCollapsed, setIsDockCollapsed] = useState(false);
+    const isMessagesRoute = location.pathname.startsWith('/messages');
 
-    if (activeChats.length === 0) return null;
+    const { data: conversations = [] } = useQuery({
+        queryKey: ['conversations', 'inbox'],
+        queryFn: async () => {
+            try {
+                const res = await apiFetch('/conversations');
+                return Array.isArray(res) ? res : res?.data || [];
+            } catch {
+                return [];
+            }
+        },
+        staleTime: 30000,
+        refetchOnWindowFocus: false,
+    });
+
+    const unreadCount = conversations.reduce(
+        (total, conversation) => total + (Number(conversation?.unread_count) || 0),
+        0
+    );
+
+    const toggleDock = () => {
+        if (activeChats.length === 0) {
+            navigate('/messages');
+            return;
+        }
+        setIsDockCollapsed((prev) => !prev);
+    };
 
     return (
-        <div className="fixed bottom-0 right-3 sm:right-6 z-[9999] flex items-end gap-3 pointer-events-none max-w-full overflow-hidden p-1 select-none">
-            {activeChats.map((chat, idx) => {
-                const key = chat.conversationId || chat.recipient?.id || chat.recipient?.username || `chat-${idx}`;
-                return (
-                    <SingleChatWindow
-                        key={key}
-                        chat={chat}
-                        index={idx}
-                    />
-                );
-            })}
+        <div className="pointer-events-none fixed bottom-0 right-2 z-40 flex max-w-full items-end gap-3 overflow-hidden p-1 sm:right-4">
+            {!isDockCollapsed &&
+                activeChats.map((chat, idx) => {
+                    const key =
+                        chat.recipient?.id ||
+                        chat.recipient?.username ||
+                        chat.conversationId ||
+                        `chat-${idx}`;
+                    return <SingleChatWindow key={key} chat={chat} />;
+                })}
+
+            {!isMessagesRoute && (
+                <div className="pointer-events-auto flex shrink-0 items-center rounded-t-2xl border border-b-0 border-border bg-card shadow-xl">
+                    <button
+                        type="button"
+                        onClick={toggleDock}
+                        className="flex items-center gap-2 rounded-tl-2xl px-3.5 py-2.5 text-sm font-bold text-foreground transition-colors hover:bg-muted/60"
+                        title={isDockCollapsed ? 'Expand messaging dock' : 'Collapse messaging dock'}
+                    >
+                        <MessageSquare className="h-4 w-4 text-primary" />
+                        <span>Messaging</span>
+                        {unreadCount > 0 && (
+                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">
+                                {unreadCount > 99 ? '99+' : unreadCount}
+                            </span>
+                        )}
+                        {isDockCollapsed ? (
+                            <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
+                        ) : (
+                            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                        )}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => navigate('/messages')}
+                        className="rounded-tr-2xl border-l border-border px-3 py-2.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                        title="Search or start a new message"
+                    >
+                        <Search className="h-4 w-4" />
+                    </button>
+                </div>
+            )}
         </div>
     );
 }

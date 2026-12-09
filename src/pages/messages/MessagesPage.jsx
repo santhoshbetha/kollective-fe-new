@@ -2,12 +2,12 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from "../../components/ui/button";
-import { Input } from "../../components/ui/input";
 import { Badge } from "../../components/ui/badge";
 import { UserAvatar } from '../../components/accounts/UserAvatar';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useDirectMessageStore } from '../../store/useDirectMessageStore';
 import { useConversationChannel } from '../../features/conversations/hooks/useConversationChannel';
+import { useChatKeyGate } from '../../features/conversations/hooks/useChatKeyGate';
 import { encryptAndUploadAttachment } from '../../features/conversations/utils/mediaCrypto';
 import { ChatKeyRecoveryDialog } from '../../features/conversations/components/ChatKeyRecoveryDialog';
 import { CreateGroupChatModal } from '../../features/conversations/components/CreateGroupChatModal';
@@ -15,8 +15,8 @@ import InviteGroupMemberModal from '../../features/conversations/components/Invi
 import { apiFetch } from '../../api/apiClient';
 import { cn } from '../../lib/utils';
 import {
-    MessageCircle, Send, Smile, Paperclip, Search, Phone, Video,
-    Info, ImageIcon, Users, UserPlus, ArrowLeft, Loader2, Lock, ShieldX,
+    MessageCircle, Send, Smile, Paperclip, Search,
+    ImageIcon, Users, UserPlus, ArrowLeft, Loader2, Lock, ShieldX,
     PanelLeftClose, PanelLeftOpen, Plus, X, Trash2
 } from "lucide-react";
 import { SecureImagePreview } from '../../features/conversations/components/SecureImagePreview';
@@ -43,7 +43,7 @@ export default function MessagesPage() {
     const typingTimeoutRef = useRef(null);
     const isTypingRef = useRef(false);
 
-    const [privateKey, setPrivateKey] = useState(localStorage.getItem("active_session_private_key") || null);
+    const { privateKey, hasKey, unlock } = useChatKeyGate(currentUser?.id);
 
     // 🎨 SOLID RECONCILED HOOK STATES
     const [searchQuery, setSearchQuery] = useState("");
@@ -75,7 +75,7 @@ export default function MessagesPage() {
             try {
                 const res = await apiFetch('/api/v1/conversations');
                 return Array.isArray(res) ? res : (res?.data || []);
-            } catch (err) {
+            } catch {
                 return [];
             }
         },
@@ -113,7 +113,7 @@ export default function MessagesPage() {
     }, [requestedRecipient, setSearchParams]);
 
     // 📡 2. BIND REAL-TIME PHOENIX WEBSOCKET CHANNEL LAYER
-    const { messages: socketMessages = [], isJoining, joinError, sendMessage, channel } = useConversationChannel(selectedConversation);
+    const { messages: socketMessages = [], isJoining, joinError, sendMessage, channel } = useConversationChannel(hasKey ? selectedConversation : null);
     const { enqueueMessageForDelivery } = useDeliveryReceipts(channel, socketMessages, currentUser?.id);
 
     // Filter conversation list categories dynamically
@@ -167,7 +167,7 @@ export default function MessagesPage() {
 
         try {
             await sendMessage(textToSend);
-        } catch (err) {
+        } catch {
             toast.error("Failed to deliver message. Check connection.");
         }
     };
@@ -215,8 +215,9 @@ export default function MessagesPage() {
 
     // 📡 Real-Time Socket Event Receivers Binding Layout:
     useEffect(() => {
-        setActiveTypers({});
-        if (!channel) return;
+        // Defer the reset so it is not a synchronous setState inside the effect.
+        const resetTypersTimer = setTimeout(() => setActiveTypers({}), 0);
+        if (!channel) return () => clearTimeout(resetTypersTimer);
 
         const handleTypingBroadcast = (payload) => {
             setActiveTypers(prev => {
@@ -242,6 +243,7 @@ export default function MessagesPage() {
         const leftRef = channel.on("member_left", handleMemberChange);
 
         return () => {
+            clearTimeout(resetTypersTimer);
             if (typingTimeoutRef.current) {
                 clearTimeout(typingTimeoutRef.current);
                 typingTimeoutRef.current = null;
@@ -276,16 +278,13 @@ export default function MessagesPage() {
     };
 
     // If logged in but the private key isn't active in localStorage, lock the UI with the recovery modal
-    if (currentUser?.id && !privateKey) {
+    if (currentUser?.id && !hasKey) {
         return (
             <div>
                 <div className="max-w-7xl mx-auto min-h-[500px] flex items-center justify-center">
                     <ChatKeyRecoveryDialog
                         userUuid={currentUser.id}
-                        onRestored={(rawKey) => {
-                            setPrivateKey(rawKey);
-                            localStorage.setItem("active_session_private_key", rawKey);
-                        }}
+                        onRestored={unlock}
                         onClose={() => navigate('/home')}
                     />
                 </div>
@@ -297,19 +296,19 @@ export default function MessagesPage() {
     const someoneIsTyping = typerList.length > 0;
 
     return (
-        <div className="max-w-7xl mx-auto px-2 sm:px-4 text-left font-sans bg-transparent text-text-primary antialiased">
-            <div className="bg-white dark:bg-card border border-black/10 dark:border-white/10 overflow-hidden shadow-2xl h-[calc(100vh-120px)] rounded-none">
+        <div className="w-full max-w-[1280px] mx-auto px-4 md:px-0 text-left font-sans text-text-primary antialiased">
+            <div className="bg-card border border-border overflow-hidden shadow-none dark:shadow-lg h-[calc(100vh-140px)] rounded-2xl">
                 <div className="flex h-full min-h-0 relative">
 
                     {/* 📂 LEFT PANEL SIDEBAR: Conversations Directory List */}
                     <div className={cn(
-                        "flex-col w-full border-r border-black/5 dark:border-white/10 h-full max-h-full min-h-0 overflow-hidden shrink-0 bg-neutral-50/50 dark:bg-slate-950/40 transition-all duration-300",
+                        "flex-col w-full border-r border-border h-full max-h-full min-h-0 overflow-hidden shrink-0 bg-muted/30 transition-all duration-300",
                         isSidebarCollapsed ? "md:w-20" : "md:w-96",
                         showConversationList ? "flex" : "hidden md:flex"
                     )}>
                         {/* Sidebar Header and Search inputs */}
                         <div className={cn(
-                            "border-b border-black/5 dark:border-white/10 shrink-0 bg-neutral-100/50 dark:bg-card/60 transition-all",
+                            "border-b border-border shrink-0 bg-muted/40 transition-all",
                             isSidebarCollapsed ? "p-3" : "p-4"
                         )}>
                             <div className={cn(
@@ -373,7 +372,7 @@ export default function MessagesPage() {
                                     placeholder="Search conversations..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full pl-9 pr-9 h-10 bg-white dark:bg-background border border-black/15 dark:border-white/15 rounded-xl text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 transition-all outline-none focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/25 dark:focus:ring-primary-container/35 shadow-sm"
+                                    className="w-full pl-9 pr-9 h-10 bg-background border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground transition-all outline-none focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/25 shadow-sm"
                                 />
                                 {searchQuery && (
                                     <button
@@ -400,10 +399,10 @@ export default function MessagesPage() {
                                         type="button"
                                         onClick={() => setActiveTab(tab.id)}
                                         className={cn(
-                                            "px-2.5 py-1 text-[11px] font-mono font-bold rounded-lg border transition-all cursor-pointer whitespace-nowrap",
+                                            "px-2.5 py-1 text-[11px] font-bold rounded-lg border transition-all cursor-pointer whitespace-nowrap",
                                             activeTab === tab.id
                                                 ? "bg-primary-container text-white border-primary-container shadow-sm"
-                                                : "bg-white/60 dark:bg-white/5 text-neutral-600 dark:text-neutral-400 border-black/5 dark:border-white/5 hover:bg-black/5 dark:hover:bg-white/10"
+                                                : "bg-card text-muted-foreground border-border hover:bg-muted"
                                         )}
                                     >
                                         {tab.label}
@@ -415,9 +414,9 @@ export default function MessagesPage() {
                         {/* Scrolling List Content */}
                         <div className="flex-1 overflow-y-auto custom-scrollbar divide-y divide-black/5 dark:divide-white/[0.04]">
                             {isInboxLoading ? (
-                                <div className="py-24 text-center text-neutral-500 dark:text-neutral-400 font-mono text-xs flex flex-col items-center gap-2 opacity-60 select-none">
+                                <div className="py-24 text-center text-neutral-500 dark:text-neutral-400 text-xs flex flex-col items-center gap-2 opacity-60 select-none">
                                     <Loader2 className="h-4 w-4 animate-spin text-primary-container" />
-                                    <span>Compiling inbox matrix...</span>
+                                    <span>Loading conversations...</span>
                                 </div>
                             ) : filteredConversations.length > 0 ? (
                                 filteredConversations.map((conversation) => {
@@ -449,7 +448,7 @@ export default function MessagesPage() {
                                                     roundedClassName="rounded-xl"
                                                 />
                                                 {isSidebarCollapsed && conversation.unread_count > 0 && (
-                                                    <Badge variant="destructive" className="hidden md:flex absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[9px] font-mono font-black items-center justify-center bg-primary-container text-white border border-white dark:border-card shadow-sm">
+                                                    <Badge variant="destructive" className="hidden md:flex absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[9px] font-black items-center justify-center bg-primary-container text-white border border-white dark:border-card shadow-sm">
                                                         {conversation.unread_count}
                                                     </Badge>
                                                 )}
@@ -468,7 +467,7 @@ export default function MessagesPage() {
                                                         {lastMsgText}
                                                     </p>
                                                     {conversation.unread_count > 0 && (
-                                                        <Badge variant="destructive" className="ml-2 flex-shrink-0 h-4 min-w-4 px-1 text-[9px] font-mono font-black flex items-center justify-center bg-primary-container text-white">
+                                                        <Badge variant="destructive" className="ml-2 flex-shrink-0 h-4 min-w-4 px-1 text-[9px] font-black flex items-center justify-center bg-primary-container text-white">
                                                             {conversation.unread_count}
                                                         </Badge>
                                                     )}
@@ -478,7 +477,7 @@ export default function MessagesPage() {
                                     );
                                 })
                             ) : (
-                                <div className="py-24 text-center text-neutral-500 dark:text-neutral-400 font-mono text-xs flex flex-col items-center gap-1 select-none opacity-50">
+                                <div className="py-24 text-center text-neutral-500 dark:text-neutral-400 text-xs flex flex-col items-center gap-1 select-none opacity-50">
                                     <MessageCircle className="h-5 w-5 mb-1" />
                                     <span>No conversations found.</span>
                                 </div>
@@ -489,13 +488,13 @@ export default function MessagesPage() {
 
                     {/* 🛡️ RIGHT PANEL AREA: Active Conversation Viewport */}
                     <div className={cn(
-                        "flex-col flex-1 h-full max-h-full min-h-0 overflow-hidden bg-white dark:bg-card",
+                        "flex-col flex-1 h-full max-h-full min-h-0 overflow-hidden bg-card",
                         showConversationList ? "hidden md:flex" : "flex"
                     )}>
                         {currentConversation ? (
                             <>
                                 {/* Active Header Block */}
-                                <div className="border-b border-black/5 dark:border-white/10 p-4 flex items-center justify-between bg-neutral-100/50 dark:bg-slate-950/40 shrink-0 select-none">
+                                <div className="border-b border-border p-4 flex items-center justify-between bg-muted/30 shrink-0 select-none">
                                     <div className="flex items-center gap-3 min-w-0">
                                         <Button
                                             variant="ghost"
@@ -520,7 +519,7 @@ export default function MessagesPage() {
                                                 <Lock className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 stroke-[2.5px]" />
                                             </h2>
                                             <p className="text-[14px] font-medium text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
-                                                {currentConversation.isOnline ? "Active connection now" : "Secure offline line"}
+                                                {currentConversation.isOnline ? "Online now" : "End-to-end encrypted"}
                                             </p>
                                         </div>
                                     </div>
@@ -551,22 +550,10 @@ export default function MessagesPage() {
                                         >
                                             <Users className="h-4 w-4" />
                                         </Button>
-                                        <Button variant="ghost" size="icon" className="h-9 w-9 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"><Phone className="h-4 w-4" /></Button>
-                                        <Button variant="ghost" size="icon" className="h-9 w-9 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"><Video className="h-4 w-4" /></Button>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            title="Room Details & Signatures"
-                                            onClick={() => setIsRosterOpen(prev => !prev)}
-                                            className={cn(
-                                                "h-9 w-9 transition-colors",
-                                                isRosterOpen
-                                                    ? "text-primary-container bg-primary-container/10 dark:bg-primary-container/20"
-                                                    : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
-                                            )}
-                                        >
-                                            <Info className="h-4 w-4" />
-                                        </Button>
+                                        <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+                                            <Lock className="h-3 w-3" />
+                                            E2EE Verified
+                                        </span>
                                     </div>
                                 </div>
 
@@ -574,16 +561,16 @@ export default function MessagesPage() {
                                 <div className="flex-1 flex min-h-0 overflow-hidden relative">
                                     <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
                                         {/* Scrollable Message List Viewport */}
-                                        <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar bg-neutral-50/50 dark:bg-background/80">
+                                        <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar bg-background/60">
                                             {isJoining ? (
-                                                <div className="py-24 text-center text-neutral-500 dark:text-neutral-400 font-mono text-xs flex flex-col items-center gap-2 opacity-60 select-none">
+                                                <div className="py-24 text-center text-neutral-500 dark:text-neutral-400 text-xs flex flex-col items-center gap-2 opacity-60 select-none">
                                                     <Loader2 className="w-5 h-5 animate-spin text-primary-container" />
-                                                    <span>DECRYPTING CIPHER MATRICES...</span>
+                                                    <span>Decrypting messages...</span>
                                                 </div>
                                             ) : joinError ? (
-                                                <div className="py-20 text-center text-rose-500 font-mono text-xs space-y-2">
+                                                <div className="py-20 text-center text-rose-500 text-xs space-y-2">
                                                     <ShieldX className="w-8 h-8 mx-auto stroke-[1.5px]" />
-                                                    <p className="font-black uppercase tracking-wider">Access Restrained</p>
+                                                    <p className="font-black uppercase tracking-wider">Access restricted</p>
                                                     <p className="text-neutral-500 dark:text-neutral-400 font-sans font-medium">{joinError}</p>
                                                 </div>
                                             ) : socketMessages.length > 0 ? (
@@ -599,29 +586,29 @@ export default function MessagesPage() {
                                                     />
                                                 ))
                                             ) : (
-                                                <div className="py-32 text-center font-mono text-xs text-neutral-500 dark:text-neutral-600 select-none opacity-50">
-                                                    SECURE_DISCUSSION_THREAD_OPENED...
+                                                <div className="py-32 text-center text-xs text-neutral-500 dark:text-neutral-600 select-none opacity-50">
+                                                    End-to-end encrypted conversation started
                                                 </div>
                                             )}
                                         </div>
 
                                         {/* 💬 THE REAL-TIME TYPING CHIP BANNER ACCELERATOR */}
                                         {someoneIsTyping && (
-                                            <div className="px-6 py-2 bg-[#141414] border-t border-white/5 flex items-center gap-2 select-none animate-in slide-in-from-bottom-2 duration-150 shrink-0 text-left">
-                                                <div className="flex gap-1 items-center bg-[#1f1f1f] px-2.5 py-1.5 rounded-full border border-white/5 rounded-bl-none shrink-0 shadow-sm">
-                                                    <span className="w-1.5 h-1.5 bg-primary-container rounded-full animate-bounce duration-300" style={{ animationDelay: '0ms' }} />
-                                                    <span className="w-1.5 h-1.5 bg-primary-container rounded-full animate-bounce duration-300" style={{ animationDelay: '150ms' }} />
-                                                    <span className="w-1.5 h-1.5 bg-primary-container rounded-full animate-bounce duration-300" style={{ animationDelay: '300ms' }} />
+                                            <div className="px-6 py-2 bg-muted/40 border-t border-border flex items-center gap-2 select-none animate-in slide-in-from-bottom-2 duration-150 shrink-0 text-left">
+                                                <div className="flex gap-1 items-center bg-background px-2.5 py-1.5 rounded-full border border-border rounded-bl-none shrink-0 shadow-sm">
+                                                    <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce duration-300" style={{ animationDelay: '0ms' }} />
+                                                    <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce duration-300" style={{ animationDelay: '150ms' }} />
+                                                    <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce duration-300" style={{ animationDelay: '300ms' }} />
                                                 </div>
-                                                <span className="text-[10px] font-mono font-bold text-neutral-500 uppercase tracking-wider">
-                                                    {typerList.length === 1 ? `@${typerList[0]} is drafting...` : "Multiple citizens are drafting matrices..."}
+                                                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                                                    {typerList.length === 1 ? `@${typerList[0]} is typing...` : "Several people are typing..."}
                                                 </span>
                                             </div>
                                         )}
 
-                                        <div className="w-full bg-[#141414] border-t border-white/5 space-y-2 p-3">
+                                        <div className="w-full bg-muted/40 border-t border-border space-y-2 p-3">
                                             {/* Message Input Composer Footer Bar */}
-                                            <div className="border-t border-black/5 dark:border-white/10 p-3 sm:p-4 bg-neutral-100/50 dark:bg-slate-950/40 shrink-0">
+                                            <div className="border-t border-border p-3 sm:p-4 bg-muted/30 shrink-0">
                                                 {/* 📎 Instant visual feedback for pending/uploading attachment */}
                                                 {pendingAttachment && (
                                                     <div className="flex items-center justify-between bg-primary-container/10 border border-primary-container/20 rounded-xl px-3 py-2 text-xs animate-in fade-in slide-in-from-bottom-1 duration-150 mb-2">
@@ -631,15 +618,15 @@ export default function MessagesPage() {
                                                             ) : (
                                                                 <Paperclip className="h-4 w-4 text-primary-container shrink-0" />
                                                             )}
-                                                            <span className="font-mono font-medium truncate text-neutral-800 dark:text-neutral-200">
+                                                            <span className="font-medium truncate text-neutral-800 dark:text-neutral-200">
                                                                 {pendingAttachment.name}
                                                             </span>
                                                             <span className="text-[10px] text-neutral-500 shrink-0">
                                                                 ({(pendingAttachment.size / 1024).toFixed(1)} KB)
                                                             </span>
                                                         </div>
-                                                        <span className="text-[10px] font-mono text-primary-container uppercase font-bold shrink-0 ml-2">
-                                                            Encrypting & Uploading...
+                                                        <span className="text-[10px] text-primary-container uppercase font-bold shrink-0 ml-2">
+                                                            Encrypting and uploading...
                                                         </span>
                                                     </div>
                                                 )}
@@ -723,10 +710,10 @@ export default function MessagesPage() {
                                                         ref={messageInputRef}
                                                         type="text"
                                                         disabled={isUploadingMedia || isJoining}
-                                                        placeholder={isUploadingMedia ? "Encrypting asset package via AES-GCM..." : "Type a secure cipher message..."}
+                                                        placeholder={isUploadingMedia ? "Encrypting attachment..." : "Write a message..."}
                                                         value={messageText}
                                                         onChange={(e) => handleComposerInputChange(e.target.value)}
-                                                        className="flex-1 min-w-0 h-9 sm:h-11 px-2.5 sm:px-4 bg-white dark:bg-background border border-black/10 dark:border-white/10 rounded-lg sm:rounded-xl text-neutral-900 dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary-container/30 focus:border-primary-container transition-all"
+                                                        className="flex-1 min-w-0 h-9 sm:h-11 px-2.5 sm:px-4 bg-background border border-border rounded-lg sm:rounded-xl text-foreground placeholder:text-muted-foreground text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary-container/30 focus:border-primary-container transition-all"
                                                         onKeyDown={(e) => {
                                                             if (e.key === "Enter" && !e.shiftKey && messageText.trim()) {
                                                                 e.preventDefault();
@@ -763,11 +750,11 @@ export default function MessagesPage() {
                             </>
                         ) : (
                             /* Unselected Thread Fallback Window View */
-                            <div className="flex-1 flex items-center justify-center text-neutral-500 dark:text-neutral-400 bg-neutral-50/50 dark:bg-background/80 select-none font-mono text-xs">
+                            <div className="flex-1 flex items-center justify-center text-neutral-500 dark:text-neutral-400 bg-background/60 select-none text-xs">
                                 <div className="text-center space-y-1">
                                     <MessageCircle className="h-12 w-16 mx-auto mb-3 text-neutral-400 dark:text-neutral-700 animate-pulse stroke-[1.25px]" />
                                     <p className="text-sm font-black text-neutral-900 dark:text-white font-sans">Select a Conversation</p>
-                                    <p className="text-neutral-500 dark:text-neutral-400 font-sans font-medium max-w-xs px-4">Choose an active thread signature from the sidebar matrix to begin decrypting chatter.</p>
+                                    <p className="text-neutral-500 dark:text-neutral-400 font-sans font-medium max-w-xs px-4">Choose a conversation from the sidebar to start messaging.</p>
                                 </div>
                             </div>
                         )}
@@ -807,22 +794,19 @@ function MessageRow({
 
     useEffect(() => {
         if (!msg.expires_at) {
-            setIsExpired(false);
-            return;
+            const resetTimer = setTimeout(() => setIsExpired(false), 0);
+            return () => clearTimeout(resetTimer);
         }
 
         const deadlineMs = (msg.expires_at * 1000) - Date.now();
-        if (deadlineMs <= 0) {
-            setIsExpired(true);
-            return;
-        }
+        const evaluateTimer = setTimeout(() => setIsExpired(deadlineMs <= 0), 0);
+        const selfDestructTimer =
+            deadlineMs > 0 ? setTimeout(() => setIsExpired(true), deadlineMs) : null;
 
-        setIsExpired(false);
-        const selfDestructTimer = setTimeout(() => {
-            setIsExpired(true);
-        }, deadlineMs);
-
-        return () => clearTimeout(selfDestructTimer);
+        return () => {
+            clearTimeout(evaluateTimer);
+            if (selfDestructTimer) clearTimeout(selfDestructTimer);
+        };
     }, [msg.expires_at]);
 
     const handleReadVisible = useCallback(() => {
@@ -875,7 +859,7 @@ function MessageRow({
                                 }
                             }}
                             title="Delete message"
-                            className="opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all self-center p-1.5 rounded-lg text-neutral-400 hover:text-rose-400 hover:bg-rose-500/10 dark:hover:bg-rose-500/20 font-mono text-[9px] font-black uppercase tracking-wider cursor-pointer outline-none shrink-0 flex items-center gap-1 border border-transparent hover:border-rose-500/20"
+                            className="opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all self-center p-1.5 rounded-lg text-neutral-400 hover:text-rose-400 hover:bg-rose-500/10 dark:hover:bg-rose-500/20 text-[9px] font-black uppercase tracking-wider cursor-pointer outline-none shrink-0 flex items-center gap-1 border border-transparent hover:border-rose-500/20"
                         >
                             <Trash2 className="w-3.5 h-3.5 text-rose-400" />
                             <span className="hidden sm:inline">Delete</span>
@@ -890,14 +874,14 @@ function MessageRow({
                                 : msgType === "system_notice"
                                     ? "bg-transparent border-transparent"
                                     : isOwn
-                                        ? "bg-primary-container border-primary-container text-white rounded-br-none"
-                                        : "bg-neutral-100 dark:bg-slate-800/90 border-black/5 dark:border-white/10 text-neutral-900 dark:text-slate-100 rounded-bl-none"
+                                        ? "bg-primary border-primary text-primary-foreground rounded-br-none"
+                                        : "bg-muted border-border text-foreground rounded-bl-none"
                         )}>
                             {isDeleted ? (
                                 <p>🚫 Message deleted by sender 🚫</p>
                             ) : msgType === "system_notice" ? (
-                                <div className="w-full py-2 flex items-center justify-center select-none font-mono text-[10px] tracking-wide text-neutral-500 uppercase animate-in fade-in duration-100">
-                                    <span className="bg-neutral-100 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-lg px-3 py-1 font-bold text-center block text-neutral-600 dark:text-neutral-400">
+                                <div className="w-full py-2 flex items-center justify-center select-none text-[10px] tracking-wide text-neutral-500 uppercase animate-in fade-in duration-100">
+                                    <span className="bg-muted border border-border rounded-lg px-3 py-1 font-bold text-center block text-muted-foreground">
                                         ⚡ {msg.text || textBody}
                                     </span>
                                 </div>
@@ -927,7 +911,7 @@ function MessageRow({
                             )}
                         </div>
 
-                        <span className="text-[12px] font-mono font-bold text-neutral-500 dark:text-neutral-400 px-1 select-none mt-0.5 flex items-center gap-1.5">
+                        <span className="text-[12px] font-bold text-neutral-500 dark:text-neutral-400 px-1 select-none mt-0.5 flex items-center gap-1.5">
                             {msgType === "system_notice" ? "" : timestamp}
                             {msg.is_sending && "(sending...)"}
                             {isOwn && (
