@@ -5,29 +5,31 @@ import { Trash2, Edit2, ZoomIn, ZoomOut, RotateCcw, Image as ImageIcon, ImagePlu
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/Dialog';
 
-const PLACEHOLDER_IMAGE_VALUES = new Set([
-    '[Cropped Upload Image]',
-    '[New Cropped Upload Image]',
-    'NO_IMAGE_UPLOADED',
+const INVALID_IMAGE_VALUES = new Set([
+    '',
+    'null',
+    'undefined',
+    '[cropped upload image]',
+    '[new cropped upload image]',
+    'no_image_uploaded'
 ]);
 
-function isPlaceholderImage(value) {
+function isValidImageValue(value) {
     if (typeof value !== 'string') return false;
-
     const trimmed = value.trim();
     if (!trimmed) return false;
-    if (PLACEHOLDER_IMAGE_VALUES.has(trimmed)) return true;
 
-    // Legacy fake SVG placeholders that were previously stored as field values.
-    return (
-        trimmed.startsWith('data:image/svg+xml') &&
-        /(NO_IMAGE_UPLOADED|STRATEGY_PREVIEW|ACCESS_BLOCKED)/i.test(trimmed)
-    );
+    const lower = trimmed.toLowerCase();
+    if (INVALID_IMAGE_VALUES.has(lower)) return false;
+    if (lower.includes('missing.png')) return false;
+    if (lower.includes('/images/placeholders/')) return false;
+    if (lower.endsWith('/default-avatar.jpg') || lower.endsWith('/default-banner-bg.jpg')) return false;
+
+    return true;
 }
 
 function normalizeImageValue(value) {
-    if (typeof value !== 'string') return '';
-    return isPlaceholderImage(value) ? '' : value;
+    return isValidImageValue(value) ? value : '';
 }
 
 /**
@@ -51,8 +53,11 @@ export function ImageUploader({
     inputTestId,
     onError,
     isUploading = false,
+    fallbackInitials = 'A',
 }) {
     const [previewImage, setPreviewImage] = useState(() => normalizeImageValue(value));
+    const [failedPreview, setFailedPreview] = useState(null);
+    const hasValidPreview = isValidImageValue(previewImage) && failedPreview !== previewImage;
     const [rawImage, setRawImage] = useState(null);
     const [isCropDialogOpen, setIsCropDialogOpen] = useState(false);
     const [zoom, setZoom] = useState(1);
@@ -214,6 +219,7 @@ export function ImageUploader({
 
             const croppedDataUrl = exportCanvas.toDataURL('image/jpeg', 0.92);
             setPreviewImage(croppedDataUrl);
+            setFailedPreview(null);
 
             if (onChange) onChange(croppedDataUrl);
             if (onImageCropped) onImageCropped(croppedDataUrl);
@@ -225,6 +231,7 @@ export function ImageUploader({
     const handleClearImage = (e) => {
         if (e) e.stopPropagation();
         setPreviewImage('');
+        setFailedPreview(null);
         setRawImage(null);
         cachedImageInstanceRef.current = null;
         if (onChange) onChange('');
@@ -250,11 +257,16 @@ export function ImageUploader({
                     className="rounded-xl border-2 border-dashed border-border hover:border-primary/60 bg-muted/40 hover:bg-muted/70 transition-colors p-4 shadow-none cursor-pointer flex items-center gap-4 group select-none"
                 >
                     <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border border-border bg-background shrink-0">
-                        {previewImage ? (
-                            <img src={previewImage} alt="Avatar preview" className="w-full h-full object-cover" />
+                        {hasValidPreview ? (
+                            <img
+                                src={previewImage}
+                                alt=""
+                                onError={() => setFailedPreview(previewImage)}
+                                className="w-full h-full object-cover"
+                            />
                         ) : (
-                            <div className="w-full h-full flex items-center justify-center text-text-secondary group-hover:text-primary-container transition-colors">
-                                <ImageIcon className="w-7 h-7 opacity-60" />
+                            <div className="w-full h-full flex items-center justify-center bg-primary-container/15 text-primary-container font-black text-2xl uppercase select-none">
+                                {fallbackInitials || 'A'}
                             </div>
                         )}
                         <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-white border-2 border-background shadow-sm">
@@ -277,7 +289,7 @@ export function ImageUploader({
                         {description && (
                             <p className="text-xs text-text-secondary/80 mt-1 leading-relaxed">{description}</p>
                         )}
-                        {previewImage && (
+                        {hasValidPreview && (
                             <button
                                 type="button"
                                 onClick={(e) => { e.stopPropagation(); handleClearImage(); }}
@@ -313,12 +325,17 @@ export function ImageUploader({
                 onDrop={handleDrop}
                 className={cn(
                     "relative w-full rounded-xl border-2 border-dashed border-border hover:border-primary/60 bg-muted/40 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors select-none overflow-hidden group",
-                    previewImage ? "h-40" : "h-36"
+                    hasValidPreview ? "h-40" : "h-36"
                 )}
             >
-                {previewImage ? (
+                {hasValidPreview ? (
                     <>
-                        <img src={previewImage} alt="Header banner preview" className="object-cover w-full h-40 rounded-xl" />
+                        <img
+                            src={previewImage}
+                            alt=""
+                            onError={() => setFailedPreview(previewImage)}
+                            className="object-cover w-full h-40 rounded-xl"
+                        />
                         <div className="absolute top-3 right-3 flex items-center gap-2">
                             <button
                                 type="button"
@@ -342,7 +359,7 @@ export function ImageUploader({
                     <>
                         <ImagePlus className="w-6 h-6 text-primary" />
                         <span className="text-sm font-semibold text-foreground">
-                            {emptyTitle || label || 'Click to upload cover image'}
+                            {emptyTitle || label || 'Upload Header Image'}
                         </span>
                         <span className="text-xs text-muted-foreground">
                             {emptySubtitle || 'PNG, JPG, or WebP'}

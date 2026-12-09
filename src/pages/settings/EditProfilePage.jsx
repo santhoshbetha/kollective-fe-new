@@ -14,6 +14,11 @@ export const EditProfilePage = () => {
     const activeAccount = useAuthStore((state) => state.activeAccount);
     const isOrg = activeAccount?.type === 'organization';
     const profileEntity = isOrg ? activeAccount : user;
+    const profileInitial =
+        (profileEntity?.display_name || profileEntity?.name || profileEntity?.username || 'A')
+            .trim()
+            .charAt(0)
+            .toUpperCase() || 'A';
 
     const updateUserMutation = useUpdateUser();
     const uploadProfileMedia = useProfileMediaUpload();
@@ -263,6 +268,7 @@ export const EditProfilePage = () => {
                         onChange={(newAvatar) => { if (newAvatar) handleAvatarSelected(newAvatar); }}
                         onImageRemove={handleAvatarRemove}
                         isUploading={isAvatarUploading}
+                        fallbackInitials={profileInitial}
                         label="Profile Picture"
                         description="Recommended resolution: 400x400px. Select, crop, and position your profile picture vector node."
                     />

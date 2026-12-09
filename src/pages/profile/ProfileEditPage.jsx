@@ -11,6 +11,11 @@ export const ProfileEditPage = () => {
     const navigate = useNavigate();
     const currentUser = useAuthStore((state) => state.user);
     const username = currentUser?.handle?.toLowerCase().replace('@', '');
+    const profileInitial =
+        (currentUser?.display_name || currentUser?.name || currentUser?.username || 'A')
+            .trim()
+            .charAt(0)
+            .toUpperCase() || 'A';
 
     // 1. Fetch current profile data to populate input defaults
     const { data: profile, isPending } = useProfileQuery(username);
@@ -184,6 +189,7 @@ export const ProfileEditPage = () => {
                         onChange={(newAvatar) => { if (newAvatar) handleAvatarSelected(newAvatar); }}
                         onImageRemove={handleAvatarRemove}
                         isUploading={isAvatarUploading}
+                        fallbackInitials={profileInitial}
                         label="Profile Picture"
                         description="Square format (400x400). Crop and position your avatar."
                     />
