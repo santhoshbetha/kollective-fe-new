@@ -1,5 +1,5 @@
 // src/components/UserAvatar.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { usePresenceStore } from '../../store/usePresenceStore';
 import { getAvatarInitials, getTeamsBackgroundColor } from '../../utils/avatarUtils';
 
@@ -13,7 +13,7 @@ export function UserAvatar({
     roundedClassName = 'rounded-full',
     style = {}
 }) {
-    const [imgFailed, setImgFailed] = useState(false);
+    const [failedUrl, setFailedUrl] = useState(null);
 
     const userId = user?.id || user?.userId;
     const isOnline = usePresenceStore((state) => (userId ? !!state.activeList[String(userId)] : false)) || Boolean(user?.isOnline);
@@ -21,18 +21,19 @@ export function UserAvatar({
     const userName = name || user?.name || user?.username || user?.handle || '';
     const avatarUrl = (avatar !== undefined && avatar !== '') ? avatar : (user?.avatar || user?.avatar_url);
     const isDefaultAvatarUrl = !avatarUrl || avatarUrl === '/default-avatar.jpg';
+    const canShowImage = !isDefaultAvatarUrl && failedUrl !== avatarUrl;
 
     const initials = getAvatarInitials(userName);
     const bgColor = getTeamsBackgroundColor(userName || userId || 'user');
 
     return (
         <div className={`relative shrink-0 ${className}`} style={style}>
-            {!isDefaultAvatarUrl && !imgFailed ? (
+            {canShowImage ? (
                 <img
                     src={avatarUrl}
                     alt={userName || 'User'}
                     className={`w-full h-full ${roundedClassName} object-cover`}
-                    onError={() => setImgFailed(true)}
+                    onError={() => setFailedUrl(avatarUrl)}
                 />
             ) : (
                 <div
@@ -53,5 +54,4 @@ export function UserAvatar({
     );
 }
 
-export { getAvatarInitials, getTeamsBackgroundColor };
 export default UserAvatar;

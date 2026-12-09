@@ -11,13 +11,28 @@ import { useTimelineBufferStore } from '../useTimelineBufferStore';
  */
 export const buildPersonalAccount = (user) => {
     if (!user) return null;
+    const avatar = user.avatar_url || user.avatar || '/default-avatar.jpg';
+    const cover =
+        user.cover_image_url ||
+        user.cover_image ||
+        user.banner ||
+        user.header_url ||
+        user.header ||
+        '';
+
     return {
         id: user.id ? String(user.id) : 'personal',
         type: 'personal',
-        name: user.name || user.username || 'Personal Account',
+        name: user.name || user.display_name || user.username || 'Personal Account',
         username: user.username || (user.handle ? user.handle.replace('@', '') : 'user'),
         handle: user.handle || (user.username ? `@${user.username}` : '@user'),
-        avatar: user.avatar || '/default-avatar.jpg',
+        avatar,
+        avatar_url: avatar,
+        cover_image: cover,
+        cover_image_url: cover,
+        banner: cover,
+        header: cover,
+        header_url: cover,
         role: user.role || 'citizen',
         badge_type: user.badge_type || 'citizen',
         state: user.state || user.political_location?.state || null,
@@ -128,6 +143,20 @@ export const useAuthStore = create(
                         state.activeAccount = buildPersonalAccount(user);
                     }
                 });
+
+                // Keep the boot fallback (auth_user) in sync with the persisted
+                // Zustand session so a page reload never resurrects stale media.
+                if (typeof localStorage !== 'undefined' && user) {
+                    try {
+                        localStorage.setItem('auth_user', JSON.stringify(user));
+                        if (token) {
+                            localStorage.setItem('auth_token', token);
+                            localStorage.setItem('user_token', token);
+                        }
+                    } catch {
+                        // Ignore storage quota/serialization failures
+                    }
+                }
             },
 
             setAuthContext: (token, activeAccount, permissions) =>
@@ -149,15 +178,62 @@ export const useAuthStore = create(
                     if (user) state.user = user;
                 }),
 
-            updateActiveProfile: (profileData) =>
+            updateActiveProfile: (profileData) => {
                 set((state) => {
                     if (state.activeAccount) {
                         state.activeAccount = { ...state.activeAccount, ...profileData };
+
+                        if (state.activeAccount.type === 'organization' && state.user?.memberships) {
+                            const orgId = state.activeAccount.id;
+                            state.user.memberships = state.user.memberships.map((membership) => {
+                                const org = membership.organization || {};
+                                if (String(org.id) !== String(orgId)) return membership;
+
+                                const cover =
+                                    profileData.cover_image_url ||
+                                    profileData.cover_image ||
+                                    profileData.banner ||
+                                    profileData.header_url ||
+                                    profileData.header ||
+                                    org.cover_image_url ||
+                                    org.banner ||
+                                    org.header_url ||
+                                    '';
+
+                                return {
+                                    ...membership,
+                                    organization: {
+                                        ...org,
+                                        ...profileData,
+                                        avatar: profileData.avatar_url || profileData.avatar || org.avatar,
+                                        avatar_url: profileData.avatar_url || profileData.avatar || org.avatar_url || org.avatar,
+                                        cover_image: cover,
+                                        cover_image_url: cover,
+                                        banner: cover,
+                                        header: cover,
+                                        header_url: cover,
+                                    },
+                                };
+                            });
+                        }
                     }
+
                     if (state.activeAccount?.type === 'personal' && state.user) {
                         state.user = { ...state.user, ...profileData };
                     }
-                }),
+                });
+
+                // Persist the freshly merged identity so reloads keep permanent
+                // avatar/banner URLs even before /me resolves.
+                const nextUser = get().user;
+                if (typeof localStorage !== 'undefined' && nextUser) {
+                    try {
+                        localStorage.setItem('auth_user', JSON.stringify(nextUser));
+                    } catch {
+                        // Ignore storage quota/serialization failures
+                    }
+                }
+            },
 
             /**
              * 🎭 DYNAMIC WORKSPACE ACCOUNT FOCUS INTERCEPTOR (Immer Implementation)
@@ -180,12 +256,25 @@ export const useAuthStore = create(
 
                     if (matchedMembership?.organization) {
                         const org = matchedMembership.organization;
+                        const cover =
+                            org.cover_image_url ||
+                            org.cover_image ||
+                            org.banner ||
+                            org.header_url ||
+                            org.header ||
+                            '';
                         state.activeAccount = {
                             id: org.id,
                             type: 'organization',
                             name: org.name,
                             username: org.username || org.handle,
-                            avatar: org.avatar,
+                            avatar: org.avatar_url || org.avatar,
+                            avatar_url: org.avatar_url || org.avatar,
+                            cover_image: cover,
+                            cover_image_url: cover,
+                            banner: cover,
+                            header: cover,
+                            header_url: cover,
                             role: matchedMembership.role || 'contributor'
                         };
                     }

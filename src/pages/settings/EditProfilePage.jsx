@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useUpdateUser, useProfileMediaUpload, useProfileQuery } from '../../features/profile/useProfileFeature';
@@ -10,6 +11,7 @@ import { cleanProfileText } from '../../utils/profileTextUtils';
 
 export const EditProfilePage = () => {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const user = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
     const isOrg = activeAccount?.type === 'organization';
@@ -83,6 +85,8 @@ export const EditProfilePage = () => {
                 body: JSON.stringify(payload)
             });
             useAuthStore.getState().updateActiveProfile(payload);
+            queryClient.invalidateQueries({ queryKey: ['profile', profileUsername] });
+            queryClient.invalidateQueries({ queryKey: ['profile'] });
         } else {
             const payload = assetType === 'avatar'
                 ? { avatar_url: finalUrl }
@@ -205,6 +209,8 @@ export const EditProfilePage = () => {
                     body: JSON.stringify(payload)
                 });
                 useAuthStore.getState().updateActiveProfile(payload);
+                queryClient.invalidateQueries({ queryKey: ['profile', profileUsername] });
+                queryClient.invalidateQueries({ queryKey: ['profile'] });
             } else {
                 await updateUserMutation.mutateAsync(textPayload);
             }
