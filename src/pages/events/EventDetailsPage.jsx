@@ -8,7 +8,7 @@ import {
   useEventCommentsQuery,
   useLikeEventComment
 } from '../../features/events/useEventsFeature';
-import { getDisplayLocation, getOrganizerName, getEventState } from '../../utils/eventUtils';
+import { getOrganizerName, getEventState } from '../../utils/eventUtils';
 import { UserHoverCard } from '../../components/accounts/UserHoverCard';
 import { CategoryGraphic } from '../../components/CategoryGraphic';
 import { EmojiSelector } from '../../components/EmojiSelector';
@@ -139,6 +139,32 @@ export const EventDetailsPage = () => {
   const organizerName = getOrganizerName(event?.organizerName || event?.organizer);
   const organizerAvatar = event?.organizerAvatar || (typeof event?.organizer === 'object' ? (event?.organizer?.avatar_url || event?.organizer?.avatar) : '');
   const eventImageUrl = event?.image || event?.cover_image_url || event?.banner_url;
+
+  const venueName = event?.venue_name || event?.location_name || '';
+  const streetAddress =
+    event?.street ||
+    event?.address ||
+    event?.location?.street ||
+    event?.location?.address ||
+    '';
+  const hostCity =
+    event?.city ||
+    event?.city_name ||
+    event?.location?.city ||
+    event?.location?.city_name ||
+    '';
+  const hostState = event?.state || event?.origin_state || event?.location?.state || '';
+  const hostCountry = event?.country || event?.origin_country || event?.location?.country || '';
+  const cityLine = [hostCity, hostState, hostCountry].filter(Boolean).join(', ');
+
+  const normalizedFormat = String(
+    event?.participation_format || event?.format || ''
+  ).toLowerCase();
+  const isOnlineEvent =
+    Boolean(event?.is_online) ||
+    ['online', 'online_virtual', 'virtual'].includes(normalizedFormat);
+  const isHybridEvent = normalizedFormat.includes('hybrid');
+  const streamUrl = event?.stream_url || event?.location_url || event?.meetingLink || '';
 
   const handleCommentFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -366,11 +392,61 @@ export const EventDetailsPage = () => {
                   <span className="material-symbols-outlined text-primary-container text-xl">schedule</span>
                   <span className="text-sm md:text-lg font-semibold">{event?.time}</span>
                 </div>
-                <div className="flex items-center gap-3 text-text-secondary">
-                  <span className="material-symbols-outlined text-primary-container text-xl">location_on</span>
-                  <span className="text-sm md:text-lg font-semibold text-wrap" title={getDisplayLocation(event?.location, event)}>
-                    {getDisplayLocation(event?.location, event)}
-                  </span>
+                <div className="flex items-start gap-3 text-text-secondary min-w-0">
+                  <span className="material-symbols-outlined text-primary-container text-xl shrink-0">location_on</span>
+                  <div className="min-w-0 space-y-0.5">
+                    {isOnlineEvent ? (
+                      <>
+                        <span className="block text-sm md:text-base font-semibold text-text-primary">
+                          Online / Virtual Event
+                        </span>
+                        {streamUrl && (
+                          <a
+                            href={streamUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline break-all"
+                          >
+                            <span className="material-symbols-outlined text-sm">link</span>
+                            Join stream
+                          </a>
+                        )}
+                        {cityLine && (
+                          <span className="block text-sm md:text-base">Hosted from {cityLine}</span>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {(venueName || streetAddress) && (
+                          <span className="block text-sm md:text-base font-semibold text-text-primary text-wrap">
+                            {venueName || streetAddress}
+                          </span>
+                        )}
+                        {venueName && streetAddress && venueName !== streetAddress && (
+                          <span className="block text-sm md:text-base text-wrap">{streetAddress}</span>
+                        )}
+                        {cityLine && (
+                          <span className="block text-sm md:text-base text-wrap">{cityLine}</span>
+                        )}
+                        {!venueName && !streetAddress && !cityLine && (
+                          <span className="block text-sm md:text-base">Location TBA</span>
+                        )}
+                        {isHybridEvent && streamUrl && (
+                          <a
+                            href={streamUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline break-all"
+                          >
+                            <span className="material-symbols-outlined text-sm">link</span>
+                            Join hybrid stream
+                          </a>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center gap-3 text-text-secondary">
                   <span className="material-symbols-outlined text-primary-container text-xl">group</span>

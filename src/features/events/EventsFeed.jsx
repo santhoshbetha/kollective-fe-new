@@ -1,11 +1,10 @@
 // src/features/events/EventsFeed.jsx
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { useEventsQuery, useToggleEventInterest, useFilterEvents } from './useEventsFeature';
+import { useSearchParams } from 'react-router-dom';import { useEventsQuery, useToggleEventInterest, useFilterEvents } from './useEventsFeature';
 import { useStore } from '../../store/useStore';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { EventCard } from '../../components/events/EventCard';
-import { getDisplayLocation, isEventInState, getEventState } from '../../utils/eventUtils';
+import { getDisplayLocation, isEventInState, getEventState, normalizeState } from '../../utils/eventUtils';
 import { Filter, ChevronDown, Search, MapPin, Calendar as CalendarIcon, X, ArrowUpDown, Landmark, Building2, Globe2, MapPinned } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -278,21 +277,40 @@ export function EventsFeed({ navigate }) {
         const matchesScope = (event) => {
             if (scopeFilter === 'all') return true;
 
-            const targetScope = String(
-                event?.target_scope || event?.targetScope || event?.scope || ''
-            ).toLowerCase();
-            const eventCity = String(
-                event?.location?.city || event?.city || event?.city_name || ''
-            ).toLowerCase().trim();
+            const normalizeToken = (value) =>
+                String(value || '').toLowerCase().trim().replace(/[_-]+/g, ' ');
+
+            const normalizeCountryToken = (value) => {
+                const token = normalizeToken(value);
+                if (['us', 'usa', 'u.s.', 'u.s.a.', 'united states', 'united states of america', 'america'].includes(token)) return 'us';
+                if (['in', 'india', 'republic of india', 'bharat'].includes(token)) return 'in';
+                return token;
+            };
+
+            const targetScope = normalizeToken(
+                event?.target_scope || event?.targetScope || event?.scope
+            );
+            const eventCity = normalizeToken(
+                event?.location?.city ||
+                event?.location?.city_name ||
+                event?.city ||
+                event?.city_name
+            );
 
             if (scopeFilter === 'local') {
-                const isLocalScope = ['local', 'city', 'constituency'].includes(targetScope);
+                const isLocalScope = ['local', 'city', 'constituency', 'neighborhood', 'neighbourhood'].includes(targetScope);
                 const sameCity = normalizedCity && eventCity && (eventCity.includes(normalizedCity) || normalizedCity.includes(eventCity));
 
                 const eventDistrictIds = [
                     event?.location?.district_l1?.id,
                     event?.location?.district_l2?.id,
                     event?.location?.district_l3?.id,
+                    event?.location?.district_l1,
+                    event?.location?.district_l2,
+                    event?.location?.district_l3,
+                    event?.origin_district_l1,
+                    event?.origin_district_l2,
+                    event?.origin_district_l3,
                 ]
                     .filter(Boolean)
                     .map(String);
@@ -310,16 +328,39 @@ export function EventsFeed({ navigate }) {
 
                 const sharesDistrict = eventDistrictIds.some((id) => userDistrictIds.includes(id));
 
-                return Boolean(isLocalScope || sameCity || sharesDistrict);
+                // Strictly local: the user's city or one of their constituencies.
+                // Only fall back to the event's own local scope when the viewer has
+                // no city/district data yet.
+                const hasUserGeography = Boolean(normalizedCity || userDistrictIds.length);
+                if (!hasUserGeography) return isLocalScope;
+
+                return Boolean(sameCity || sharesDistrict);
             }
 
             if (scopeFilter === 'state') {
-                if (['national', 'country', 'world', 'national'].includes(targetScope)) return false;
-                return effectiveUserState ? isEventInState(event, effectiveUserState) : true;
+                // Any event physically inside the user's state/province belongs
+                // here, regardless of its target_scope label.
+                if (effectiveUserState) {
+                    const userState = normalizeState(effectiveUserState);
+                    const eventState = getEventState(event);
+                    if (userState && eventState) {
+                        if (eventState.toUpperCase() === userState.code.toUpperCase()) return true;
+                    } else if (isEventInState(event, effectiveUserState)) {
+                        return true;
+                    }
+                }
+
+                return ['state', 'province'].includes(targetScope);
             }
 
             if (scopeFilter === 'national') {
-                return ['national', 'country', 'world'].includes(targetScope);
+                const nationalScope = ['national', 'country', 'world', 'global', 'international'].includes(targetScope);
+                const eventCountry = normalizeCountryToken(
+                    event?.origin_country || event?.country || event?.location?.country
+                );
+                const userCountry = normalizeCountryToken(currentUser?.country || 'US');
+
+                return Boolean(nationalScope || (userCountry && eventCountry === userCountry));
             }
 
             return true;
