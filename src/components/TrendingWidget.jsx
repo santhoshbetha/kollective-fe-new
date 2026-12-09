@@ -1,14 +1,28 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTrendingQuery } from '../features/trending/useTrendingQuery';
 import { useSuggestedCirclesQuery, useToggleJoinCircle } from '../features/communities/useCirclesFeature';
 import { useAuthStore } from '../store/auth/useAuthStore';
 
+const TRENDING_INFO =
+  'Trending hashtags are ranked by recent pulses and unique voices in your country.';
+
+const formatScopeLabel = (scopeCountry, scopeCountryName) => {
+  if (!scopeCountry || scopeCountry === 'GLOBAL') return 'TRENDING';
+  return `TRENDING IN ${scopeCountryName || scopeCountry}`;
+};
+
 export const TrendingWidget = () => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  // 🛡️ Always fallback to an empty array if queries are loading, failing, or undefined
-  const { trendingTopics = [] } = useTrendingQuery() || {};
+  const navigate = useNavigate();
+  const {
+    trends = [],
+    scopeCountry,
+    scopeCountryName,
+  } = useTrendingQuery({ limit: 4 });
   const { suggestedCircles = [] } = useSuggestedCirclesQuery() || {};
   const joinCircleMutation = useToggleJoinCircle();
+
+  const scopeLabel = formatScopeLabel(scopeCountry, scopeCountryName);
 
   return (
     <aside className="w-80 hidden xl:flex flex-col gap-6 sticky top-20 h-fit">
@@ -16,30 +30,58 @@ export const TrendingWidget = () => {
       <div className="glass-card rounded-2xl p-6 border border-white/10">
         <div className="flex items-center justify-between mb-6">
           <h3 className="font-bold text-xl text-text-primary">Trending Now</h3>
-          <span className="material-symbols-outlined text-text-secondary text-[20px] cursor-pointer hover:text-text-primary transition-colors">
+          <span
+            className="material-symbols-outlined text-text-secondary text-[20px] cursor-help hover:text-text-primary transition-colors"
+            title={TRENDING_INFO}
+            aria-label={TRENDING_INFO}
+            role="img"
+          >
             info
           </span>
         </div>
         <div className="flex flex-col gap-6">
-          {trendingTopics.map((topic, i) => (
-            <div key={i} className="cursor-pointer group">
-              <div className="flex items-center justify-between text-text-secondary mb-1">
-                <span className="text-[15px] font-bold tracking-wider uppercase">{topic?.tag}</span>
-                <span className="material-symbols-outlined text-[16px] opacity-0 group-hover:opacity-100 transition-opacity">
-                  more_horiz
-                </span>
+          {trends.map((trend, i) => {
+            const tag = trend?.normalized_tag || trend?.tag;
+            if (!tag) return null;
+
+            return (
+              <div key={tag} className="group">
+                <div className="flex items-center justify-between text-text-secondary mb-1">
+                  <span className="text-[11px] font-bold tracking-wider uppercase">
+                    {i + 1} &bull; {scopeLabel}
+                  </span>
+                  <span className="material-symbols-outlined text-[16px] opacity-0 group-hover:opacity-100 transition-opacity">
+                    more_horiz
+                  </span>
+                </div>
+                <Link
+                  to={`/hashtag/${tag}`}
+                  className="inline-block font-bold text-foreground hover:text-primary transition-colors"
+                >
+                  #{trend?.tag || tag}
+                </Link>
+                <p className="text-[12px] text-text-secondary mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                  <span>
+                    {trend?.pulses_count ?? 0} Pulses &bull; {trend?.unique_authors_count ?? 0} voices
+                  </span>
+                  {trend?.rising_fast === true && (
+                    <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+                      Rising fast
+                    </span>
+                  )}
+                </p>
               </div>
-              <p className="font-bold text-text-primary group-hover:text-primary-container transition-colors">
-                {topic?.title}
-              </p>
-              <p className="text-[12px] text-text-secondary mt-1">{topic?.meta}</p>
-            </div>
-          ))}
-          {trendingTopics.length === 0 && (
+            );
+          })}
+          {trends.length === 0 && (
             <p className="text-sm text-text-secondary text-center py-2">No trending topics</p>
           )}
         </div>
-        <button className="w-full mt-6 py-3 text-primary-container font-bold text-sm hover:bg-surface-container-high rounded-xl transition-all border border-transparent hover:border-outline-variant">
+        <button
+          type="button"
+          onClick={() => navigate('/trending')}
+          className="w-full mt-6 py-3 text-primary-container font-bold text-sm hover:bg-surface-container-high rounded-xl transition-all border border-transparent hover:border-outline-variant cursor-pointer"
+        >
           Show more
         </button>
       </div>
