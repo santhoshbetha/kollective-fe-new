@@ -306,19 +306,28 @@ export function UserProfilePage() {
   }, [timelinePagesData?.pages]);
 
   const displayMetadata = useMemo(() => {
-    let meta = Array.isArray(profile?.metadata) ? [...profile.metadata] : [];
-    if (cleanUsername === 'j_thorne' && showPersonalHandle) {
-      if (!meta.some(m => m.key === 'Organization')) {
-        meta.push({
-          key: 'Organization',
-          value: 'New York Magazine',
-          verified: true,
-          url: '/profile/nymag'
-        });
-      }
-    }
+    const meta = Array.isArray(profile?.metadata) ? [...profile.metadata] : [];
+    const organizations = Array.isArray(profile?.organizations) ? profile.organizations : [];
+
+    organizations.forEach((entry) => {
+      const org = entry?.organization || entry;
+      if (!org) return;
+
+      const name = org.name || org.display_name || org.username;
+      const identifier = org.username || (org.handle ? org.handle.replace('@', '') : null) || org.id;
+      if (!name || !identifier) return;
+      if (meta.some((item) => item.key === 'Organization' && item.value === name)) return;
+
+      meta.push({
+        key: 'Organization',
+        value: name,
+        verified: true,
+        url: `/organizations/${identifier}`
+      });
+    });
+
     return meta;
-  }, [profile, cleanUsername, showPersonalHandle]);
+  }, [profile]);
 
   const affiliations = useMemo(() => {
     const list = [];
@@ -336,8 +345,12 @@ export function UserProfilePage() {
           push(item);
         } else if (item && typeof item === 'object') {
           const label = item.name || item.label || item.organization?.name || item.value;
+          const orgIdentifier =
+            item.organization?.username ||
+            (item.organization?.handle ? item.organization.handle.replace('@', '') : null) ||
+            item.organization?.id;
           const url = item.url || item.href || item.organization?.url ||
-            (item.organization?.username ? `/profile/${item.organization.username}` : null);
+            (orgIdentifier ? `/organizations/${orgIdentifier}` : null);
           push(label, url);
         }
       });

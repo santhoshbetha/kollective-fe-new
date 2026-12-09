@@ -204,6 +204,7 @@ export default function App() {
                   <Route path="/profile" element={<ProfilePage />} />
                   <Route path="/@:username" element={<ProfilePage />} />
                   <Route path="/profile/:username" element={<UserProfilePage />} />
+                  <Route path="/organizations/:username" element={<UserProfilePage />} />
 
                   <Route path="/profile-demo" element={<ProfilePageDemo />} />
                   <Route path="/@:username/likes" element={<AccountLikesPage />} />

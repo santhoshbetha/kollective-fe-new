@@ -30,7 +30,7 @@ const formatCount = (count) => {
 
 export const UserHoverCard = ({ author: propAuthor, children }) => {
     const storeAccount = useAccountsStore((state) => propAuthor?.id ? state.entities[propAuthor.id] : null);
-    const author = storeAccount || propAuthor || {};
+    const author = useMemo(() => storeAccount || propAuthor || {}, [storeAccount, propAuthor]);
     const storeFollowingIds = useAccountsStore((state) => state.followingIds || state.following_ids);
 
     const currentUser = useAuthStore((state) => state.user);
@@ -39,7 +39,7 @@ export const UserHoverCard = ({ author: propAuthor, children }) => {
     const isOnline = usePresenceStore((state) => author?.id ? !!state.activeList[String(author.id)] : false);
 
     const navigate = useNavigate();
-    const [isFollowing, setIsFollowing] = useState(false);
+    const [followOverrideState, setFollowOverrideState] = useState({ targetId: null, value: null });
     const [profileData, setProfileData] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
     const [isPending, setIsPending] = useState(false);
@@ -47,6 +47,12 @@ export const UserHoverCard = ({ author: propAuthor, children }) => {
     const abortControllerRef = useRef(null);
 
     const targetId = author?.id || author?.user_id;
+
+    // Local optimistic follow override, scoped to the current target author
+    const followOverride =
+        followOverrideState.targetId === String(targetId) ? followOverrideState.value : null;
+    const setFollowOverride = (value) =>
+        setFollowOverrideState({ targetId: String(targetId), value });
 
     // Check if target is followed in the accounts store graph
     const isFollowedInStore = useMemo(() => {
@@ -96,7 +102,7 @@ export const UserHoverCard = ({ author: propAuthor, children }) => {
                     setProfileData(data);
                     const followBool = data.following !== undefined ? Boolean(data.following) : (data.is_following !== undefined ? Boolean(data.is_following) : undefined);
                     if (followBool !== undefined) {
-                        setIsFollowing(followBool);
+                        setFollowOverride(followBool);
                         useAccountsStore.getState().importFetchedAccounts([
                             {
                                 ...data,
@@ -132,18 +138,14 @@ export const UserHoverCard = ({ author: propAuthor, children }) => {
         };
     }, []);
 
-    useEffect(() => {
-        if (isPending) return;
-        if (profileData?.following !== undefined) {
-            setIsFollowing(Boolean(profileData.following));
-        } else if (profileData?.is_following !== undefined) {
-            setIsFollowing(Boolean(profileData.is_following));
-        } else if (isFollowedInStore) {
-            setIsFollowing(true);
-        } else if (author?.following !== undefined) {
-            setIsFollowing(Boolean(author.following));
-        }
-    }, [profileData, isFollowedInStore, author, isPending]);
+    const isFollowing = useMemo(() => {
+        if (followOverride !== null) return Boolean(followOverride);
+        if (profileData?.following !== undefined) return Boolean(profileData.following);
+        if (profileData?.is_following !== undefined) return Boolean(profileData.is_following);
+        if (isFollowedInStore) return true;
+        if (author?.following !== undefined) return Boolean(author.following);
+        return false;
+    }, [followOverride, profileData, isFollowedInStore, author]);
 
     const handleFollowToggle = async (e) => {
         e.stopPropagation();
@@ -152,7 +154,7 @@ export const UserHoverCard = ({ author: propAuthor, children }) => {
 
         const nextState = !isFollowing;
         setIsPending(true);
-        setIsFollowing(nextState);
+        setFollowOverride(nextState);
 
         setProfileData((prev) => prev ? { ...prev, following: nextState, is_following: nextState } : { following: nextState });
 
@@ -172,7 +174,7 @@ export const UserHoverCard = ({ author: propAuthor, children }) => {
             const resData = res?.data || res;
             const confirmedFollowing = resData?.following !== undefined ? Boolean(resData.following) : nextState;
 
-            setIsFollowing(confirmedFollowing);
+            setFollowOverride(confirmedFollowing);
             setProfileData((prev) => prev ? { ...prev, following: confirmedFollowing, is_following: confirmedFollowing } : { following: confirmedFollowing });
             useAccountsStore.getState().importFetchedAccounts([
                 {
@@ -183,7 +185,7 @@ export const UserHoverCard = ({ author: propAuthor, children }) => {
             ]);
         } catch (err) {
             console.warn('Failed to toggle follow in hover card:', err);
-            setIsFollowing(!nextState);
+            setFollowOverride(!nextState);
             setProfileData((prev) => prev ? { ...prev, following: !nextState, is_following: !nextState } : { following: !nextState });
             useAccountsStore.getState().importFetchedAccounts([
                 {
@@ -201,7 +203,11 @@ export const UserHoverCard = ({ author: propAuthor, children }) => {
         e.stopPropagation();
         e.preventDefault();
         const username = (author.handle || author.name?.toLowerCase().replace(/\s+/g, '_') || 'user').replace('@', '');
-        navigate(`/profile/${username}`, { state: { fromCard: true } });
+        const isOrganization =
+            author.type === 'organization' ||
+            author.badge_type === 'organization' ||
+            author.badgeType === 'organization';
+        navigate(`${isOrganization ? '/organizations' : '/profile'}/${username}`, { state: { fromCard: true } });
     };
 
     const bio = profileData?.bio ?? profileData?.note ?? author?.bio ?? '';
