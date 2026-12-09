@@ -218,19 +218,35 @@ const renderMenu = (post, showMenu, setShowMenu, authorHandle, domain, navigate,
     };
 
     const menuContent = (
-        <div
-            ref={menuRef}
-            style={{
-                position: 'fixed',
-                top: menuPosition.openUpward ? 'auto' : `${menuPosition.top}px`,
-                bottom: menuPosition.openUpward ? `${window.innerHeight - menuPosition.top}px` : 'auto',
-                left: `${menuPosition.left}px`,
-                maxHeight: `${menuPosition.maxHeight}px`,
-                zIndex: 9999
-            }}
-            className="w-72 bg-surface-container border border-outline-variant rounded-card shadow-2xl overflow-y-auto py-1.5 animate-in fade-in zoom-in-95 duration-100 font-sans custom-scrollbar"
-            onClick={(e) => e.stopPropagation()}
-        >
+        <>
+            <div
+                className="fixed inset-0 z-40 bg-transparent"
+                aria-hidden="true"
+                onClick={(e) => {
+                    e.stopPropagation();
+                    setShowMenu(false);
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+            />
+            <div
+                ref={menuRef}
+                style={{
+                    position: 'fixed',
+                    top: menuPosition.openUpward ? 'auto' : `${menuPosition.top}px`,
+                    bottom: menuPosition.openUpward ? `${window.innerHeight - menuPosition.top}px` : 'auto',
+                    left: `${menuPosition.left}px`,
+                    maxHeight: `${menuPosition.maxHeight}px`,
+                    zIndex: 50
+                }}
+                className="w-72 bg-surface-container border border-outline-variant rounded-card shadow-2xl overflow-y-auto py-1.5 animate-in fade-in zoom-in-95 duration-100 font-sans custom-scrollbar"
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                        e.stopPropagation();
+                        setShowMenu(false);
+                    }
+                }}
+            >
             {isSelf && (isViewingOnBookmarksPage || post?.bookmarked || post?.isBookmarked) && !isViewingOnProfilePage ? (
                 <>
                     <button
@@ -346,7 +362,8 @@ const renderMenu = (post, showMenu, setShowMenu, authorHandle, domain, navigate,
                     </button>
                 </>
             )}
-        </div>
+            </div>
+        </>
     );
 
     return createPortal(menuContent, document.body);
@@ -1074,11 +1091,8 @@ export const PostCard = React.memo(function PostCard({
         if (!showMenu) return;
         updateMenuPosition();
 
-        const handleOutsideClick = (e) => {
-            if (
-                menuRef.current && !menuRef.current.contains(e.target) &&
-                buttonRef.current && !buttonRef.current.contains(e.target)
-            ) {
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
                 setShowMenu(false);
                 if (activeMenuPostId === post?.id) {
                     activeMenuPostId = null;
@@ -1097,14 +1111,14 @@ export const PostCard = React.memo(function PostCard({
         };
 
         const timeoutId = setTimeout(() => {
-            document.addEventListener('mousedown', handleOutsideClick);
+            document.addEventListener('keydown', handleKeyDown);
             window.addEventListener('scroll', handleScrollOrResize, true);
             window.addEventListener('resize', handleScrollOrResize);
         }, 0);
 
         return () => {
             clearTimeout(timeoutId);
-            document.removeEventListener('mousedown', handleOutsideClick);
+            document.removeEventListener('keydown', handleKeyDown);
             window.removeEventListener('scroll', handleScrollOrResize, true);
             window.removeEventListener('resize', handleScrollOrResize);
         };

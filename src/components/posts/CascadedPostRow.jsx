@@ -107,7 +107,10 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
         }
         return false;
     });
-    const post = propPost ? { ...propPost, ...(storePost || {}) } : storePost;
+    const post = useMemo(
+        () => (propPost ? { ...propPost, ...(storePost || {}) } : storePost),
+        [propPost, storePost]
+    );
 
     const currentUser = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
@@ -562,11 +565,8 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
         if (!showMenu) return;
         updateMenuPosition();
 
-        const handleClickOutside = (e) => {
-            if (
-                menuRef.current && !menuRef.current.contains(e.target) &&
-                buttonRef.current && !buttonRef.current.contains(e.target)
-            ) {
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
                 setShowMenu(false);
             }
         };
@@ -576,12 +576,12 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
             setShowMenu(false);
         };
 
-        document.addEventListener('mousedown', handleClickOutside);
+        window.addEventListener('keydown', handleKeyDown);
         window.addEventListener('scroll', handleScrollOrResize, true);
         window.addEventListener('resize', handleScrollOrResize);
 
         return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
+            window.removeEventListener('keydown', handleKeyDown);
             window.removeEventListener('scroll', handleScrollOrResize, true);
             window.removeEventListener('resize', handleScrollOrResize);
         };
@@ -741,19 +741,35 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
         if (!showMenu || !menuPosition.isReady) return null;
 
         const menuContent = (
-            <div
-                ref={menuRef}
-                style={{
-                    position: 'fixed',
-                    top: menuPosition.openUpward ? 'auto' : `${menuPosition.top}px`,
-                    bottom: menuPosition.openUpward ? `${window.innerHeight - menuPosition.top}px` : 'auto',
-                    left: `${menuPosition.left}px`,
-                    maxHeight: `${menuPosition.maxHeight}px`,
-                    zIndex: 9999
-                }}
-                className="w-64 bg-[#1a1a1a] border border-white/10 rounded-xl shadow-2xl overflow-y-auto py-1.5 animate-in fade-in zoom-in-95 duration-100 font-sans custom-scrollbar"
-                onClick={(e) => e.stopPropagation()}
-            >
+            <>
+                <div
+                    className="fixed inset-0 z-40 bg-transparent"
+                    aria-hidden="true"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setShowMenu(false);
+                    }}
+                    onPointerDown={(e) => e.stopPropagation()}
+                />
+                <div
+                    ref={menuRef}
+                    style={{
+                        position: 'fixed',
+                        top: menuPosition.openUpward ? 'auto' : `${menuPosition.top}px`,
+                        bottom: menuPosition.openUpward ? `${window.innerHeight - menuPosition.top}px` : 'auto',
+                        left: `${menuPosition.left}px`,
+                        maxHeight: `${menuPosition.maxHeight}px`,
+                        zIndex: 50
+                    }}
+                    className="w-64 bg-[#1a1a1a] border border-white/10 rounded-xl shadow-2xl overflow-y-auto py-1.5 animate-in fade-in zoom-in-95 duration-100 font-sans custom-scrollbar"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                            e.stopPropagation();
+                            setShowMenu(false);
+                        }
+                    }}
+                >
                 {isSelf && (isViewingOnBookmarksPage || post?.bookmarked || post?.isBookmarked) && !isViewingOnProfilePage ? (
                     <>
                         <button
@@ -869,7 +885,8 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
                         </button>
                     </>
                 )}
-            </div>
+                </div>
+            </>
         );
 
         return createPortal(menuContent, document.body);
@@ -877,6 +894,11 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
 
     const handleRowClick = (e) => {
         if (e.target.closest('button') || e.target.closest('a') || e.target.closest('textarea') || e.target.closest('span.cursor-pointer') || e.target.closest('.menu-container-relative')) {
+            return;
+        }
+        // First click outside an open menu must only dismiss it, never navigate.
+        if (showMenu) {
+            setShowMenu(false);
             return;
         }
         if (!isFocus && onClick && post?.id) onClick(post.id);
