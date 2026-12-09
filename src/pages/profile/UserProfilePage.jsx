@@ -10,6 +10,7 @@ import { PostCard } from '../../components/posts/PostCard';
 import { FollowedTagsList } from '../../components/posts/FollowedTagsList';
 import { RoleBadge } from '../../components/accounts/RoleBadge';
 import UserAvatar from '../../components/accounts/UserAvatar';
+import { ProfileCoverBanner } from '../../components/profile/ProfileCoverBanner';
 import { TrendingWidget } from '../../components/TrendingWidget';
 import {
   Loader2, AlertTriangle,
@@ -426,14 +427,11 @@ export function UserProfilePage() {
 
         {/* Cover Banner and Avatar Profile Deck Layer */}
         <div className="rounded-2xl overflow-hidden relative border border-border bg-card shadow-sm">
-          {/* Cover Banner */}
-          <div className="h-48 w-full relative bg-gradient-to-r from-primary-container/20 via-surface-container to-surface-container-low overflow-hidden select-none">
-            {profile.banner ? (
-              <img alt="User profile cover canvas banner" className="w-full h-full object-cover opacity-80" src={profile.banner} />
-            ) : (
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,var(--color-primary-container,#d32f2f),transparent)] opacity-30" />
-            )}
-          </div>
+          <ProfileCoverBanner
+            bannerUrl={profile.banner}
+            isOwnProfile={isOwnProfile}
+            onEditCover={() => navigate('/settings/profile')}
+          />
 
           {/* Integrated Biography Block Info Core Area */}
           <div className="profile-bio-container p-6 relative flex flex-col gap-6">

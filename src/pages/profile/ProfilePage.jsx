@@ -7,6 +7,7 @@ import { PinnedPostsSection } from '../../features/profile/PinnedPostsSection';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useDirectMessageStore } from '../../store/useDirectMessageStore';
 import { UserAvatar } from '../../components/accounts/UserAvatar';
+import { ProfileCoverBanner } from '../../components/profile/ProfileCoverBanner';
 import { FollowedTagsList } from '../../components/posts/FollowedTagsList';
 
 export const ProfilePage = () => {
@@ -97,12 +98,12 @@ export const ProfilePage = () => {
         <div className="max-w-3xl mx-auto flex flex-col gap-6 pb-20 w-full relative animate-in fade-in duration-300">
 
             {/* 🏙️ PANORAMIC HEADER BANNER FRAME MATRIX */}
-            <div className="w-full aspect-[3/1] bg-surface-container-high rounded-2xl border border-white/5 overflow-hidden relative shadow-md select-none">
-                {profile.headerImage ? (
-                    <img src={profile.headerImage} alt="" className="w-full h-full object-cover" />
-                ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-[#2d0a0a] via-[#1a1616] to-[#141414]" />
-                )}
+            <div className="w-full rounded-2xl border border-white/5 overflow-hidden relative shadow-md select-none">
+                <ProfileCoverBanner
+                    bannerUrl={profile.cover_image_url || profile.banner || profile.headerImage}
+                    isOwnProfile={isOwnProfile}
+                    onEditCover={() => navigate('/settings/profile')}
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
             </div>
 
