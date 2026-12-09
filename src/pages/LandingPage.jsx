@@ -2,9 +2,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-    AtSign,
-    Globe,
-    Code,
     ChevronUp,
     ChevronDown,
     Sun,
@@ -354,13 +351,16 @@ export const LandingPage = () => {
             {/* Footer System Container */}
             <footer className="w-full py-16 bg-card border-t border-border font-sans select-none">
                 <div className="max-w-[1280px] mx-auto px-6 md:px-12">
-                    <div className="grid grid-cols-2 md:grid-cols-5 gap-8 mb-16 text-left">
-                        <div className="col-span-2 space-y-4">
-                            <div className="text-2xl font-black tracking-tighter text-[#CC033B] uppercase">
-                                Kollective
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-16 text-left">
+                        <div className="md:col-span-2 space-y-4">
+                            <div className="flex items-center gap-3">
+                                <img src="/Shield&WINGS.png" alt="Kollective Logo" className="h-12 w-auto" />
+                                <span className="text-2xl font-black tracking-tighter text-[#CC033B] uppercase">
+                                    Kollective
+                                </span>
                             </div>
-                            <p className="text-sm font-semibold text-text-secondary leading-relaxed pr-6 max-w-sm">
-                                Building the foundation for a truly sovereign and decentralized digital society.
+                            <p className="text-sm font-semibold text-text-secondary leading-relaxed max-w-sm">
+                                Building the foundation for a truly sovereign, community-driven civic network.
                             </p>
                         </div>
 
@@ -368,45 +368,23 @@ export const LandingPage = () => {
                             <h4 className="text-xs font-black tracking-widest uppercase text-text-primary">Platform</h4>
                             <ul className="space-y-3 text-sm font-bold">
                                 <li><Link to="/create-account" className="text-text-secondary hover:text-[#CC033B] transition-colors">Join the Kollective</Link></li>
-                                <li><Link to="/login" className="text-text-secondary hover:text-[#CC033B] transition-colors">Member Sign In</Link></li>
-                                <li><Link to="/terms" className="text-text-secondary hover:text-[#CC033B] transition-colors">Community Guidelines</Link></li>
+                                <li><Link to="/login" className="text-text-secondary hover:text-[#CC033B] transition-colors">Voice In</Link></li>
+                                <li><Link to="/create-account" className="text-text-secondary hover:text-[#CC033B] transition-colors">Community Guidelines</Link></li>
                             </ul>
                         </div>
 
                         <div className="space-y-4">
-                            <h4 className="text-xs font-black tracking-widest uppercase text-text-primary">Resources</h4>
+                            <h4 className="text-xs font-black tracking-widest uppercase text-text-primary">Support &amp; Legal</h4>
                             <ul className="space-y-3 text-sm font-bold">
                                 <li><Link to="/privacy" className="text-text-secondary hover:text-[#CC033B] transition-colors">Privacy Policy</Link></li>
                                 <li><Link to="/terms" className="text-text-secondary hover:text-[#CC033B] transition-colors">Terms of Service</Link></li>
-                                <li><Link to="/contact" className="text-text-secondary hover:text-[#CC033B] transition-colors">Contact</Link></li>
-                            </ul>
-                        </div>
-
-                        <div className="space-y-4">
-                            <h4 className="text-xs font-black tracking-widest uppercase text-text-primary">Legal Matrix</h4>
-                            <ul className="space-y-3 text-sm font-bold">
-                                <li><Link to="/privacy" className="text-text-secondary hover:text-[#CC033B] transition-colors">Privacy Policy</Link></li>
-                                <li><Link to="/terms" className="text-text-secondary hover:text-[#CC033B] transition-colors">Terms of Service</Link></li>
-                                <li><Link to="/contact" className="text-text-secondary hover:text-[#CC033B] transition-colors">Contact Node</Link></li>
+                                <li><Link to="/contact" className="text-text-secondary hover:text-[#CC033B] transition-colors">Contact Us</Link></li>
                             </ul>
                         </div>
                     </div>
 
-                    <div className="pt-8 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-4 text-xs font-medium text-text-secondary">
-                        <div>
-                            © {new Date().getFullYear()} Kollective. Built for the Sovereign Voice. All rights reserved.
-                        </div>
-                        <div className="flex items-center gap-5">
-                            <Link to="/login" className="text-text-secondary hover:text-[#CC033B] transition-colors p-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg" aria-label="Member sign in">
-                                <Globe className="w-4 h-4" />
-                            </Link>
-                            <Link to="/contact" className="text-text-secondary hover:text-[#CC033B] transition-colors p-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg" aria-label="Contact Kollective">
-                                <AtSign className="w-4 h-4" />
-                            </Link>
-                            <Link to="/create-account" className="text-text-secondary hover:text-[#CC033B] transition-colors p-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg" aria-label="Create an account">
-                                <Code className="w-4 h-4" />
-                            </Link>
-                        </div>
+                    <div className="pt-8 border-t border-border text-xs font-medium text-text-secondary text-center sm:text-left">
+                        © {new Date().getFullYear()} Kollective. Built for the Sovereign Voice. All rights reserved.
                     </div>
                 </div>
             </footer>
