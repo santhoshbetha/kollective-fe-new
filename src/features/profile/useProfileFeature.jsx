@@ -228,7 +228,17 @@ export function useProfileMediaUpload() {
             });
 
             if (!uploadResponse.ok) {
-                throw new Error('Unable to upload the profile image.');
+                let detail = 'Unable to upload the profile image.';
+
+                try {
+                    const payload = await uploadResponse.json();
+                    if (payload?.message) detail = payload.message;
+                    else if (payload?.error) detail = payload.error;
+                } catch {
+                    // Non-JSON error body; keep the generic message.
+                }
+
+                throw new Error(detail);
             }
 
             return { finalUrl, assetType };

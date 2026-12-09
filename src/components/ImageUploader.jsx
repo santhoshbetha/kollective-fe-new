@@ -1,7 +1,7 @@
 // src/components/ImageUploader.jsx
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { cn } from '../lib/utils';
-import { Trash2, Edit2, ZoomIn, ZoomOut, RotateCcw, Image as ImageIcon, ImagePlus, Camera, Loader2 } from 'lucide-react';
+import { Trash2, Edit2, ZoomIn, ZoomOut, RotateCcw, Image as ImageIcon, ImagePlus, Loader2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/Dialog';
 
@@ -65,9 +65,11 @@ export function ImageUploader({
     const [isDraggingCanvas, setIsDraggingCanvas] = useState(false);
     const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
     const [error, setError] = useState(null);
+    const [imageReady, setImageReady] = useState(false);
 
     const inputRef = useRef(null);
     const canvasRef = useRef(null);
+    const sourceImageRef = useRef(null);
 
     // 🚀 SPEED OPTIMIZATION REF: Caches the image instance context *before* the modal renders
     const cachedImageInstanceRef = useRef(null);
@@ -135,37 +137,84 @@ export function ImageUploader({
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        const containerWidth = canvas.width;
-        const containerHeight = canvas.height;
+        const sourceWidth = img.naturalWidth || img.width || 0;
+        const sourceHeight = img.naturalHeight || img.height || 0;
+        if (!sourceWidth || !sourceHeight) return;
 
-        ctx.clearRect(0, 0, containerWidth, containerHeight);
+        const cropBoxWidth = canvas.width || 480;
+        const cropBoxHeight = canvas.height || 480 / aspectRatio;
 
-        // Compute scaled dimensions based on aspect ratio & zoom
-        const scale = Math.max(containerWidth / img.width, containerHeight / img.height) * zoom;
-        const drawWidth = img.width * scale;
-        const drawHeight = img.height * scale;
+        ctx.clearRect(0, 0, cropBoxWidth, cropBoxHeight);
 
-        const drawX = (containerWidth - drawWidth) / 2 + cropOffset.x;
-        const drawY = (containerHeight - drawHeight) / 2 + cropOffset.y;
+        // Never allow a 0/NaN scale: zoom is clamped to >= 1 and the base
+        // scale is the cover-fit ratio for the crop frame.
+        const safeZoom = Number.isFinite(zoom) ? Math.max(1, zoom) : 1;
+        const baseScale = Math.max(cropBoxWidth / sourceWidth, cropBoxHeight / sourceHeight);
+        const scale = baseScale * safeZoom;
+        const drawWidth = sourceWidth * scale;
+        const drawHeight = sourceHeight * scale;
+
+        const drawX = (cropBoxWidth - drawWidth) / 2 + cropOffset.x;
+        const drawY = (cropBoxHeight - drawHeight) / 2 + cropOffset.y;
 
         ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
-    }, [zoom, cropOffset]);
+    }, [zoom, cropOffset, aspectRatio]);
 
-    // Hardware-accelerated canvas update loop
+    // Canvas update loop. The custom Dialog mirrors `open` into an internal
+    // `isOpen` state via useEffect, so the portal (and <canvas>) mount one
+    // render later than `isCropDialogOpen`. Retry across animation frames until
+    // the canvas is mounted and its container has non-zero dimensions, then draw.
     useEffect(() => {
-        if (!isCropDialogOpen || !rawImage || !cachedImageInstanceRef.current) return;
+        if (!isCropDialogOpen || !rawImage) return;
 
-        let animationFrameId;
+        let cancelled = false;
+        let frameId;
+        let attempts = 0;
 
-        // ⚡ Offload canvas rendering to the hardware-accelerated display refresh cycle
-        animationFrameId = requestAnimationFrame(() => {
-            drawOnCanvas(cachedImageInstanceRef.current);
+        const attemptDraw = () => {
+            if (cancelled) return;
+
+            const canvas = canvasRef.current;
+            const container = canvas?.parentElement;
+            const sourceImg = sourceImageRef.current;
+            const cachedImg = cachedImageInstanceRef.current;
+            const img =
+                sourceImg && (sourceImg.naturalWidth || sourceImg.width) > 0
+                    ? sourceImg
+                    : cachedImg;
+            const hasLayout = Boolean(container && container.clientWidth > 0 && container.clientHeight > 0);
+            const hasImage = Boolean(img && (img.naturalWidth || img.width) > 0);
+
+            if (canvas && hasLayout && hasImage && (imageReady || cachedImg)) {
+                drawOnCanvas(img);
+                return;
+            }
+
+            attempts += 1;
+            if (attempts < 30) {
+                frameId = requestAnimationFrame(attemptDraw);
+            }
+        };
+
+        // Double rAF lets the dialog portal mount before the first draw.
+        frameId = requestAnimationFrame(() => {
+            frameId = requestAnimationFrame(attemptDraw);
         });
 
         return () => {
-            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            cancelled = true;
+            if (frameId) cancelAnimationFrame(frameId);
         };
-    }, [isCropDialogOpen, rawImage, zoom, cropOffset, drawOnCanvas]);
+    }, [isCropDialogOpen, rawImage, imageReady, zoom, cropOffset, drawOnCanvas]);
+
+    const handleSourceImageLoad = () => {
+        setImageReady(true);
+    };
+
+    const handleResetCrop = () => {
+        setZoom(1);
+        setCropOffset({ x: 0, y: 0 });
+    };
 
     // Canvas mouse/touch drag panning handlers
     const handleCanvasMouseDown = (e) => {
@@ -186,9 +235,17 @@ export function ImageUploader({
     };
 
     const handleApplyCrop = () => {
-        if (!rawImage || !cachedImageInstanceRef.current) return;
+        const sourceImg = sourceImageRef.current;
+        const cachedImg = cachedImageInstanceRef.current;
+        const img =
+            sourceImg && (sourceImg.naturalWidth || sourceImg.width) > 0
+                ? sourceImg
+                : cachedImg;
+        if (!rawImage || !img) return;
 
-        const img = cachedImageInstanceRef.current;
+        const sourceWidth = img.naturalWidth || img.width || 0;
+        const sourceHeight = img.naturalHeight || img.height || 0;
+        if (!sourceWidth || !sourceHeight) return;
 
         // Create a separate offscreen export canvas to render final crisp pixels
         const exportCanvas = document.createElement('canvas');
@@ -204,9 +261,10 @@ export function ImageUploader({
             const previewWidth = previewCanvas ? previewCanvas.width : targetWidth;
             const previewHeight = previewCanvas ? previewCanvas.height : targetHeight;
 
-            const scale = Math.max(previewWidth / img.width, previewHeight / img.height) * zoom;
-            const drawWidth = img.width * scale;
-            const drawHeight = img.height * scale;
+            const safeZoom = Number.isFinite(zoom) ? Math.max(1, zoom) : 1;
+            const scale = Math.max(previewWidth / sourceWidth, previewHeight / sourceHeight) * safeZoom;
+            const drawWidth = sourceWidth * scale;
+            const drawHeight = sourceHeight * scale;
 
             const drawX = (previewWidth - drawWidth) / 2 + cropOffset.x;
             const drawY = (previewHeight - drawHeight) / 2 + cropOffset.y;
@@ -256,7 +314,7 @@ export function ImageUploader({
                     onDrop={handleDrop}
                     className="rounded-xl border-2 border-dashed border-border hover:border-primary/60 bg-muted/40 hover:bg-muted/70 transition-colors p-4 shadow-none cursor-pointer flex items-center gap-4 group select-none"
                 >
-                    <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border border-border bg-background shrink-0">
+                    <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden flex items-center justify-center bg-primary/15 border border-border text-2xl font-bold text-primary shrink-0">
                         {hasValidPreview ? (
                             <img
                                 src={previewImage}
@@ -265,13 +323,8 @@ export function ImageUploader({
                                 className="w-full h-full object-cover"
                             />
                         ) : (
-                            <div className="w-full h-full flex items-center justify-center bg-primary-container/15 text-primary-container font-black text-2xl uppercase select-none">
-                                {fallbackInitials || 'A'}
-                            </div>
+                            <span className="uppercase select-none">{fallbackInitials || 'A'}</span>
                         )}
-                        <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-white border-2 border-background shadow-sm">
-                            <Camera className="w-3.5 h-3.5" />
-                        </span>
                         {isUploading && (
                             <div className="absolute inset-0 z-10 flex items-center justify-center rounded-full bg-black/55">
                                 <Loader2 className="w-5 h-5 text-white animate-spin" />
@@ -399,6 +452,16 @@ export function ImageUploader({
 
                         {/* Hardware-Accelerated Panning Canvas Canvas Stage Area Box */}
                         <div className="relative w-full aspect-video bg-neutral-950 rounded-xl overflow-hidden border border-black/5 dark:border-white/10 cursor-grab active:cursor-grabbing flex items-center justify-center select-none">
+                            {/* Hidden source image: guarantees onLoad fires and gives us
+                                reliable naturalWidth/naturalHeight before the first draw. */}
+                            <img
+                                ref={sourceImageRef}
+                                src={rawImage || ''}
+                                alt=""
+                                draggable={false}
+                                onLoad={handleSourceImageLoad}
+                                className="hidden"
+                            />
                             <canvas
                                 ref={canvasRef}
                                 width={480}
@@ -418,15 +481,18 @@ export function ImageUploader({
                                 type="range"
                                 min="1"
                                 max="3"
-                                step="0.02"
+                                step="0.05"
                                 value={zoom}
-                                onChange={(e) => setZoom(parseFloat(e.target.value))}
+                                onChange={(e) => {
+                                    const nextZoom = parseFloat(e.target.value);
+                                    setZoom(Number.isFinite(nextZoom) ? Math.min(3, Math.max(1, nextZoom)) : 1);
+                                }}
                                 className="w-full h-1 bg-black/10 dark:bg-white/20 rounded-lg appearance-none cursor-pointer accent-primary-container outline-none"
                             />
                             <ZoomIn className="w-4 h-4 text-text-secondary shrink-0" />
                             <button
                                 type="button"
-                                onClick={() => { setZoom(1); setCropOffset({ x: 0, y: 0 }); }}
+                                onClick={handleResetCrop}
                                 className="p-1 hover:text-primary-container text-text-secondary transition-colors cursor-pointer bg-transparent border-none outline-none"
                                 title="Reset Zoom Vectors"
                             >
