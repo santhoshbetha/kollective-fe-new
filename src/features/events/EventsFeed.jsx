@@ -441,13 +441,15 @@ export function EventsFeed({ navigate }) {
 
         return filteredEvents.filter((event) => {
             try {
-                const parsedDate = new Date(event?.date);
-                if (!isNaN(parsedDate.getTime())) {
+                const rawDate = event?.start_time || event?.date || event?.displayDate;
+                const parsedDate = rawDate ? new Date(rawDate) : null;
+                if (parsedDate && !isNaN(parsedDate.getTime())) {
                     return parsedDate.getFullYear() === year && parsedDate.getMonth() === month && parsedDate.getDate() === day;
                 }
             } catch {
                 return false;
             }
+            return false;
         });
     };
 
@@ -602,7 +604,12 @@ export function EventsFeed({ navigate }) {
             </div>
 
             {/* Collapsible Search/Filter Card Accordion Container */}
-            <section className={cn("mb-12 bg-card border border-border rounded-2xl shadow-none dark:shadow-sm font-sans", isSearchExpanded ? "overflow-visible" : "overflow-hidden")}>
+            <section
+                className={cn(
+                    "mb-4 bg-card border border-border rounded-2xl shadow-none dark:shadow-sm font-sans",
+                    isSearchExpanded ? "overflow-visible" : "overflow-hidden"
+                )}
+            >
                 <button
                     type="button"
                     data-testid="find-events-accordion"
@@ -828,7 +835,15 @@ export function EventsFeed({ navigate }) {
                                     <DayCalendar
                                         mode="single"
                                         selected={selectedDate}
-                                        onSelect={(d) => { setSelectedDate(d); setIsPopoverOpen(false); handleApplyFilter(d, selectedDistance); }}
+                                        onSelect={(d) => {
+                                            setSelectedDate(d);
+                                            setIsPopoverOpen(false);
+                                            if (d) {
+                                                setCurrentYear(d.getFullYear());
+                                                setCurrentMonth(d.getMonth());
+                                            }
+                                            handleApplyFilter(d, selectedDistance);
+                                        }}
                                         defaultMonth={selectedDate || new Date()}
                                     />
                                 </PopoverContent>
@@ -896,7 +911,7 @@ export function EventsFeed({ navigate }) {
                 <>
                     {eventsLoading ? (
                         /* ⏰ Custom Sync Status Spinner Loader */
-                        <div className="py-4 flex flex-col items-center gap-4 select-none font-mono text-xs">
+                        <div className="py-12 flex flex-col items-center gap-4 select-none font-mono text-xs">
                             <div className="w-6 h-6 rounded-full border-2 border-t-primary-container border-black/10 dark:border-white/10 animate-spin"></div>
                             <p className="text-text-secondary uppercase tracking-widest animate-pulse"> LOADING_ADVENTURES...</p>
                         </div>
