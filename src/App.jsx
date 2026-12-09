@@ -59,6 +59,7 @@ import ProfilePageDemo from './pages/profile/ProfilePageDemo';
 import ScholarDisputePage from './pages/ScholarDisputePage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
+import { ContactPage } from './pages/ContactPage';
 
 // 🗳️ Grassroots Campaign Engine Matrix Workspace Pages
 import { CandidacyApplicationPage } from './pages/campaigns/CandidacyApplicationPage';
@@ -135,6 +136,7 @@ export default function App() {
 
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/terms" element={<TermsPage />} />
+              <Route path="/contact" element={<ContactPage />} />
 
               {/* 🔒 2. PRIVATE APPS (Auth Verified Layout Group) */}
               <Route element={<ProtectedRoute />}>

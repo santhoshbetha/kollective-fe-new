@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { X, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 import { Alert, AlertTitle, AlertDescription } from '../../components/ui/Alert';
 import { useFeatureFlagsStore } from '../../store/useFeatureFlags';
 import { useRegisterMutation } from '../../store/auth/useRegisterMutation';
 import { generateUserKeyPair } from '../../utils/cryptoEngine';
 import { ChatPinSetupDialog } from '../../features/conversations/components/ChatPinSetupDialog';
+import { apiFetch } from '../../api/apiClient';
 
 const DEMOCRATIC_COUNTRIES = [
     "Albania", "Argentina", "Australia", "Austria", "Belgium", "Botswana", "Brazil",
@@ -20,6 +23,32 @@ const DEMOCRATIC_COUNTRIES = [
     "Suriname", "Sweden", "Switzerland", "Taiwan", "Thailand", "Trinidad and Tobago",
     "United Kingdom", "United States", "Uruguay"
 ];
+
+const MONTH_OPTIONS = [
+    { value: '1', label: 'January' },
+    { value: '2', label: 'February' },
+    { value: '3', label: 'March' },
+    { value: '4', label: 'April' },
+    { value: '5', label: 'May' },
+    { value: '6', label: 'June' },
+    { value: '7', label: 'July' },
+    { value: '8', label: 'August' },
+    { value: '9', label: 'September' },
+    { value: '10', label: 'October' },
+    { value: '11', label: 'November' },
+    { value: '12', label: 'December' }
+];
+
+const calculateAge = (year, month, day) => {
+    const today = new Date();
+    const birthDate = new Date(Number(year), Number(month) - 1, Number(day));
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        age -= 1;
+    }
+    return age;
+};
 
 export const SignupPage = () => {
     const navigate = useNavigate();
@@ -50,6 +79,27 @@ export const SignupPage = () => {
         enableCryptoSetup: false // Disabled by default during initial platform phase
     });
 
+    const currentYear = new Date().getFullYear();
+    const [dobMonth, setDobMonth] = useState('');
+    const [dobDay, setDobDay] = useState('');
+    const [dobYear, setDobYear] = useState('');
+    const [resendCooldown, setResendCooldown] = useState(0);
+    const [isResending, setIsResending] = useState(false);
+
+    const yearOptions = Array.from({ length: 83 }, (_, index) => currentYear - 18 - index);
+    const daysInSelectedMonth = dobMonth
+        ? new Date(Number(dobYear) || currentYear, Number(dobMonth), 0).getDate()
+        : 31;
+    const dayOptions = Array.from({ length: daysInSelectedMonth }, (_, index) => index + 1);
+
+    useEffect(() => {
+        if (resendCooldown <= 0) return;
+        const timer = setTimeout(() => {
+            setResendCooldown((prev) => Math.max(0, prev - 1));
+        }, 1000);
+        return () => clearTimeout(timer);
+    }, [resendCooldown]);
+
     const handleInputChange = (e) => {
         const { id, value, type, checked } = e.target;
         setFormData((prev) => ({
@@ -57,6 +107,26 @@ export const SignupPage = () => {
             [id]: type === 'checkbox' ? checked : value
         }));
         setError(null);
+    };
+
+    const handleDobMonthChange = (value) => {
+        setDobMonth(value);
+        setError(null);
+        if (dobDay) {
+            const maxDays = value
+                ? new Date(Number(dobYear) || currentYear, Number(value), 0).getDate()
+                : 31;
+            if (Number(dobDay) > maxDays) setDobDay(String(maxDays));
+        }
+    };
+
+    const handleDobYearChange = (value) => {
+        setDobYear(value);
+        setError(null);
+        if (dobDay && dobMonth) {
+            const maxDays = new Date(Number(value) || currentYear, Number(dobMonth), 0).getDate();
+            if (Number(dobDay) > maxDays) setDobDay(String(maxDays));
+        }
     };
 
     const handleNext = async (e) => {
@@ -72,6 +142,21 @@ export const SignupPage = () => {
         }
 
         if (currentStep === 2) {
+            const dobValue = dobMonth && dobDay && dobYear
+                ? `${dobYear}-${String(dobMonth).padStart(2, '0')}-${String(dobDay).padStart(2, '0')}`
+                : '';
+
+            if (formData.accountType === 'personal') {
+                if (!dobValue) {
+                    setError('Please select your full date of birth.');
+                    return;
+                }
+                if (calculateAge(dobYear, dobMonth, dobDay) < 18) {
+                    setError('You must be at least 18 years old to join Kollective.');
+                    return;
+                }
+            }
+
             try {
                 setIsSubmitting(true);
                 let publicKeyPem = null;
@@ -89,6 +174,7 @@ export const SignupPage = () => {
                 setCryptoStatus("Registering profile...");
                 const res = await registerMutation.mutateAsync({
                     ...formData,
+                    dob: dobValue,
                     public_key: publicKeyPem
                 });
 
@@ -112,6 +198,29 @@ export const SignupPage = () => {
         setError(null);
         if (currentStep > 1) {
             setCurrentStep((prev) => prev - 1);
+        }
+    };
+
+    const handleResendVerification = async () => {
+        if (isResending || resendCooldown > 0) return;
+        const email = (formData.email || '').trim();
+        if (!email) {
+            setError('No email address is available to resend the verification link.');
+            return;
+        }
+
+        setIsResending(true);
+        try {
+            await apiFetch('/api/users/resend_confirmation', {
+                method: 'POST',
+                body: JSON.stringify({ user: { email } })
+            });
+            toast.success('Verification email sent again. Please check your inbox.');
+            setResendCooldown(60);
+        } catch (err) {
+            toast.error(err?.message || 'Could not resend the verification email. Please try again shortly.');
+        } finally {
+            setIsResending(false);
         }
     };
 
@@ -150,42 +259,47 @@ export const SignupPage = () => {
             )}
 
             {/* Top Navigation Bar */}
-            <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-6 md:px-12 pt-4 bg-transparent border-b border-white/5 backdrop-blur-sm">
-                <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
-                    <div onClick={() => navigate('/')} className="mb-8 px-2 flex items-center gap-0 cursor-pointer hover:opacity-90">
-                        <img src="/Shield&WINGS.png" alt="Kollective Logo" className="h-14 w-auto" />
-                        <div>
-                            <span className="text-xl font-bold sm:inline-block bg-[#CC033B] bg-clip-text text-transparent"
-                                style={{ fontSize: "28px", fontFamily: "Protest Riot, sans-serif" }}>
-                                Kollective
-                            </span>
-                        </div>
-                    </div>
+            <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-6 md:px-12 py-4 bg-transparent border-b border-white/5 backdrop-blur-sm">
+                <div className="flex items-center gap-2 cursor-pointer hover:opacity-90" onClick={() => navigate('/')}>
+                    <img src="/Shield&WINGS.png" alt="Kollective Logo" className="h-14 w-auto" />
+                    <span className="text-xl font-bold inline-block bg-[#CC033B] bg-clip-text text-transparent"
+                        style={{ fontSize: "28px", fontFamily: "Protest Riot, sans-serif" }}>
+                        Kollective
+                    </span>
                 </div>
+
+                <button
+                    type="button"
+                    onClick={() => navigate('/')}
+                    aria-label="Close sign up"
+                    className="p-2 rounded-full text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/10 transition-colors bg-transparent border-none cursor-pointer"
+                >
+                    <X className="w-6 h-6" />
+                </button>
             </header>
 
             {/* --- Stepper Progress Bar (Matched to Screenshot #1) --- */}
             <div className="flex items-center gap-8 mb-8 relative z-10 mt-20">
                 <div className="flex flex-col items-center">
-                    <div className={`w-3.5 h-3.5 rounded-full border-4 transition-all duration-300 ${currentStep >= 1 ? 'bg-[#c2185b] border-[#c2185b]/30 shadow-[0_0_8px_#c2185b]' : 'bg-[#1e293b] border-transparent'
+                    <div className={`w-3.5 h-3.5 rounded-full border-4 transition-all duration-300 ${currentStep >= 1 ? 'bg-[#c2185b] border-[#c2185b]/30 shadow-[0_0_8px_#c2185b]' : 'bg-border border-transparent'
                         }`} />
                     <span className={`text-xs mt-2 font-bold tracking-wide ${currentStep === 1 ? 'text-[#c2185b]' : 'text-text-secondary dark:text-zinc-50/60'}`}>Welcome</span>
                 </div>
                 <div className="h-0.5 w-12 bg-outline-variant/30 -mt-5" />
                 <div className="flex flex-col items-center">
-                    <div className={`w-3.5 h-3.5 rounded-full border-4 transition-all duration-300 ${currentStep >= 2 ? 'bg-[#c2185b] border-[#c2185b]/30 shadow-[0_0_8px_#c2185b]' : 'bg-[#1e293b] border-transparent'
+                    <div className={`w-3.5 h-3.5 rounded-full border-4 transition-all duration-300 ${currentStep >= 2 ? 'bg-[#c2185b] border-[#c2185b]/30 shadow-[0_0_8px_#c2185b]' : 'bg-border border-transparent'
                         }`} />
                     <span className={`text-xs mt-2 font-bold tracking-wide ${currentStep === 2 ? 'text-[#c2185b]' : 'text-text-secondary dark:text-zinc-50/60'}`}>Details</span>
                 </div>
                 <div className="h-0.5 w-12 bg-outline-variant/30 -mt-5" />
                 <div className="flex flex-col items-center">
-                    <div className={`w-3.5 h-3.5 rounded-full border-4 transition-all duration-300 ${currentStep === 3 ? 'bg-[#c2185b] border-[#c2185b]/30 shadow-[0_0_8px_#c2185b]' : 'bg-[#1e293b] border-transparent'
+                    <div className={`w-3.5 h-3.5 rounded-full border-4 transition-all duration-300 ${currentStep === 3 ? 'bg-[#c2185b] border-[#c2185b]/30 shadow-[0_0_8px_#c2185b]' : 'bg-border border-transparent'
                         }`} />
                     <span className={`text-xs mt-2 font-bold tracking-wide ${currentStep === 3 ? 'text-[#c2185b]' : 'text-text-secondary dark:text-zinc-50/60'}`}>Verify</span>
                 </div>
             </div>
 
-            {/* Main Container Card using our premium glass utility */}
+            {/* Main Container Card using our polished glass utility */}
             <div className="glass-panel w-full max-w-xl rounded-2xl p-8 md:p-10 relative overflow-hidden transition-all duration-300 hover:shadow-2xl hover:shadow-primary/5">
 
                 {/* Glow Effects */}
@@ -325,7 +439,7 @@ export const SignupPage = () => {
                 {currentStep === 2 && (
                     <form onSubmit={handleNext} className="relative z-10 animate-fadeIn space-y-6">
                         <div className="text-center mb-4">
-                            <h1 className="text-2xl font-black text-dark dark:text-white">Set Up Your Profile</h1>
+                            <h1 className="text-2xl font-black text-text-primary">Set Up Your Profile</h1>
                             <p className="text-xs text-slate-400 dark:text-zinc-400">Fill in the details to establish your node on the network.</p>
                         </div>
 
@@ -337,11 +451,11 @@ export const SignupPage = () => {
                                     type="button"
                                     onClick={() => setFormData(p => ({ ...p, accountType: 'personal' }))}
                                     className={`p-3 rounded-lg border text-sm font-semibold transition-all text-left ${formData.accountType === 'personal'
-                                        ? 'border-secondary bg-secondary/10 text-white'
+                                        ? 'border-secondary bg-secondary/10 text-text-primary'
                                         : 'border-outline-variant/40 bg-[var(--surface-container)]/10 text-slate-400 hover:bg-[var(--surface-container)]/20'
                                         }`}
                                 >
-                                    <span className={formData.accountType === 'personal' ? 'text-secondary' : 'text-dark dark:text-white'}>Personal</span>
+                                    <span className={formData.accountType === 'personal' ? 'text-secondary' : 'text-text-primary'}>Personal</span>
                                     <p className="text-xs text-slate-400 dark:text-zinc-400 mt-1 font-normal normal-case leading-relaxed">
                                         For citizens, workers, independent journalists, activists, and independent voices.
                                     </p>
@@ -350,11 +464,11 @@ export const SignupPage = () => {
                                     type="button"
                                     onClick={() => setFormData(p => ({ ...p, accountType: 'organization' }))}
                                     className={`p-3 rounded-lg border text-sm font-semibold transition-all text-left ${formData.accountType === 'organization'
-                                        ? 'border-secondary bg-secondary/10 text-white'
+                                        ? 'border-secondary bg-secondary/10 text-text-primary'
                                         : 'border-outline-variant/40 bg-[var(--surface-container)]/10 text-slate-400 hover:bg-[var(--surface-container)]/20'
                                         }`}
                                 >
-                                    <span className={formData.accountType === 'organization' ? 'text-secondary' : 'text-dark dark:text-white'}>Organization</span>
+                                    <span className={formData.accountType === 'organization' ? 'text-secondary' : 'text-text-primary'}>Organization</span>
                                     <p className="text-xs text-slate-400 dark:text-zinc-400 mt-1 font-normal normal-case leading-relaxed">
                                         For News Orgs, YouTube channels, independent groups, and local communities.
                                     </p>
@@ -422,20 +536,54 @@ export const SignupPage = () => {
                             </div>
 
                             {formData.accountType === 'personal' && (
-                                <div className="space-y-1">
-                                    <label className="text-[10px] font-bold tracking-wider uppercase text-zinc-400 dark:text-zinc-400" htmlFor="dob">
+                                <div className="space-y-1 sm:col-span-2">
+                                    <label className="text-[10px] font-bold tracking-wider uppercase text-zinc-400 dark:text-zinc-400">
                                         Date of Birth
                                     </label>
-                                    <input
-                                        id="dob"
-                                        type="date"
-                                        required
-                                        value={formData.dob}
-                                        onChange={handleInputChange}
-                                        className="w-full px-4 py-2.5 bg-[var(--surface-container)]/40 rounded-xl 
-                                            border border-outline-variant text-sm text-text-primary dark:text-text-secondary outline-none 
-                                            focus:border-[#c2185b] focus:ring-2 focus:ring-[#c2185b]/20 transition-all custom-date-input"
-                                    />
+                                    <div className="grid grid-cols-3 gap-2">
+                                        <select
+                                            id="dobMonth"
+                                            required
+                                            value={dobMonth}
+                                            onChange={(e) => handleDobMonthChange(e.target.value)}
+                                            aria-label="Birth month"
+                                            className="w-full px-3 py-2.5 bg-[var(--surface-container)]/40 rounded-xl border border-outline-variant text-sm text-text-primary outline-none focus:border-[#c2185b] focus:ring-2 focus:ring-[#c2185b]/20 transition-all cursor-pointer"
+                                        >
+                                            <option value="" disabled>Month</option>
+                                            {MONTH_OPTIONS.map((month) => (
+                                                <option key={month.value} value={month.value}>{month.label}</option>
+                                            ))}
+                                        </select>
+                                        <select
+                                            id="dobDay"
+                                            required
+                                            value={dobDay}
+                                            onChange={(e) => setDobDay(e.target.value)}
+                                            aria-label="Birth day"
+                                            className="w-full px-3 py-2.5 bg-[var(--surface-container)]/40 rounded-xl border border-outline-variant text-sm text-text-primary outline-none focus:border-[#c2185b] focus:ring-2 focus:ring-[#c2185b]/20 transition-all cursor-pointer"
+                                        >
+                                            <option value="" disabled>Day</option>
+                                            {dayOptions.map((day) => (
+                                                <option key={day} value={day}>{day}</option>
+                                            ))}
+                                        </select>
+                                        <select
+                                            id="dobYear"
+                                            required
+                                            value={dobYear}
+                                            onChange={(e) => handleDobYearChange(e.target.value)}
+                                            aria-label="Birth year"
+                                            className="w-full px-3 py-2.5 bg-[var(--surface-container)]/40 rounded-xl border border-outline-variant text-sm text-text-primary outline-none focus:border-[#c2185b] focus:ring-2 focus:ring-[#c2185b]/20 transition-all cursor-pointer"
+                                        >
+                                            <option value="" disabled>Year</option>
+                                            {yearOptions.map((year) => (
+                                                <option key={year} value={year}>{year}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <p className="text-[11px] text-text-secondary font-medium pt-1">
+                                        You must be at least 18 years old to join Kollective.
+                                    </p>
                                 </div>
                             )}
 
@@ -446,11 +594,11 @@ export const SignupPage = () => {
                                     required
                                     value={formData.country}
                                     onChange={handleInputChange}
-                                    className="w-full px-4 py-2.5 bg-[var(--surface-container)]/40 rounded-xl border border-outline-variant text-sm text-text-primary outline-none focus:border-[#c2185b] focus:ring-2 focus:ring-[#c2185b]/20 transition-all cursor-pointer bg-[#0b0f19]"
+                                    className="w-full px-4 py-2.5 bg-[var(--surface-container)]/40 rounded-xl border border-outline-variant text-sm text-text-primary outline-none focus:border-[#c2185b] focus:ring-2 focus:ring-[#c2185b]/20 transition-all cursor-pointer"
                                 >
-                                    <option value="" disabled className="text-slate-500">Select your country</option>
+                                    <option value="" disabled>Select your country</option>
                                     {DEMOCRATIC_COUNTRIES.map((country) => (
-                                        <option key={country} value={country} className="bg-[#0b0f19] text-white">
+                                        <option key={country} value={country}>
                                             {country}
                                         </option>
                                     ))}
@@ -588,8 +736,8 @@ export const SignupPage = () => {
                         )}
 
                         {/* Central Mail Icon Box */}
-                        <div className="w-24 h-24 rounded-2xl bg-[#1a1f30] border border-outline-variant/20 flex items-center justify-center shadow-lg shadow-black/40">
-                            <svg className="w-10 h-10 text-[#c2185b]" fill="currentColor" viewBox="0 0 20 20">
+                        <div className="w-24 h-24 rounded-2xl bg-[#CC033B]/10 border border-[#CC033B]/20 flex items-center justify-center shadow-none">
+                            <svg className="w-10 h-10 text-[#CC033B]" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
                                 <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
                             </svg>
@@ -609,21 +757,26 @@ export const SignupPage = () => {
                         {/* Primary Action Button */}
                         <button
                             type="button"
+                            onClick={() => navigate('/login')}
                             className="w-full bg-[#c2185b] hover:bg-[#a2123c] text-white font-extrabold py-3.5 px-6 rounded-xl transition-all hover:scale-[1.01] shadow-lg shadow-[#c2185b]/10"
                         >
-                            Open Mail App
+                            Go to Log In
                         </button>
 
                         {/* Resend and Correction Options */}
                         <div className="space-y-4 pt-2 text-center">
                             <button
                                 type="button"
-                                className="flex items-center justify-center gap-2 text-xs font-bold text-text-secondary dark:text-zinc-50 hover:text-text-primary transition-colors mx-auto"
+                                onClick={handleResendVerification}
+                                disabled={isResending || resendCooldown > 0}
+                                className="flex items-center justify-center gap-2 text-xs font-bold text-text-secondary dark:text-zinc-50 hover:text-text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors mx-auto"
                             >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 15.29M21 12H16" />
-                                </svg>
-                                Didn't receive the email? Send it again
+                                <RefreshCw className={`w-4 h-4 ${isResending ? 'animate-spin' : ''}`} />
+                                {resendCooldown > 0
+                                    ? `Resend available in ${resendCooldown}s`
+                                    : isResending
+                                        ? 'Sending verification email…'
+                                        : "Didn't receive the email? Send it again"}
                             </button>
 
                             <button

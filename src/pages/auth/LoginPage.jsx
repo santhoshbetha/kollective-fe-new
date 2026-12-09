@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { Sun, Moon, Eye, EyeOff } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { Alert, AlertTitle, AlertDescription } from '../../components/ui/Alert';
 import { useLoginMutation } from '../../store/auth/useLoginMutation';
@@ -33,42 +34,32 @@ export const LoginPage = () => {
         }
     };
 
-    const handleForgotPassword = (e) => {
-        e.preventDefault();
-        setAlertInfo({ type: 'success', message: 'Password recovery link sent.' });
-    };
-
     return (
         <div className="min-h-screen flex flex-col justify-between bg-background text-on-surface overflow-x-hidden isolate">
 
             {/* Top Navigation Bar */}
             <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-6 md:px-12 py-4 bg-transparent border-b border-white/5 backdrop-blur-sm">
-                <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
-                    <div onClick={() => navigate('/')} className="mb-8 px-2 flex items-center gap-0 cursor-pointer hover:opacity-90">
-                        <img src="/Shield&WINGS.png" alt="Kollective Logo" className="h-14 w-auto" />
-                        <div>
-                            <span className="text-xl font-bold sm:inline-block bg-[#CC033B] bg-clip-text text-transparent"
-                                style={{ fontSize: "28px", fontFamily: "Protest Riot, sans-serif" }}>
-                                Kollective
-                            </span>
-                        </div>
-                    </div>
+                <div className="flex items-center gap-2 cursor-pointer hover:opacity-90" onClick={() => navigate('/')}>
+                    <img src="/Shield&WINGS.png" alt="Kollective Logo" className="h-14 w-auto" />
+                    <span className="text-xl font-bold inline-block bg-[#CC033B] bg-clip-text text-transparent"
+                        style={{ fontSize: "28px", fontFamily: "Protest Riot, sans-serif" }}>
+                        Kollective
+                    </span>
                 </div>
 
-                <nav className="flex items-center gap-6" hidden>
-                    <Link to="/" className="text-sm font-semibold text-on-surface-variant hover:text-[#c2185b] transition-colors">
-                        Manifesto
-                    </Link>
+                <div className="flex items-center gap-3">
                     <button
+                        type="button"
                         onClick={toggleTheme}
-                        className="text-on-surface-variant hover:text-[#c2185b] transition-colors flex items-center justify-center bg-transparent border-none cursor-pointer"
+                        className="p-2 rounded-full text-on-surface-variant hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/10 transition-colors bg-transparent border-none cursor-pointer"
                         aria-label="Toggle display mode theme"
                     >
-                        <span className="material-symbols-outlined text-[22px]">
-                            {theme === 'dark' ? 'light_mode' : 'dark_mode'}
-                        </span>
+                        {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
                     </button>
-                </nav>
+                    <Link to="/create-account" className="text-sm font-bold text-[#CC033B] hover:underline transition-colors">
+                        Create Account
+                    </Link>
+                </div>
             </header>
 
             {/* Main Focus Area */}
@@ -122,6 +113,7 @@ export const LoginPage = () => {
                                     id="email"
                                     type="email"
                                     required
+                                    autoComplete="email"
                                     placeholder="name@company.com"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
@@ -142,6 +134,7 @@ export const LoginPage = () => {
                                         id="password"
                                         type={showPassword ? 'text' : 'password'}
                                         required
+                                        autoComplete="current-password"
                                         placeholder="••••••••"
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
@@ -152,10 +145,9 @@ export const LoginPage = () => {
                                         className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-on-surface-variant/60 hover:text-text-primary rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20"
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
+                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
                                     >
-                                        <span className="material-symbols-outlined text-[20px]">
-                                            {!showPassword ? 'visibility_off' : 'visibility'}
-                                        </span>
+                                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                                     </button>
                                 </div>
                             </div>
@@ -220,7 +212,7 @@ export const LoginPage = () => {
                     <div className="flex gap-6 text-xs font-bold text-on-surface-variant/70">
                         <Link className="hover:text-[#c2185b] transition-colors" to="/terms">Terms</Link>
                         <Link className="hover:text-[#c2185b] transition-colors" to="/privacy">Privacy</Link>
-                        <a className="hover:text-[#c2185b] transition-colors" href="#contact" onClick={(e) => { e.preventDefault(); alert('For support, please contact team@kollective.social'); }}>Contact</a>
+                        <Link className="hover:text-[#c2185b] transition-colors" to="/contact">Contact</Link>
                     </div>
                 </div>
             </footer>
