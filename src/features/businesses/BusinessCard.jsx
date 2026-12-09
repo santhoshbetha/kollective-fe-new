@@ -36,6 +36,22 @@ export const BusinessCard = ({ biz }) => {
 
     const hasValidImage = Boolean(biz.profile_image_url || biz.image) && !imgError;
 
+    const ownerAvatarCandidates = [
+        biz.ownerAvatar,
+        biz.owner_avatar,
+        typeof biz.owner === 'object' ? biz.owner?.avatar_url : null,
+        biz.user?.avatar_url,
+        biz.user?.avatar,
+    ];
+    const ownerAvatarUrl =
+        ownerAvatarCandidates.find(
+            (value) => typeof value === 'string' && value.trim().length > 0
+        ) || null;
+
+    // Keyed by URL so a new owner image automatically clears the previous error.
+    const [ownerImgErrorUrl, setOwnerImgErrorUrl] = useState(null);
+    const ownerImgError = Boolean(ownerAvatarUrl) && ownerImgErrorUrl === ownerAvatarUrl;
+
     const handleCardClick = (bizId, e) => {
         if (e.target.closest('button') || e.target.closest('a')) {
             return;
@@ -184,21 +200,26 @@ export const BusinessCard = ({ biz }) => {
                         ? biz.owner
                         : (biz.owner_name || biz.owner?.username || 'community');
                     const ownerHandle = String(rawHandle).trim().replace(/^@/, '');
-                    const ownerAvatarUrl = biz.ownerAvatar ||
-                        biz.owner_avatar ||
-                        (typeof biz.owner === 'object' ? biz.owner?.avatar_url : null) ||
-                        biz.user?.avatar_url ||
-                        biz.user?.avatar;
                     const neighbors = biz.endorsements_count ?? biz.upvotes_count ?? 0;
-                    const initial = (biz.owner?.first_name?.[0] || ownerHandle?.[0] || 'C').toUpperCase();
+                    const initial = (
+                        biz.owner?.display_name?.[0] ||
+                        biz.owner?.first_name?.[0] ||
+                        ownerHandle?.[0] ||
+                        'C'
+                    ).toUpperCase();
 
                     return (
                         <div className="flex items-center justify-between gap-2 pt-3 mt-4 border-t border-black/5 dark:border-white/5 min-w-0">
                             <UserHoverCard author={biz.owner || biz.user || { name: ownerHandle, username: ownerHandle, avatar: ownerAvatarUrl }}>
                                 <div className="flex items-center gap-2.5 min-w-0 cursor-pointer select-none">
-                                    <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-primary/15 border border-border text-xs font-bold text-primary">
-                                        {ownerAvatarUrl ? (
-                                            <img src={ownerAvatarUrl} alt={ownerHandle} className="w-full h-full object-cover" />
+                                    <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-primary/15 border border-border text-xs font-bold text-primary select-none">
+                                        {ownerAvatarUrl && !ownerImgError ? (
+                                            <img
+                                                src={ownerAvatarUrl}
+                                                alt={ownerHandle}
+                                                onError={() => setOwnerImgErrorUrl(ownerAvatarUrl)}
+                                                className="w-full h-full object-cover"
+                                            />
                                         ) : (
                                             <span>{initial}</span>
                                         )}
