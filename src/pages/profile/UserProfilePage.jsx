@@ -27,6 +27,7 @@ import {
 import { useEventsQuery } from '../../features/events/useEventsFeature';
 import { useBusinessesQuery } from '../../features/businesses/useBusinessesFeature';
 import { getLocalJurisdictions } from '../../utils/jurisdictionUtils';
+import { cleanProfileText } from '../../utils/profileTextUtils';
 
 const PROFILE_TAB_LABELS = {
   'Posts & Replies': 'Voices',
@@ -160,6 +161,9 @@ export function UserProfilePage() {
     })) : [];
 
     const userPersona = resolveUserPersona(sourceObj);
+    const safeCity = cleanProfileText(sourceObj.city_name);
+    const safeLocation = cleanProfileText(sourceObj.location);
+    const safeState = cleanProfileText(sourceObj.state);
 
     // Standardized mock team lists and data extensions to bind onto your active schema
     const mockMembers = [
@@ -175,7 +179,7 @@ export function UserProfilePage() {
       avatar: sourceObj.avatar_url || sourceObj.avatar || '',
       banner: sourceObj.cover_image_url || sourceObj.header_url || sourceObj.banner || '',
       bio: sourceObj.bio || sourceObj.note || '',
-      location: sourceObj.location || '',
+      location: safeLocation || safeCity || '',
       postsCount: sourceObj.posts_count ?? sourceObj.note_count ?? 0,
       followingCount: sourceObj.following_count ?? 0,
       followersCount: sourceObj.followers_count ?? sourceObj.follower_count ?? 0,
@@ -184,7 +188,8 @@ export function UserProfilePage() {
       district_l1_id: sourceObj.district_l1_id,
       district_l2_id: sourceObj.district_l2_id,
       district_l3_id: sourceObj.district_l3_id,
-      city_name: sourceObj.city_name,
+      city_name: safeCity,
+      state: safeState,
       orcid_id: sourceObj.orcid_id || (userPersona === 'scholar' ? '0000-0002-1825-0001' : null),
       publication_count: sourceObj.publication_count || (userPersona === 'scholar' ? 14 : 0),
       recent_publications: sourceObj.recent_publications || (userPersona === 'scholar' ? [

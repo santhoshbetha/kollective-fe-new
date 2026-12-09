@@ -34,7 +34,7 @@ export const ProfileEditPage = () => {
             setBio(profile.bio || '');
             setRole(profile.role || profile.alias_name || '');
             setAvatarUrl(profile.avatar || profile.avatar_url || '');
-            setHeaderImageUrl(profile.headerImage || profile.header || profile.cover_image_url || '');
+            setHeaderImageUrl(profile.headerImage || profile.header || profile.header_url || profile.cover_image_url || profile.cover_image || '');
         }
     }, [profile]);
 

@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../store/auth/useAuthStore';
-import { useUpdateUser, useProfileMediaUpload } from '../../features/profile/useProfileFeature';
+import { useUpdateUser, useProfileMediaUpload, useProfileQuery } from '../../features/profile/useProfileFeature';
 import { apiFetch } from '../../api/apiClient';
 import { ImageUploader } from '../../components/ImageUploader';
 import { MapPin, Globe, Loader2, Save } from 'lucide-react';
@@ -17,19 +17,56 @@ export const EditProfilePage = () => {
 
     const updateUserMutation = useUpdateUser();
     const uploadProfileMedia = useProfileMediaUpload();
+    const profileUsername =
+        profileEntity?.username ||
+        (profileEntity?.handle ? profileEntity.handle.replace('@', '') : '');
+    const { data: queriedProfile } = useProfileQuery(profileUsername);
 
     // Form states prefilled with unified fallback user or organization context details
     const [name, setName] = useState(profileEntity?.name || profileEntity?.display_name || '');
     const [handle, setHandle] = useState(profileEntity?.username || (profileEntity?.handle ? profileEntity.handle.replace('@', '') : ''));
     const [email, setEmail] = useState(user?.email || '');
     const [bio, setBio] = useState(profileEntity?.bio || '');
-    const [location, setLocation] = useState(profileEntity?.location || profileEntity?.city_name || '');
+    const [location, setLocation] = useState(
+        () => cleanProfileText(profileEntity?.location) || cleanProfileText(profileEntity?.city_name) || ''
+    );
     const [website, setWebsite] = useState(profileEntity?.website || profileEntity?.official_website || '');
     const [avatar, setAvatar] = useState(profileEntity?.avatar_url || profileEntity?.avatar || '');
-    const [banner, setBanner] = useState(profileEntity?.cover_image_url || profileEntity?.banner || profileEntity?.headerImage || '');
+    const [banner, setBanner] = useState(
+        profileEntity?.cover_image_url ||
+        profileEntity?.header_url ||
+        profileEntity?.banner ||
+        profileEntity?.header ||
+        profileEntity?.cover_image ||
+        ''
+    );
     const [isSavingLocal, setIsSavingLocal] = useState(false);
     const [isAvatarUploading, setIsAvatarUploading] = useState(false);
     const [isBannerUploading, setIsBannerUploading] = useState(false);
+
+    // Re-sync from the freshest profile query so an existing banner/avatar is
+    // visible even if the auth-store snapshot predates the upload.
+    useEffect(() => {
+        const source = queriedProfile?.data || queriedProfile?.user || queriedProfile;
+        if (!source) return;
+
+        const nextBanner =
+            source.cover_image_url ||
+            source.header_url ||
+            source.banner ||
+            source.header ||
+            source.cover_image ||
+            '';
+        const nextAvatar = source.avatar_url || source.avatar || '';
+
+        if (nextBanner) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setBanner(nextBanner);
+        }
+        if (nextAvatar) {
+            setAvatar(nextAvatar);
+        }
+    }, [queriedProfile]);
 
     const persistMedia = async (assetType, finalUrl) => {
         if (isOrg) {
