@@ -11,6 +11,42 @@ import {
 import { UserHoverCard } from '../../components/accounts/UserHoverCard';
 import { getItemState } from '../../utils/geoUtils';
 
+function ProposalAvatar({ author, name, sizeClassName = 'w-8 h-8' }) {
+  const avatarUrl =
+    [author?.avatar_url, author?.avatar].find(
+      (value) => typeof value === 'string' && value.trim().length > 0
+    ) || null;
+
+  const [failedUrl, setFailedUrl] = useState(null);
+  const showImage = Boolean(avatarUrl) && failedUrl !== avatarUrl;
+
+  const initial = (
+    author?.display_name?.[0] ||
+    author?.first_name?.[0] ||
+    author?.username?.[0] ||
+    'A'
+  ).toUpperCase();
+
+  return (
+    <UserHoverCard author={author || { name, username: name }}>
+      <div
+        className={`${sizeClassName} rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-primary/15 border border-border text-xs font-bold text-primary select-none cursor-pointer`}
+      >
+        {showImage ? (
+          <img
+            src={avatarUrl}
+            alt={name || initial}
+            onError={() => setFailedUrl(avatarUrl)}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <span>{initial}</span>
+        )}
+      </div>
+    </UserHoverCard>
+  );
+}
+
 export const BusinessProposalDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -520,15 +556,17 @@ export const BusinessProposalDetailsPage = () => {
               <>
                 {/* Composer */}
                 <form onSubmit={handlePostComment} className="flex gap-4 mb-8" data-testid="proposal-comment-form">
-                  <div className="w-9 h-9 rounded-full bg-surface-container flex-shrink-0 flex items-center justify-center text-sm font-bold border border-white/10 uppercase">
-                    {user?.name ? user?.name[0] : (user?.username ? user?.username[0] : 'J')}
-                  </div>
-                  <div className="flex-1">
+                  <ProposalAvatar
+                    author={user}
+                    name={user?.name || user?.username || 'You'}
+                    sizeClassName="w-9 h-9"
+                  />
+                  <div className="flex-1 min-w-0 pl-1">
                     <textarea
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
                       data-testid="proposal-comment-input"
-                      className="reply-composer-textarea w-full bg-surface-ink border border-white/10 rounded-xl p-4 text-lg text-text-primary focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all outline-none resize-none min-h-[80px]"
+                      className="reply-composer-textarea w-full box-border bg-background border-2 border-input rounded-xl p-4 text-base text-foreground focus:border-primary focus:outline-none focus:ring-0 transition-colors resize-none min-h-[80px]"
                       placeholder="Ask questions or share your thoughts on backing this initiative..."
                       rows="3"
                     ></textarea>
@@ -600,7 +638,6 @@ export const BusinessProposalDetailsPage = () => {
                     const authorObj = comment.author || comment.user || {};
                     const authorName = authorObj.name || authorObj.username || 'Citizen';
                     const authorUsername = authorObj.username || authorName;
-                    const authorAvatar = authorObj.avatar_url || authorObj.avatar;
                     const body = comment.content || comment.text || '';
                     const imageUrl = comment.image_url || comment.imageUrl;
                     const replyList = Array.isArray(comment.replies) ? comment.replies : [];
@@ -613,13 +650,11 @@ export const BusinessProposalDetailsPage = () => {
                         className="comment-row p-4 rounded-xl bg-white/5 border border-white/5 space-y-3"
                       >
                         <div className="flex gap-4">
-                          <UserHoverCard author={{ ...authorObj, name: authorName, username: authorUsername }}>
-                            <img
-                              alt={authorName}
-                              className="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-white/10 cursor-pointer"
-                              src={authorAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
-                            />
-                          </UserHoverCard>
+                          <ProposalAvatar
+                            author={{ ...authorObj, name: authorName, username: authorUsername }}
+                            name={authorName}
+                            sizeClassName="w-9 h-9"
+                          />
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2 mb-1">
                               <UserHoverCard author={{ ...authorObj, name: authorName, username: authorUsername }}>
@@ -666,7 +701,7 @@ export const BusinessProposalDetailsPage = () => {
                               value={replyText}
                               onChange={(e) => setReplyText(e.target.value)}
                               data-testid="proposal-reply-input"
-                              className="reply-composer-textarea w-full bg-surface-ink border border-white/10 rounded-xl p-3 text-base text-text-primary focus:border-primary-container outline-none resize-none min-h-[64px]"
+                              className="reply-composer-textarea w-full box-border bg-background border-2 border-input rounded-xl p-3 text-base text-foreground focus:border-primary focus:outline-none focus:ring-0 transition-colors resize-none min-h-[64px]"
                               placeholder={`Reply to @${String(authorUsername).replace(/^@/, '')}...`}
                               rows="2"
                             ></textarea>
@@ -712,11 +747,7 @@ export const BusinessProposalDetailsPage = () => {
                               const replyHandle = replyAuthor.username || replyName;
                               return (
                                 <div key={reply.id} className="flex gap-3 p-3 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-white/5">
-                                  <img
-                                    alt={replyName}
-                                    className="w-7 h-7 rounded-full object-cover flex-shrink-0 border border-white/10"
-                                    src={replyAuthor.avatar_url || replyAuthor.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80'}
-                                  />
+                                  <ProposalAvatar author={replyAuthor} name={replyName} sizeClassName="w-7 h-7" />
                                   <div className="flex-1 min-w-0">
                                     <div className="flex flex-wrap items-center gap-2">
                                       <span className="text-sm font-bold text-text-primary">{replyName}</span>
