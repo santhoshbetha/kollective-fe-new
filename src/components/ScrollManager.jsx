@@ -138,9 +138,15 @@ export function ScrollManager() {
                 restoreScrollPosition(saved);
                 return;
             }
+
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            return;
         }
 
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        if (navigationType === 'PUSH') {
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+        // REPLACE (e.g. filter query updates) preserves the current scroll position.
     }, [navigationType, location.key, path]);
 
     return null;

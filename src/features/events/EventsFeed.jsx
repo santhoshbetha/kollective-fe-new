@@ -1,5 +1,6 @@
 // src/features/events/EventsFeed.jsx
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useEventsQuery, useToggleEventInterest, useFilterEvents } from './useEventsFeature';
 import { useStore } from '../../store/useStore';
 import { useAuthStore } from '../../store/auth/useAuthStore';
@@ -103,20 +104,32 @@ export function EventsFeed({ navigate }) {
     const searchContainerRef = useRef(null);
 
     // 🎛️ Filter & Search Control States
+    const [searchParams, setSearchParams] = useSearchParams();
     const [selectedDate, setSelectedDate] = useState(null);
     const [selectedDistance, setSelectedDistance] = useState('');
     const [filteredEventsData, setFilteredEventsData] = useState(null);
     const [isPopoverOpen, setIsPopoverOpen] = useState(false);
-    const [searchQuery, setSearchQuery] = useState('');
-    const [locationQuery, setLocationQuery] = useState('');
-    const [formatFilter, setFormatFilter] = useState('All Events');
-    const [categoryFilter, setCategoryFilter] = useState('All');
-    const [scopeFilter, setScopeFilter] = useState('all');
-    const [sortBy, setSortBy] = useState('soonest');
+    const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
+    const [locationQuery, setLocationQuery] = useState(() => searchParams.get('loc') || '');
+    const [formatFilter, setFormatFilter] = useState(() => searchParams.get('format') || 'All Events');
+    const [categoryFilter, setCategoryFilter] = useState(() => searchParams.get('category') || 'All');
+    const [scopeFilter, setScopeFilter] = useState(() => searchParams.get('scope') || 'all');
+    const [sortBy, setSortBy] = useState(() => searchParams.get('sort') || 'soonest');
     const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-    const [viewMode, setViewMode] = useState('grid');
-    const [currentYear, setCurrentYear] = useState(2026);
-    const [currentMonth, setCurrentMonth] = useState(6); // July
+
+    // The URL is the single source of truth for Grid vs Calendar so browser
+    // Back and "Back to Events" restore the exact view the user left.
+    const viewMode = searchParams.get('view') === 'calendar' ? 'calendar' : 'grid';
+    const setViewMode = (mode) => {
+        setSearchParams((prev) => {
+            const next = new URLSearchParams(prev);
+            next.set('view', mode);
+            return next;
+        }, { replace: true });
+    };
+
+    const [currentYear, setCurrentYear] = useState(() => new Date().getFullYear());
+    const [currentMonth, setCurrentMonth] = useState(() => new Date().getMonth());
 
     const categories = EVENT_CATEGORIES;
     const displayMonthName = MONTH_NAMES[currentMonth];
@@ -143,6 +156,50 @@ export function EventsFeed({ navigate }) {
         const today = new Date();
         setCurrentYear(today.getFullYear());
         setCurrentMonth(today.getMonth());
+    };
+
+    // Persist view + filters in the URL so POP/Back restores the exact feed.
+    useEffect(() => {
+        const next = new URLSearchParams(searchParams);
+        next.set('view', viewMode);
+
+        const setOrDelete = (key, value, defaultValue) => {
+            if (value && value !== defaultValue) next.set(key, value);
+            else next.delete(key);
+        };
+
+        setOrDelete('scope', scopeFilter, 'all');
+        setOrDelete('category', categoryFilter, 'All');
+        setOrDelete('sort', sortBy, 'soonest');
+        setOrDelete('format', formatFilter, 'All Events');
+        setOrDelete('q', searchQuery, '');
+        setOrDelete('loc', locationQuery, '');
+
+        if (next.toString() !== searchParams.toString()) {
+            setSearchParams(next, { replace: true });
+        }
+    }, [
+        viewMode,
+        scopeFilter,
+        categoryFilter,
+        sortBy,
+        formatFilter,
+        searchQuery,
+        locationQuery,
+        searchParams,
+        setSearchParams,
+    ]);
+
+    const buildReturnTo = () => {
+        const params = new URLSearchParams();
+        params.set('view', viewMode);
+        if (scopeFilter && scopeFilter !== 'all') params.set('scope', scopeFilter);
+        if (categoryFilter && categoryFilter !== 'All') params.set('category', categoryFilter);
+        if (sortBy && sortBy !== 'soonest') params.set('sort', sortBy);
+        if (formatFilter && formatFilter !== 'All Events') params.set('format', formatFilter);
+        if (searchQuery) params.set('q', searchQuery);
+        if (locationQuery) params.set('loc', locationQuery);
+        return `/events?${params.toString()}`;
     };
 
     const handleApplyFilter = (newDate, newDistance) => {
@@ -634,7 +691,9 @@ export function EventsFeed({ navigate }) {
                                                     <div
                                                         key={`event-dropdown-${event.id}`}
                                                         onClick={() => {
-                                                            navigate(`/events/${event.id}`);
+                                                            navigate(`/events/${event.id}`, {
+            state: { fromView: viewMode, returnTo: buildReturnTo() },
+        });
                                                             setIsSearchDropdownOpen(false);
                                                         }}
                                                         className="w-full px-3 py-2.5 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.04] cursor-pointer transition-colors group flex items-start gap-3 text-left border border-transparent hover:border-black/5 dark:hover:border-white/5"
@@ -837,7 +896,7 @@ export function EventsFeed({ navigate }) {
                 <>
                     {eventsLoading ? (
                         /* ⏰ Custom Sync Status Spinner Loader */
-                        <div className="py-12 flex flex-col items-center gap-4 select-none font-mono text-xs">
+                        <div className="py-4 flex flex-col items-center gap-4 select-none font-mono text-xs">
                             <div className="w-6 h-6 rounded-full border-2 border-t-primary-container border-black/10 dark:border-white/10 animate-spin"></div>
                             <p className="text-text-secondary uppercase tracking-widest animate-pulse"> LOADING_ADVENTURES...</p>
                         </div>
@@ -964,7 +1023,9 @@ export function EventsFeed({ navigate }) {
                                                     key={event?.id}
                                                     onClick={(e) => {
                                                         e.stopPropagation();
-                                                        navigate(`/events/${event?.id}`);
+                                                        navigate(`/events/${event?.id}`, {
+                                                            state: { fromView: viewMode, returnTo: buildReturnTo() },
+                                                        });
                                                     }}
                                                     className={cn(
                                                         "text-[10px] px-1.5 py-0.5 rounded truncate block font-bold cursor-pointer transition-all hover:brightness-110 font-mono tracking-wide border",

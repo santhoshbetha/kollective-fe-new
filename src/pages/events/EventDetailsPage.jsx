@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
   useEventsQuery,
   useToggleEventInterest,
@@ -17,6 +17,17 @@ import { useAuthStore } from '../../store/auth/useAuthStore';
 export const EventDetailsPage = () => {
   const { id: eventId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const handleBackToEvents = () => {
+    if (typeof window !== 'undefined' && (window.history.state?.idx ?? 0) > 0) {
+      navigate(-1);
+      return;
+    }
+
+    const fallbackView = location.state?.fromView === 'calendar' ? 'calendar' : 'grid';
+    navigate(location.state?.returnTo || `/events?view=${fallbackView}`);
+  };
 
   const currentUser = useAuthStore((state) => state.user);
   const activeAccount = useAuthStore((state) => state.activeAccount);
@@ -116,7 +127,7 @@ export const EventDetailsPage = () => {
           The event you are looking for does not exist or has been removed.
         </p>
         <button
-          onClick={() => navigate('/events')}
+          onClick={handleBackToEvents}
           className="px-6 py-2.5 bg-primary-container text-white font-bold rounded-xl text-sm md:text-sm hover:brightness-110 active:scale-95 transition-all cursor-pointer border-none"
         >
           Return to Events
@@ -251,7 +262,7 @@ export const EventDetailsPage = () => {
       <div className="sticky top-[60px] z-30 bg-surface backdrop-blur-md py-3 mb-6 border-b dark:border-white/5 
                       border-black/5 flex items-center justify-between">
         <button
-          onClick={() => navigate('/events')}
+          onClick={handleBackToEvents}
           className="flex items-center gap-2 text-text-secondary hover:text-text-primary transition-colors font-bold text-sm md:text-sm group cursor-pointer border-none bg-transparent"
         >
           <span className="material-symbols-outlined text-base transition-transform group-hover:-translate-x-1">
