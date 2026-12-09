@@ -42,9 +42,6 @@ export function EventsFeed({ navigate }) {
     const userState = useStore((state) => state.userState);
     const streetAddress = useStore((state) => state.streetAddress);
     const userCity = useStore((state) => state.userCity);
-    const districtFederal = useStore((state) => state.districtFederal);
-    const districtStateUpper = useStore((state) => state.districtStateUpper);
-    const districtStateLower = useStore((state) => state.districtStateLower);
     const currentUser = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
 
@@ -102,19 +99,19 @@ export function EventsFeed({ navigate }) {
         '';
 
     // 🏛️ Resolved constituencies and a *real* street address drive the Local
-    // scope gate, mirroring the Communities page. `location` / `city` are
-    // deliberately excluded: they hold "City, State", not a street address.
+    // scope gate, mirroring the Communities page. Only the persisted user
+    // record is trusted: the Zustand store ships dev-only mock defaults
+    // (`streetAddress: '123 Market St'`) and must never unlock Local.
     const resolvedConstituencyIds = [
         currentUser?.district_l1_id,
         currentUser?.district_l2_id,
         currentUser?.district_l3_id,
-        districtFederal,
-        districtStateUpper,
-        districtStateLower,
+        activeAccount?.district_l1_id,
+        activeAccount?.district_l2_id,
+        activeAccount?.district_l3_id,
     ].filter(Boolean);
 
     const userStreetAddress =
-        (streetAddress && streetAddress.trim()) ||
         currentUser?.street_address ||
         currentUser?.street ||
         currentUser?.address ||
@@ -324,9 +321,9 @@ export function EventsFeed({ navigate }) {
             currentUser?.district_l1_id,
             currentUser?.district_l2_id,
             currentUser?.district_l3_id,
-            districtFederal,
-            districtStateUpper,
-            districtStateLower,
+            activeAccount?.district_l1_id,
+            activeAccount?.district_l2_id,
+            activeAccount?.district_l3_id,
         ]
             .filter(Boolean)
             .map(String);
@@ -472,7 +469,7 @@ export function EventsFeed({ navigate }) {
             }
             return eventTimestamp(a) - eventTimestamp(b);
         });
-    }, [events, filteredEventsData, searchQuery, locationQuery, formatFilter, categoryFilter, effectiveUserState, hasAddressOrCoords, activeAccount, scopeFilter, sortBy, effectiveUserCity, currentUser, districtFederal, districtStateUpper, districtStateLower, hasUserStreetAddress]);
+    }, [events, filteredEventsData, searchQuery, locationQuery, formatFilter, categoryFilter, effectiveUserState, hasAddressOrCoords, activeAccount, scopeFilter, sortBy, effectiveUserCity, currentUser, hasUserStreetAddress]);
 
     const calendarDays = useMemo(() => {
         const date = new Date(currentYear, currentMonth, 1);
