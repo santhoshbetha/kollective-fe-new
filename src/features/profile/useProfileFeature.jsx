@@ -3,6 +3,7 @@ import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tansta
 import { apiFetch } from '../../api/apiClient';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { useAccountsStore } from '../../store/useAccountsStore';
+import { usePostsStore } from '../../store/usePostsStore';
 
 /**
  * 👤 Query: Fetches a single user profile record cleanly by their specific username handle
@@ -124,6 +125,11 @@ export function useUpdateUser() {
             // Flash absolute auth query identifiers cleanly
             queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
             queryClient.invalidateQueries({ queryKey: ['user', 'profile'] });
+            // Existing feed cards must repaint with the new avatar immediately.
+            queryClient.invalidateQueries({ queryKey: ['posts'] });
+            queryClient.invalidateQueries({ queryKey: ['feed'] });
+            queryClient.invalidateQueries({ queryKey: ['timeline'] });
+            queryClient.invalidateQueries({ queryKey: ['profile'] });
 
             if (updatedUser) {
                 const userObj = updatedUser.data || updatedUser.user || updatedUser;
@@ -154,6 +160,10 @@ export function useUpdateUser() {
 
                 // Update authentication layer session keys
                 setSession(token, mergedUser);
+
+                // Repaint any already-rendered post cards/hover cards immediately.
+                usePostsStore.getState().syncAuthorAvatar(mergedUser.id, nextAvatar);
+                useAccountsStore.getState().importFetchedAccounts([mergedUser]);
 
                 // Also update the global Accounts directory if the user has a profile row matching
                 if (mergedUser.username) {

@@ -4,7 +4,7 @@ import { useAccountsStore } from './useAccountsStore'; // Verify path fits your 
 import { immer } from 'zustand/middleware/immer';
 
 export const usePostsStore = create(
-    immer((set, get) => ({
+    immer((set) => ({
         entities: {},
         removedPostIds: {},
         evictedAuthorIds: {},
@@ -86,8 +86,6 @@ export const usePostsStore = create(
                     // 🚀 FIX 2: Ensure counter integrity checks rely on the guarded `isReblogged` state logic
                     const incomingReblogs = post.reblogs_count ?? post.reblogs ?? post.shares_count ?? post.shares ?? post.reblogsCount;
                     let finalReblogsCount = incomingReblogs;
-
-                    const existingReblogs = existing.reblogs_count ?? existing.reblogs ?? existing.shares_count ?? existing.shares ?? existing.reblogsCount ?? 0;
 
                     nextEntities[post.id] = {
                         ...existing,
@@ -266,6 +264,64 @@ export const usePostsStore = create(
                         [postId]: updated
                     }
                 };
+            });
+        },
+
+        /**
+         * Updates every cached post authored by `authorId` with a newly
+         * uploaded/removed avatar so feed cards repaint immediately.
+         */
+        syncAuthorAvatar: (authorId, avatarUrl) => {
+            if (!authorId || avatarUrl === undefined || avatarUrl === null) return;
+            set((state) => {
+                const nextEntities = { ...state.entities };
+                const matches = (id) => id && String(id) === String(authorId);
+
+                Object.keys(nextEntities).forEach((key) => {
+                    const entity = nextEntities[key];
+                    if (!entity) return;
+
+                    let next = null;
+                    const authorMatches =
+                        matches(entity.author?.id) ||
+                        matches(entity.user_id) ||
+                        matches(entity.user?.id);
+
+                    if (authorMatches) {
+                        next = { ...entity };
+                        if (next.author) {
+                            next.author = { ...next.author, avatar: avatarUrl, avatar_url: avatarUrl };
+                        }
+                        if (next.user) {
+                            next.user = { ...next.user, avatar: avatarUrl, avatar_url: avatarUrl };
+                        }
+                    }
+
+                    const reblog = entity.reblog;
+                    if (reblog && typeof reblog === 'object') {
+                        const reblogMatches =
+                            matches(reblog.author?.id) ||
+                            matches(reblog.user_id) ||
+                            matches(reblog.user?.id);
+
+                        if (reblogMatches) {
+                            next = next || { ...entity };
+                            next.reblog = {
+                                ...reblog,
+                                author: reblog.author
+                                    ? { ...reblog.author, avatar: avatarUrl, avatar_url: avatarUrl }
+                                    : reblog.author,
+                                user: reblog.user
+                                    ? { ...reblog.user, avatar: avatarUrl, avatar_url: avatarUrl }
+                                    : reblog.user
+                            };
+                        }
+                    }
+
+                    if (next) nextEntities[key] = next;
+                });
+
+                return { entities: nextEntities };
             });
         },
 
