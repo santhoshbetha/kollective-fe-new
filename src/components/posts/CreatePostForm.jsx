@@ -6,7 +6,7 @@ import { EmojiSelector } from '../EmojiSelector';
 import { PollComposer } from '../../features/polls/PollComposer';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { extractAndMergeHashtags } from '../../utils/tagParser';
-import { useOrganizeActionsQuery } from '../../features/organize/useOrganizeFeature';
+import { useMyActiveCampaignsQuery } from '../../features/organize/useOrganizeFeature';
 import { apiFetch } from '../../api/apiClient';
 import { Globe, MapPin, Flag, Users, Image as ImageIcon, Smile, BarChart3, CheckCircle2, ShieldAlert, Building2, ChevronDown, UserRound } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose, DialogFooter } from '../ui/Dialog';
@@ -68,6 +68,7 @@ export function CreatePostForm({
 
     const [audience, setAudience] = useState('World');
     const [postIdentity, setPostIdentity] = useState(initialIdentity);
+    const [selectedCampaignId, setSelectedCampaignId] = useState('');
 
     useEffect(() => {
         if (activeAccount?.type === 'organization') {
@@ -76,6 +77,7 @@ export function CreatePostForm({
         } else {
             setPostIdentity('personal');
         }
+        setSelectedCampaignId('');
     }, [activeAccount]);
 
     const selectedOrg =
@@ -85,33 +87,27 @@ export function CreatePostForm({
               (activeAccount?.type === 'organization' && String(activeAccount.id) === String(postIdentity) ? activeAccount : null);
     const [showIdentityDropdown, setShowIdentityDropdown] = useState(false);
     const [contentType, setContentType] = useState('post');
-    const [selectedCampaignId, setSelectedCampaignId] = useState('');
     const [postTab, setPostTab] = useState('text');
     const [title, setTitle] = useState('');
     const [content, setContent] = useState('');
 
-    const { organizeActions = [] } = useOrganizeActionsQuery('all');
-    const membershipOrgIdsKey = memberships
-        .map((membership) => String(membership.organization.id))
-        .join('|');
+    const { myActiveCampaigns = [] } = useMyActiveCampaignsQuery(postIdentity);
+    const myActiveCampaignIds = new Set((myActiveCampaigns || []).map((campaign) => String(campaign.id)));
+    const effectiveSelectedCampaignId =
+        selectedCampaignId && myActiveCampaignIds.has(String(selectedCampaignId))
+            ? selectedCampaignId
+            : '';
 
-    // Active campaigns this account created or joined — the only ones we offer
-    // as an optional link when composing a Voice post.
-    const linkedCampaigns = (organizeActions || []).filter((campaign) => {
-        if (!campaign?.id) return false;
-
-        const uid = user?.id ? String(user.id) : '';
-        const orgIds = new Set(membershipOrgIdsKey ? membershipOrgIdsKey.split('|') : []);
-
-        const authorId = campaign.author?.id ?? campaign.user_id;
-        if (uid && authorId && String(authorId) === uid) return true;
-
-        const orgId = campaign.organization?.id ?? campaign.organization_id;
-        if (orgId && orgIds.has(String(orgId))) return true;
-
-        const rsvp = String(campaign.rsvp || campaign.user_rsvp_status || '');
-        return rsvp === 'Attending' || rsvp === 'Interested' || rsvp === 'attending' || rsvp === 'interested';
-    });
+    useEffect(() => {
+        if (!selectedCampaignId) return;
+        const stillEligible = (myActiveCampaigns || []).some(
+            (campaign) => String(campaign.id) === String(selectedCampaignId)
+        );
+        if (!stillEligible) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setSelectedCampaignId('');
+        }
+    }, [myActiveCampaigns, selectedCampaignId]);
 
     const [uploadedAttachments, setUploadedAttachments] = useState([]);
     const [isUploading, setIsUploading] = useState(false);
@@ -403,7 +399,7 @@ export function CreatePostForm({
             content: finalContent,
             isVoice: contentType === 'voice',
             category: contentType === 'voice' ? 'voice' : 'post',
-            campaign_id: contentType === 'voice' && selectedCampaignId ? selectedCampaignId : null,
+            campaign_id: contentType === 'voice' && effectiveSelectedCampaignId ? effectiveSelectedCampaignId : null,
             target_scope: targetScope,
             visibility: visibility,
             organization_id: isOrgMode && activeOrg?.id ? activeOrg.id : undefined,
@@ -573,7 +569,7 @@ export function CreatePostForm({
                                 </div>
                                 <button
                                     type="button"
-                                    onClick={() => { setPostIdentity('personal'); setShowIdentityDropdown(false); }}
+                                    onClick={() => { setPostIdentity('personal'); setSelectedCampaignId(''); setShowIdentityDropdown(false); }}
                                     className="w-full flex items-center gap-2.5 px-4 py-2.5 text-left bg-transparent border-none cursor-pointer hover:bg-surface-container-low outline-none font-bold text-text-primary"
                                 >
                                     <UserRound className="w-4 h-4 text-primary-container shrink-0" />
@@ -587,7 +583,7 @@ export function CreatePostForm({
                                         <button
                                             key={org.id}
                                             type="button"
-                                            onClick={() => { setPostIdentity(String(org.id)); setShowIdentityDropdown(false); }}
+                                            onClick={() => { setPostIdentity(String(org.id)); setSelectedCampaignId(''); setShowIdentityDropdown(false); }}
                                             className="w-full flex items-center gap-2.5 px-4 py-2.5 text-left bg-transparent border-none cursor-pointer hover:bg-surface-container-low outline-none font-bold text-text-primary"
                                         >
                                             <Building2 className="w-4 h-4 text-amber-500 shrink-0" />
@@ -658,30 +654,33 @@ export function CreatePostForm({
                                 className="w-full bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 rounded-xl px-4 py-3 text-sm font-bold text-text-primary dark:text-white focus:outline-none focus:border-primary-container transition-colors"
                             />
 
-                            {/* Optional Organize campaign link */}
-                            <div className="flex flex-col gap-1.5">
-                                <label
-                                    htmlFor="voice-campaign-link"
-                                    className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold tracking-wide text-foreground"
-                                >
-                                    <span className="material-symbols-outlined text-[16px] text-primary">campaign</span>
-                                    <span>Link to an Organize Campaign</span>
-                                    <span className="font-normal text-muted-foreground">(Optional)</span>
-                                </label>
-                                <select
-                                    id="voice-campaign-link"
-                                    value={selectedCampaignId}
-                                    onChange={(e) => setSelectedCampaignId(e.target.value)}
-                                    className="w-full bg-background border border-input rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:border-primary transition-colors cursor-pointer"
-                                >
-                                    <option value="">None — Editorial / Commentary Only</option>
-                                    {linkedCampaigns.map((campaign) => (
-                                        <option key={campaign.id} value={campaign.id}>
-                                            {campaign.title}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
+                            {/* Optional Organize campaign link — hidden entirely when the
+                                active identity has no current/future campaigns. */}
+                            {myActiveCampaigns.length > 0 && (
+                                <div className="flex flex-col gap-1.5">
+                                    <label
+                                        htmlFor="voice-campaign-link"
+                                        className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold tracking-wide text-foreground"
+                                    >
+                                        <span className="material-symbols-outlined text-[16px] text-primary">campaign</span>
+                                        <span>Link to an Organize Campaign</span>
+                                        <span className="font-normal text-muted-foreground">(Optional)</span>
+                                    </label>
+                                    <select
+                                        id="voice-campaign-link"
+                                        value={effectiveSelectedCampaignId}
+                                        onChange={(e) => setSelectedCampaignId(e.target.value)}
+                                        className="w-full bg-background border border-input rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:border-primary transition-colors cursor-pointer"
+                                    >
+                                        <option value="">None — Editorial / Commentary Only</option>
+                                        {myActiveCampaigns.map((campaign) => (
+                                            <option key={campaign.id} value={campaign.id}>
+                                                {campaign.title}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
                         </div>
                     )}
 

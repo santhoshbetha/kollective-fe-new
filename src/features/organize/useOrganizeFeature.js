@@ -33,6 +33,41 @@ export function useOrganizeActionsQuery(scope = 'all') {
 }
 
 /**
+ * 🎯 Hook A2: Fetches only the active identity's current/future Organize
+ * campaigns for the Voice composer. `identity` is `personal` or an
+ * organization ULID. No mock fallback: an empty/error response must hide the
+ * campaign selector rather than leak someone else's campaigns.
+ */
+export function useMyActiveCampaignsQuery(identity = 'personal') {
+    const { data, isPending, error } = useQuery({
+        queryKey: ['organize', 'actions', 'mine-active', identity],
+        queryFn: async () => {
+            try {
+                const res = await apiFetch(
+                    `/actions?mine=true&upcoming=true&identity=${encodeURIComponent(identity)}`
+                );
+                return res?.data || res?.actions || res || [];
+            } catch (err) {
+                console.warn('My active Organize campaigns query failed:', err);
+                return [];
+            }
+        },
+        staleTime: 30 * 1000,
+        gcTime: 5 * 60 * 1000,
+    });
+
+    const myActiveCampaigns = Array.isArray(data)
+        ? data
+        : (data?.actions || data?.data || []);
+
+    return {
+        myActiveCampaigns,
+        myActiveCampaignsLoading: isPending,
+        myActiveCampaignsError: error,
+    };
+}
+
+/**
  * 🚀 UPGRADED INFINITE QUERY: Cursor-based paginated organizing action loader
  * Seamlessly pairs with your virtualized scroll feeds to load items incrementally.
  */
