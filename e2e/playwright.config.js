@@ -1,4 +1,5 @@
 // @ts-check
+/* global process */
 import { defineConfig, devices } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -31,6 +32,7 @@ export default defineConfig({
     testDir: __dirname,
     testMatch: '**/*.spec.js',
     testIgnore: ['**/node_modules/**', '**/src/**'],
+    outputDir: path.resolve(__dirname, 'test-results'),
     // 45s was too tight for a cold Vite dev-server boot: the first page load
     // can exceed it and flake the auth.setup / first spec with a navigation
     // timeout. 120s gives the cold transform enough headroom while keeping
