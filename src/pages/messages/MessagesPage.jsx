@@ -4,8 +4,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { UserAvatar } from '../../components/accounts/UserAvatar';
+import { RoleBadge } from '../../components/accounts/RoleBadge';
 import { useAuthStore } from '../../store/auth/useAuthStore';
-import { useDirectMessageStore } from '../../store/useDirectMessageStore';
 import { useConversationChannel } from '../../features/conversations/hooks/useConversationChannel';
 import { useChatKeyGate } from '../../features/conversations/hooks/useChatKeyGate';
 import { encryptAndUploadAttachment } from '../../features/conversations/utils/mediaCrypto';
@@ -17,7 +17,7 @@ import { cn } from '../../lib/utils';
 import {
     MessageCircle, Send, Smile, Paperclip, Search,
     ImageIcon, Users, UserPlus, ArrowLeft, Loader2, Lock, ShieldX,
-    PanelLeftClose, PanelLeftOpen, Plus, X, Trash2
+    PanelLeftClose, PanelLeftOpen, Plus, X, Trash2, SquarePen
 } from "lucide-react";
 import { SecureImagePreview } from '../../features/conversations/components/SecureImagePreview';
 import { SecureFileAttachment } from '../../features/conversations/components/SecureFileAttachment';
@@ -34,6 +34,9 @@ export default function MessagesPage() {
     const queryClient = useQueryClient();
     const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
     const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+    const [isNewMessageOpen, setIsNewMessageOpen] = useState(false);
+    const [newMessageHandle, setNewMessageHandle] = useState("");
+    const [isStartingDM, setIsStartingDM] = useState(false);
     const [isRosterOpen, setIsRosterOpen] = useState(false);
     const [activeTab, setActiveTab] = useState("all"); // "all" | "direct" | "groups" | "requests"
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -86,11 +89,11 @@ export default function MessagesPage() {
     // Derive selected conversation reactively without cascading setState inside effects
     const selectedConversation = routeConvId || localSelectedId || (conversations.length > 0 ? conversations[0]?.id : null);
 
-    const handleSelectConversation = (conversationId) => {
+    const handleSelectConversation = useCallback((conversationId) => {
         setLocalSelectedId(conversationId);
         navigate(`/messages/${conversationId}`);
         setShowConversationList(false);
-    };
+    }, [navigate]);
 
     // 💬 DEEP-LINK ENTRY POINT: /messages?user=<handle> (Business Card "Contact" CTA)
     // Opens the floating DM drawer for the requested operator and clears the query
@@ -103,14 +106,46 @@ export default function MessagesPage() {
         const handle = String(requestedRecipient).replace(/^@/, '').trim();
         if (!handle) return;
 
-        useDirectMessageStore.getState().openDM({ username: handle, handle: `@${handle}`, name: handle });
+        let cancelled = false;
 
-        setSearchParams((prev) => {
-            const next = new URLSearchParams(prev);
-            next.delete('user');
-            return next;
-        }, { replace: true });
-    }, [requestedRecipient, setSearchParams]);
+        const resolveRecipient = async () => {
+            try {
+                const res = await apiFetch('/conversations', {
+                    method: 'POST',
+                    body: JSON.stringify({ username: handle })
+                });
+                const data = res?.data || res;
+                const convId = data?.id || data?.conversation_id;
+
+                if (cancelled) return;
+
+                if (convId) {
+                    queryClient.invalidateQueries({ queryKey: ['conversations', 'inbox'] });
+                    handleSelectConversation(String(convId));
+                } else {
+                    toast.error("Could not open that conversation.");
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    toast.error(err?.message || "Could not open that conversation.");
+                }
+            } finally {
+                if (!cancelled) {
+                    setSearchParams((prev) => {
+                        const next = new URLSearchParams(prev);
+                        next.delete('user');
+                        return next;
+                    }, { replace: true });
+                }
+            }
+        };
+
+        resolveRecipient();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [requestedRecipient, setSearchParams, queryClient, handleSelectConversation]);
 
     // 📡 2. BIND REAL-TIME PHOENIX WEBSOCKET CHANNEL LAYER
     const { messages: socketMessages = [], isJoining, joinError, sendMessage, channel } = useConversationChannel(hasKey ? selectedConversation : null);
@@ -145,6 +180,44 @@ export default function MessagesPage() {
     }, [conversations, selectedConversation]);
 
     const activePartner = currentConversation?.other_user || {};
+    const partnerDisplayName =
+        activePartner.display_name ||
+        activePartner.name ||
+        currentConversation?.name ||
+        (activePartner.username ? `@${activePartner.username}` : "Conversation");
+    const partnerHandle =
+        activePartner.handle ||
+        (activePartner.username ? `@${activePartner.username}` : "");
+
+    const handleStartDirectMessage = async (e) => {
+        e.preventDefault();
+        const handle = newMessageHandle.replace(/^@/, "").trim();
+        if (!handle) return;
+
+        setIsStartingDM(true);
+        try {
+            const res = await apiFetch('/conversations', {
+                method: 'POST',
+                body: JSON.stringify({ username: handle })
+            });
+            const data = res?.data || res;
+            const convId = data?.id || data?.conversation_id;
+
+            setIsNewMessageOpen(false);
+            setNewMessageHandle("");
+            queryClient.invalidateQueries({ queryKey: ['conversations', 'inbox'] });
+
+            if (convId) {
+                handleSelectConversation(String(convId));
+            } else {
+                toast.error("Could not start that conversation.");
+            }
+        } catch (err) {
+            toast.error(err?.message || "Could not start that conversation.");
+        } finally {
+            setIsStartingDM(false);
+        }
+    };
 
     // Auto-scroll message list trees smoothly as new payload markers mount
     useEffect(() => {
@@ -167,6 +240,7 @@ export default function MessagesPage() {
 
         try {
             await sendMessage(textToSend);
+            queryClient.invalidateQueries({ queryKey: ['conversations', 'inbox'] });
         } catch {
             toast.error("Failed to deliver message. Check connection.");
         }
@@ -326,6 +400,16 @@ export default function MessagesPage() {
                                 </h2>
 
                                 <div className="flex items-center gap-1.5 shrink-0">
+                                    {/* New Direct Message Button */}
+                                    <button
+                                        type="button"
+                                        title="New Direct Message"
+                                        onClick={() => setIsNewMessageOpen(true)}
+                                        className="h-8 w-8 flex items-center justify-center rounded-lg border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                                    >
+                                        <SquarePen className="h-4 w-4 stroke-[2px]" />
+                                    </button>
+
                                     {/* Browse Groups Button */}
                                     <button
                                         type="button"
@@ -506,19 +590,21 @@ export default function MessagesPage() {
                                         </Button>
                                         <UserAvatar
                                             user={{ ...activePartner, isOnline: currentConversation.isOnline }}
-                                            name={currentConversation.name || activePartner.username || activePartner.name}
+                                            name={partnerDisplayName}
                                             avatar={activePartner.avatar}
                                             className="w-10 h-10"
                                             showStatus={true}
-                                            indicatorClassName="border-white dark:border-card"
+                                            indicatorClassName="border-card"
                                             roundedClassName="rounded-xl"
                                         />
                                         <div className="min-w-0">
-                                            <h2 className="font-bold text-sm text-neutral-900 dark:text-white text-[18px] truncate tracking-tight flex items-center gap-1.5">
-                                                <span>{currentConversation.name || `@${activePartner.username || 'User'}`}</span>
+                                            <h2 className="font-bold text-foreground text-[18px] truncate tracking-tight flex items-center gap-1.5">
+                                                <span>{partnerDisplayName}</span>
+                                                {activePartner?.id && <RoleBadge user={activePartner} size="xs" />}
                                                 <Lock className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 stroke-[2.5px]" />
                                             </h2>
-                                            <p className="text-[14px] font-medium text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
+                                            <p className="text-[14px] font-medium text-muted-foreground truncate mt-0.5">
+                                                {partnerHandle ? `${partnerHandle} · ` : ""}
                                                 {currentConversation.isOnline ? "Online now" : "End-to-end encrypted"}
                                             </p>
                                         </div>
@@ -774,6 +860,66 @@ export default function MessagesPage() {
                     onClose={() => setIsInviteModalOpen(false)}
                     conversationId={selectedConversation}
                 />
+
+                {isNewMessageOpen && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
+                        <form
+                            onSubmit={handleStartDirectMessage}
+                            className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-card p-6 text-left shadow-2xl"
+                        >
+                            <div className="flex items-center justify-between border-b border-border pb-3">
+                                <div className="flex items-center gap-2">
+                                    <SquarePen className="h-5 w-5 text-primary" />
+                                    <h3 className="text-base font-bold text-foreground">
+                                        New Direct Message
+                                    </h3>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsNewMessageOpen(false)}
+                                    className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                    title="Close"
+                                >
+                                    <X className="h-5 w-5" />
+                                </button>
+                            </div>
+
+                            <div className="space-y-2">
+                                <label className="block text-xs font-semibold text-muted-foreground">
+                                    Recipient handle
+                                </label>
+                                <input
+                                    autoFocus
+                                    type="text"
+                                    placeholder="@alice"
+                                    value={newMessageHandle}
+                                    onChange={(e) =>
+                                        setNewMessageHandle(e.target.value.replace(/^@/, ""))
+                                    }
+                                    className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                                />
+                            </div>
+
+                            <div className="flex justify-end gap-2 pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsNewMessageOpen(false)}
+                                    className="rounded-xl bg-muted px-4 py-2 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={!newMessageHandle.trim() || isStartingDM}
+                                    className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                    {isStartingDM && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                                    Start Conversation
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                )}
             </div>
         </div>
     );

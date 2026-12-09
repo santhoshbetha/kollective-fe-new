@@ -1,7 +1,7 @@
 // src/features/conversations/DirectMessageDrawer.jsx
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     X,
     Send,
@@ -49,6 +49,7 @@ function SingleChatWindow({ chat }) {
     const setConvIdInStore = useDirectMessageStore((state) => state.setConversationIdForRecipient);
     const currentUser = useAuthStore((state) => state.user);
     const { hasKey, unlock } = useChatKeyGate(currentUser?.id);
+    const queryClient = useQueryClient();
 
     const [resolvedConvId, setResolvedConvId] = useState(null);
     const activeConvId = resolvedConvId || (initialConvId ? String(initialConvId) : null);
@@ -160,6 +161,7 @@ function SingleChatWindow({ chat }) {
             }
             if (targetConvId) {
                 await sendMessage(textToSend);
+                queryClient.invalidateQueries({ queryKey: ['conversations', 'inbox'] });
             }
         } catch (err) {
             console.error('Failed to send direct message:', err);
@@ -189,6 +191,7 @@ function SingleChatWindow({ chat }) {
                 encrypted_content: '[Attachment: Media Secured]',
                 ...securePayload,
             });
+            queryClient.invalidateQueries({ queryKey: ['conversations', 'inbox'] });
         } catch (err) {
             console.error('Media transmission rejected:', err);
         } finally {
@@ -533,7 +536,8 @@ export function DirectMessageDrawer() {
 
     return (
         <div className="pointer-events-none fixed bottom-0 right-2 z-40 flex max-w-full items-end gap-3 overflow-hidden p-1 sm:right-4">
-            {!isDockCollapsed &&
+            {!isMessagesRoute &&
+                !isDockCollapsed &&
                 activeChats.map((chat, idx) => {
                     const key =
                         chat.recipient?.id ||
