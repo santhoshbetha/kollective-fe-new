@@ -17,7 +17,7 @@ import { cn } from '../../lib/utils';
 import {
     MessageCircle, Send, Smile, Paperclip, Search,
     ImageIcon, Users, UserPlus, ArrowLeft, Loader2, Lock, ShieldX,
-    PanelLeftClose, PanelLeftOpen, Plus, X, Trash2, SquarePen
+    PanelLeftClose, PanelLeftOpen, Plus, X, Trash2, SquarePen, MapPin
 } from "lucide-react";
 import { SecureImagePreview } from '../../features/conversations/components/SecureImagePreview';
 import { SecureFileAttachment } from '../../features/conversations/components/SecureFileAttachment';
@@ -194,6 +194,18 @@ export default function MessagesPage() {
         String(currentConversation?.requested_by_id || '') !== String(currentUser?.id || '')
     );
     const requestBlocksComposer = Boolean(currentConversation?.is_request && isIncomingRequest);
+    const isGroupConversation = Boolean(
+        currentConversation?.isGroup || currentConversation?.is_group
+    );
+    const groupVisibility = currentConversation?.visibility;
+    const roomBadge = !isGroupConversation
+        ? { label: 'E2EE Verified', className: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', Icon: Lock }
+        : groupVisibility === 'local_room'
+          ? { label: 'Local Civic Room', className: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300', Icon: MapPin }
+          : groupVisibility === 'public'
+            ? { label: 'Public Civic Room', className: 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300', Icon: Users }
+            : { label: 'E2EE Verified', className: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', Icon: Lock };
+    const RoomBadgeIcon = roomBadge.Icon;
 
     const handleStartDirectMessage = async (e) => {
         e.preventDefault();
@@ -672,9 +684,9 @@ export default function MessagesPage() {
                                         >
                                             <Users className="h-4 w-4" />
                                         </Button>
-                                        <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
-                                            <Lock className="h-3 w-3" />
-                                            E2EE Verified
+                                        <span className={cn("hidden sm:inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide", roomBadge.className)}>
+                                            <RoomBadgeIcon className="h-3 w-3" />
+                                            {roomBadge.label}
                                         </span>
                                     </div>
                                 </div>

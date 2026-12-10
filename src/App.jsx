@@ -91,6 +91,7 @@ import queryClient from './api/queryClient';
 import { VoiceAlertToast } from './components/VoiceAlertToast';
 
 import MessagesPage from './pages/messages/MessagesPage';
+import GroupsDirectoryPage from './pages/messages/GroupsDirectoryPage';
 
 export default function App() {
   // ⚡ ATOMIC OBSERVATION: Tracks initialization states cleanly
@@ -148,6 +149,7 @@ export default function App() {
                   <Route path="/communities" element={<CommunitiesPage />} />
                   <Route path="/messages" element={<MessagesPage />} />
                   <Route path="/messages/:conversationId" element={<MessagesPage />} />
+                  <Route path="/chats/groups" element={<GroupsDirectoryPage />} />
                   <Route path="/explore" element={<ExplorePage />} />
                   <Route path="/bookmarks" element={<BookmarksPage />} />
                   <Route path="/notifications" element={<NotificationsPage />} />
