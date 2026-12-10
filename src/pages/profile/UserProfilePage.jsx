@@ -211,6 +211,8 @@ export function UserProfilePage() {
         }
       ],
       strike_reason: sourceObj.strike_reason || "Incorrect strike worker tally reported.",
+      can_message: sourceObj.can_message === true,
+      dm_privacy: sourceObj.dm_privacy || 'everyone',
       organizations: sourceObj.organizations || sourceObj.affiliations || sourceObj.memberships || [],
       metadata: mappedMetadata
     };
@@ -476,7 +478,7 @@ export function UserProfilePage() {
               />
 
               <div className="flex items-center gap-2.5 font-mono text-xs uppercase font-bold tracking-wider">
-                {!isOwnProfile && (
+                {!isOwnProfile && profile.can_message === true && String(profile.id) !== String(currentUser?.id) && (
                   <button
                     type="button"
                     onClick={() => openDM(profile)}

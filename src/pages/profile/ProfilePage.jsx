@@ -114,7 +114,7 @@ export const ProfilePage = () => {
 
                 {/* Action button toggles based on relational session authentication mapping */}
                 <div className="flex items-center gap-2">
-                    {!isOwnProfile && (
+                    {!isOwnProfile && profile?.can_message === true && String(profile?.id) !== String(currentUser?.id) && (
                         <button
                             type="button"
                             onClick={() => openDM(profile)}

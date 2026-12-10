@@ -37,6 +37,7 @@ export default function MessagesPage() {
     const [isNewMessageOpen, setIsNewMessageOpen] = useState(false);
     const [newMessageHandle, setNewMessageHandle] = useState("");
     const [isStartingDM, setIsStartingDM] = useState(false);
+    const [isRespondingToRequest, setIsRespondingToRequest] = useState(false);
     const [isRosterOpen, setIsRosterOpen] = useState(false);
     const [activeTab, setActiveTab] = useState("all"); // "all" | "direct" | "groups" | "requests"
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -188,6 +189,11 @@ export default function MessagesPage() {
     const partnerHandle =
         activePartner.handle ||
         (activePartner.username ? `@${activePartner.username}` : "");
+    const isIncomingRequest = Boolean(
+        currentConversation?.is_request &&
+        String(currentConversation?.requested_by_id || '') !== String(currentUser?.id || '')
+    );
+    const requestBlocksComposer = Boolean(currentConversation?.is_request && isIncomingRequest);
 
     const handleStartDirectMessage = async (e) => {
         e.preventDefault();
@@ -219,6 +225,36 @@ export default function MessagesPage() {
         }
     };
 
+    const handleAcceptRequest = async () => {
+        if (!selectedConversation) return;
+        setIsRespondingToRequest(true);
+        try {
+            await apiFetch(`/conversations/${selectedConversation}/accept`, { method: 'PATCH' });
+            queryClient.invalidateQueries({ queryKey: ['conversations', 'inbox'] });
+            toast.success('Message request accepted.');
+        } catch (err) {
+            toast.error(err?.message || 'Could not accept this request.');
+        } finally {
+            setIsRespondingToRequest(false);
+        }
+    };
+
+    const handleDeclineRequest = async () => {
+        if (!selectedConversation) return;
+        setIsRespondingToRequest(true);
+        try {
+            await apiFetch(`/conversations/${selectedConversation}`, { method: 'DELETE' });
+            queryClient.invalidateQueries({ queryKey: ['conversations', 'inbox'] });
+            setLocalSelectedId(null);
+            navigate('/messages');
+            toast.success('Message request declined.');
+        } catch (err) {
+            toast.error(err?.message || 'Could not decline this request.');
+        } finally {
+            setIsRespondingToRequest(false);
+        }
+    };
+
     // Auto-scroll message list trees smoothly as new payload markers mount
     useEffect(() => {
         if (messagesContainerRef.current) {
@@ -227,7 +263,7 @@ export default function MessagesPage() {
     }, [socketMessages]);
 
     const handleSendMessage = async () => {
-        if (!messageText.trim() || !selectedConversation) return;
+        if (requestBlocksComposer || !messageText.trim() || !selectedConversation) return;
         const textToSend = messageText.trim();
         setMessageText("");
 
@@ -248,7 +284,7 @@ export default function MessagesPage() {
 
     const handleFileAttachmentChange = async (e) => {
         const targetFile = e.target.files?.[0];
-        if (!targetFile || !selectedConversation) return;
+        if (!targetFile || !selectedConversation || requestBlocksComposer) return;
 
         // Instant visual feedback for selected attachment!
         setPendingAttachment({
@@ -643,6 +679,41 @@ export default function MessagesPage() {
                                     </div>
                                 </div>
 
+                                {currentConversation.is_request && (
+                                    <div className="mx-4 mt-3 flex flex-col gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3.5 text-left sm:flex-row sm:items-center sm:justify-between">
+                                        <div className="space-y-0.5">
+                                            <p className="text-xs font-bold text-amber-700 dark:text-amber-300">
+                                                {isIncomingRequest ? 'Message request' : 'Request sent'}
+                                            </p>
+                                            <p className="text-xs text-amber-700/80 dark:text-amber-200/80">
+                                                {isIncomingRequest
+                                                    ? 'Accept this request to reply. Declining removes the conversation.'
+                                                    : `Waiting for ${partnerDisplayName} to accept your message request.`}
+                                            </p>
+                                        </div>
+                                        {isIncomingRequest && (
+                                            <div className="flex shrink-0 items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={handleAcceptRequest}
+                                                    disabled={isRespondingToRequest}
+                                                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50"
+                                                >
+                                                    Accept
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleDeclineRequest}
+                                                    disabled={isRespondingToRequest}
+                                                    className="rounded-lg border border-border bg-muted px-3 py-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+                                                >
+                                                    Decline
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
                                 {/* Active Conversation Body + GroupRosterSidebar Framework */}
                                 <div className="flex-1 flex min-h-0 overflow-hidden relative">
                                     <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
@@ -741,7 +812,7 @@ export default function MessagesPage() {
                                                         type="button"
                                                         variant="ghost"
                                                         size="icon"
-                                                        disabled={isUploadingMedia || isJoining}
+                                                        disabled={isUploadingMedia || isJoining || requestBlocksComposer}
                                                         onClick={() => fileInputRef.current?.click()}
                                                         title="Attach Document or File"
                                                         className="h-8 w-8 sm:h-10 sm:w-10 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 rounded-lg sm:rounded-xl shrink-0 cursor-pointer transition-colors p-0"
@@ -754,7 +825,7 @@ export default function MessagesPage() {
                                                         type="button"
                                                         variant="ghost"
                                                         size="icon"
-                                                        disabled={isUploadingMedia || isJoining}
+                                                        disabled={isUploadingMedia || isJoining || requestBlocksComposer}
                                                         onClick={() => imageInputRef.current?.click()}
                                                         title="Attach Image"
                                                         className="h-8 w-8 sm:h-10 sm:w-10 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 rounded-lg sm:rounded-xl shrink-0 cursor-pointer transition-colors p-0"
@@ -795,8 +866,8 @@ export default function MessagesPage() {
                                                     <input
                                                         ref={messageInputRef}
                                                         type="text"
-                                                        disabled={isUploadingMedia || isJoining}
-                                                        placeholder={isUploadingMedia ? "Encrypting attachment..." : "Write a message..."}
+                                                        disabled={isUploadingMedia || isJoining || requestBlocksComposer}
+                                                        placeholder={requestBlocksComposer ? "Accept the request to reply…" : (isUploadingMedia ? "Encrypting attachment..." : "Write a message...")}
                                                         value={messageText}
                                                         onChange={(e) => handleComposerInputChange(e.target.value)}
                                                         className="flex-1 min-w-0 h-9 sm:h-11 px-2.5 sm:px-4 bg-background border border-border rounded-lg sm:rounded-xl text-foreground placeholder:text-muted-foreground text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary-container/30 focus:border-primary-container transition-all"
@@ -813,7 +884,7 @@ export default function MessagesPage() {
                                                         type="button"
                                                         size="icon"
                                                         onClick={handleSendMessage}
-                                                        disabled={!messageText.trim() || isUploadingMedia || isJoining}
+                                                        disabled={!messageText.trim() || isUploadingMedia || isJoining || requestBlocksComposer}
                                                         className="h-8 w-8 sm:h-10 sm:w-10 bg-primary-container hover:brightness-105 active:scale-95 rounded-lg sm:rounded-xl shrink-0 border-none cursor-pointer transition-all disabled:opacity-40 p-0"
                                                         title="Send Message"
                                                     >

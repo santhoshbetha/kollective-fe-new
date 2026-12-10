@@ -1,9 +1,36 @@
 // src/features/settings/NotificationPrivacySettingsForm.jsx
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { apiFetch } from '../../api/apiClient';
-import { Bell, Eye, Loader2, Lock, Mail, MapPin, Save, ShieldCheck, Smartphone } from 'lucide-react';
+import { Bell, Eye, Loader2, Lock, Mail, MapPin, MessageSquare, Save, ShieldCheck, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+const DM_PRIVACY_OPTIONS = [
+    {
+        value: 'everyone',
+        title: 'Everyone (Recommended)',
+        description:
+            "Anyone can message you. Messages from people you don't follow arrive in your Requests tab first.",
+    },
+    {
+        value: 'local_and_state',
+        title: 'My State & Local Jurisdictions Only',
+        description:
+            'Only people in your state, city, or local constituencies (and people you follow) can message you.',
+    },
+    {
+        value: 'following_only',
+        title: 'People I Follow Only',
+        description: 'Only accounts you follow can send you direct messages.',
+    },
+    {
+        value: 'off',
+        title: 'Off',
+        description:
+            'Disable incoming direct messages completely. The Message button will be hidden on your profile.',
+    },
+];
 
 const Toggle = ({ checked, onChange, label }) => (
     <button
@@ -47,6 +74,7 @@ function SettingRow({ icon: Icon, title, description, checked, onChange, childre
 
 export function NotificationPrivacySettingsForm() {
     const user = useAuthStore((state) => state.user);
+    const queryClient = useQueryClient();
     const stored = user?.settings || {};
     const storedNotifications = stored.notifications || {};
     const storedPrivacy = stored.privacy || {};
@@ -70,6 +98,9 @@ export function NotificationPrivacySettingsForm() {
 
     const [isSaving, setIsSaving] = useState(false);
     const [status, setStatus] = useState(null);
+    const [dmPrivacy, setDmPrivacy] = useState(
+        user?.dm_privacy || storedPrivacy.dm_privacy || 'everyone'
+    );
 
     const setNotification = (key) => (value) =>
         setNotifications((prev) => ({ ...prev, [key]: value }));
@@ -84,6 +115,7 @@ export function NotificationPrivacySettingsForm() {
             await apiFetch('/api/v1/settings/preferences', {
                 method: 'POST',
                 body: JSON.stringify({
+                    dm_privacy: dmPrivacy,
                     notifications: {
                         email_digest: notifications.emailDigest,
                         mentions_replies: notifications.mentionsReplies,
@@ -98,7 +130,9 @@ export function NotificationPrivacySettingsForm() {
                     },
                 }),
             });
-            setStatus({ type: 'success', text: 'Notification and privacy preferences saved.' });
+            useAuthStore.getState().updateActiveProfile({ dm_privacy: dmPrivacy });
+            queryClient.invalidateQueries({ queryKey: ['profile'] });
+            setStatus({ type: 'success', text: 'Notification, direct messaging, and privacy preferences saved.' });
         } catch (error) {
             setStatus({ type: 'error', text: error?.message || 'Could not save preferences.' });
         } finally {
@@ -162,6 +196,47 @@ export function NotificationPrivacySettingsForm() {
                     checked={notifications.organizationUpdates}
                     onChange={setNotification('organizationUpdates')}
                 />
+            </section>
+
+            <section className="rounded-2xl border border-border bg-card p-5 shadow-none dark:shadow-sm space-y-3">
+                <div className="mb-1 flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-text-secondary">
+                    <MessageSquare className="h-4 w-4 text-primary-container" />
+                    Direct Messaging Privacy
+                </div>
+
+                <div className="grid gap-3">
+                    {DM_PRIVACY_OPTIONS.map((option) => {
+                        const active = dmPrivacy === option.value;
+                        return (
+                            <label
+                                key={option.value}
+                                className={cn(
+                                    'flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors',
+                                    active
+                                        ? 'border-primary-container/40 bg-primary-container/10'
+                                        : 'border-border bg-surface-container-low/40 hover:border-primary-container/30'
+                                )}
+                            >
+                                <input
+                                    type="radio"
+                                    name="dm_privacy"
+                                    value={option.value}
+                                    checked={active}
+                                    onChange={() => setDmPrivacy(option.value)}
+                                    className="mt-1 h-4 w-4 shrink-0 accent-primary-container cursor-pointer"
+                                />
+                                <span className="min-w-0">
+                                    <span className="block text-sm font-bold text-foreground">
+                                        {option.title}
+                                    </span>
+                                    <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">
+                                        {option.description}
+                                    </span>
+                                </span>
+                            </label>
+                        );
+                    })}
+                </div>
             </section>
 
             <section className="rounded-2xl border border-border bg-card p-5 shadow-none dark:shadow-sm divide-y divide-border">
