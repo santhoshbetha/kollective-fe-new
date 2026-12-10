@@ -1,10 +1,11 @@
 // src/pages/CreateEventPage.jsx
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useCreateEvent } from '../../features/events/useEventsFeature';
 import { useAuthStore } from '../../store/auth/useAuthStore';
-import { ImageUploader } from '../../components/ImageUploader';
-import { uploadProfileImageToR2 } from '../../utils/uploadMedia';
+import { useEventForm } from '../../features/events/hooks/useEventForm';
+import { useUnsavedChanges } from '../../features/events/hooks/useUnsavedChanges';
+import { EventBannerPicker } from '../../features/events/components/EventBannerPicker';
+import { UnsavedChangesDialog } from '../../features/events/components/UnsavedChangesDialog';
 import { Calendar as ShadcnCalendar } from '../../components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 import { format } from 'date-fns';
@@ -16,7 +17,6 @@ import {
     MapPin,
     Users,
     Rocket,
-    UploadCloud,
     X,
     ChevronDown,
     Check,
@@ -86,33 +86,11 @@ const TIME_OPTIONS = (() => {
     return options;
 })();
 
-const PRESET_COVERS = [
-    {
-        id: 'cover-1',
-        name: 'Tech Auditorium',
-        url: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1200&q=80'
-    },
-    {
-        id: 'cover-2',
-        name: 'Climate Action',
-        url: 'https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?w=1200&q=80'
-    },
-    {
-        id: 'cover-3',
-        name: 'Workshop & Collaboration',
-        url: 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=1200&q=80'
-    },
-    {
-        id: 'cover-4',
-        name: 'Technology Lab',
-        url: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=1200&q=80'
-    }
-];
 export function CreateEventPage() {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
-    const createEventMutation = useCreateEvent();
     const user = useAuthStore((state) => state.user);
+    const [toastMessage, setToastMessage] = useState(null);
 
     const memberships = (user?.memberships || []).filter((m) => m?.status === 'active' && m?.organization);
 
@@ -126,24 +104,58 @@ export function CreateEventPage() {
                 ? requestedScope
                 : 'local';
 
-    // UNIFIED COMPOSABLE STATE CORE
-    const [title, setTitle] = useState(searchParams.get('title') || '');
-    const [description, setDescription] = useState('');
-    const [formatType, setFormatType] = useState('In-Person');
-    const [category, setCategory] = useState('Technology');
-    const [startDate, setStartDate] = useState('');
-    const [startTime, setStartTime] = useState('');
-    const [endDate, setEndDate] = useState('');
-    const [endTime, setEndTime] = useState('');
-    const [location, setLocation] = useState(searchParams.get('location') || '');
-    const [capacity, setCapacity] = useState('');
-    const [scope, setScope] = useState(initialScope);
-    const [hostId, setHostId] = useState('personal');
-    const [coverImage, setCoverImage] = useState(PRESET_COVERS[0].url);
-    const [bannerError, setBannerError] = useState(null);
-    const [showImagePicker, setShowImagePicker] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [toastMessage, setToastMessage] = useState(null);
+    const prefill = useMemo(
+        () => ({
+            title: searchParams.get('title') || '',
+            location: searchParams.get('location') || '',
+            scope: initialScope
+        }),
+        [searchParams, initialScope]
+    );
+
+    const {
+        title,
+        setTitle,
+        description,
+        setDescription,
+        formatType,
+        setFormatType,
+        category,
+        setCategory,
+        startDate,
+        setStartDate,
+        startTime,
+        setStartTime,
+        endDate,
+        setEndDate,
+        endTime,
+        setEndTime,
+        location,
+        setLocation,
+        capacity,
+        setCapacity,
+        scope,
+        setScope,
+        hostId,
+        setHostId,
+        bannerPreviewUrl,
+        bannerPreset,
+        setBannerFile,
+        setBannerPreset,
+        removeBanner,
+        isDirty,
+        errors,
+        hasAttemptedSubmit,
+        isSubmitting,
+        submit
+    } = useEventForm({ mode: 'create', campaignId, prefill });
+
+    const navigateBack = () => navigate(campaignId ? `/organize/${campaignId}` : '/events');
+
+    const { isPromptOpen, requestNavigation, keepEditing, discardChanges } = useUnsavedChanges({
+        isDirty,
+        isSubmitting
+    });
 
     const triggerToast = (msg, type = 'error') => {
         setToastMessage({ msg, type });
@@ -153,105 +165,19 @@ export function CreateEventPage() {
     const handleCreate = async (e) => {
         e.preventDefault();
 
-        if (bannerError) return triggerToast(bannerError);
-        if (!title.trim()) return triggerToast('Event title is required.');
-        if (!description.trim()) return triggerToast('Event description is required.');
-        if (!startDate || !startTime) return triggerToast('Start date and time are required.');
-        if (!location.trim()) return triggerToast('Event location is required.');
+        const result = await submit();
 
-        const todayStr = format(new Date(), 'yyyy-MM-dd');
-        const finalEndDate = endDate || startDate;
-
-        if (startDate < todayStr || (endDate && endDate < todayStr)) {
-            return triggerToast('Event date cannot be in the past.');
+        if (result.ok) {
+            triggerToast('Event successfully launched!', 'success');
+            setTimeout(navigateBack, 1200);
+            return;
         }
 
-        if (finalEndDate < startDate) {
-            return triggerToast('End date cannot be before start date.');
-        }
-
-        if (finalEndDate === startDate && endTime && endTime <= startTime) {
-            return triggerToast('End time must be after start time.');
-        }
-
-        setIsSubmitting(true);
-
-        try {
-            let finalCoverUrl = coverImage;
-            if (coverImage && (coverImage.startsWith('data:') || coverImage instanceof File)) {
-                finalCoverUrl = await uploadProfileImageToR2(coverImage, 'event');
-            }
-
-            const formattedDate = new Date(startDate).toLocaleDateString('en-US', {
-                month: 'short', day: 'numeric', year: 'numeric',
-            });
-
-            const displayDate = `${new Date(startDate).toLocaleDateString('en-US', {
-                weekday: 'long', month: 'short', day: 'numeric',
-            })} • ${startTime} ${endTime ? `- \${endTime}` : ''}`;
-
-            let start_time = null;
-            try {
-                if (startDate && startTime) {
-                    start_time = new Date(`${startDate}T${startTime}`).toISOString();
-                }
-            } catch { start_time = null; }
-
-            let end_time = null;
-            try {
-                const finalEndDate = endDate || startDate;
-                if (finalEndDate && endTime) {
-                    end_time = new Date(`${finalEndDate}T${endTime}`).toISOString();
-                }
-            } catch { end_time = null; }
-
-            const formatMapping = {
-                'In-Person': 'in_person',
-                'Online': 'online_virtual',
-                'Hybrid': 'hybrid',
-            };
-
-            const newEvent = {
-                title: title.trim(),
-                description: description.trim(),
-                format: formatType,
-                participation_format: formatMapping[formatType] || 'in_person',
-                category,
-                target_scope: scope === 'national' ? 'country' : scope,
-                organization_id: hostId === 'personal' ? null : hostId,
-                start_time,
-                end_time,
-                date: formattedDate,
-                displayDate,
-                time: `${startTime} ${endTime ? `- \${endTime}` : ''}`,
-                location: location.trim(),
-                location_name: location.trim(),
-                street: location.trim(),
-                capacity: capacity ? parseInt(capacity, 10) : null,
-                max_participants: capacity ? parseInt(capacity, 10) : null,
-                image: finalCoverUrl,
-                banner_url: finalCoverUrl,
-                cover_image_url: finalCoverUrl,
-                image_url: finalCoverUrl,
-                metadata: campaignId ? { campaign_id: campaignId } : {},
-            };
-
-            createEventMutation.mutate(newEvent, {
-                onSuccess: () => {
-                    triggerToast('Event successfully launched!', 'success');
-                    setTimeout(() => navigate(campaignId ? `/organize/${campaignId}` : '/events'), 1200);
-                },
-                onError: (err) => {
-                    setIsSubmitting(false);
-                    triggerToast(err?.message || 'Error occurred while creating event.', 'error');
-                }
-            });
-        } catch (err) {
-            console.error('Error during image upload:', err);
-            triggerToast('Failed to upload event cover image. Please try again.', 'error');
-            setIsSubmitting(false);
-        }
+        const firstError = result.errors ? Object.values(result.errors)[0] : null;
+        if (firstError) triggerToast(firstError, 'error');
+        else if (result.message) triggerToast(result.message, 'error');
     };
+
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 relative space-y-8 isolate font-sans transition-colors">
             {/* Embedded Floating Toast Notification */}
@@ -271,7 +197,7 @@ export function CreateEventPage() {
             <div className="flex items-center justify-between select-none">
                 <button
                     type="button"
-                    onClick={() => navigate(campaignId ? `/organize/${campaignId}` : '/events')}
+                    onClick={() => requestNavigation(navigateBack)}
                     className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-text-secondary hover:text-text-primary transition-colors group cursor-pointer border-none bg-transparent font-mono outline-none"
                 >
                     <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1 stroke-[2.5px]" />
@@ -280,7 +206,7 @@ export function CreateEventPage() {
 
                 <button
                     type="button"
-                    onClick={() => navigate(campaignId ? `/organize/${campaignId}` : '/events')}
+                    onClick={() => requestNavigation(navigateBack)}
                     aria-label="Close event creator"
                     title={campaignId ? 'Close and return to campaign' : 'Close and return to Events'}
                     className="p-2.5 rounded-xl border border-border bg-card text-text-secondary hover:text-text-primary hover:border-primary-container/40 hover:bg-surface-container-low transition-all cursor-pointer"
@@ -309,52 +235,17 @@ export function CreateEventPage() {
                     )}
                 </div>
 
-                <div className="w-full max-w-sm mx-auto bg-muted/40 dark:bg-surface-container rounded-2xl p-4 shadow-none dark:shadow-xl flex flex-col gap-3">
-                    <div className="flex justify-between items-center text-[14px] font-mono font-bold uppercase tracking-wider text-text-secondary select-none">
-                        <span className="flex items-center gap-1.5"><UploadCloud className="w-4 h-4 text-primary-container" /> Aspect Preview</span>
-                        <button
-                            type="button"
-                            onClick={() => setShowImagePicker(!showImagePicker)}
-                            className="text-primary-container font-black hover:opacity-85 bg-transparent border-none cursor-pointer outline-none"
-                        >
-                            {showImagePicker ? 'Close Presets' : 'Templates'}
-                        </button>
-                    </div>
-
-                    <div className="aspect-video w-full relative rounded-xl overflow-hidden bg-black/[0.02] dark:bg-black/40 border border-black/10 dark:border-white/5 group">
-                        <ImageUploader
-                            mode="banner"
-                            aspectRatio={16 / 9}
-                            value={coverImage}
-                            onChange={(newImage) => { setCoverImage(newImage); setBannerError(null); }}
-                            onImageRemove={() => { setCoverImage(''); setBannerError(null); }}
-                            onError={(err) => setBannerError(err)}
-                            label="Upload Cover"
-                            inputTestId="event-banner-input"
-                        />
-                    </div>
-
-                    {showImagePicker && (
-                        <div className="grid grid-cols-2 gap-2 pt-3 border-t border-black/5 dark:border-white/5 animate-in slide-in-from-top-2 duration-150">
-                            {PRESET_COVERS.map((preset) => (
-                                <button
-                                    key={preset.id}
-                                    type="button"
-                                    onClick={() => setCoverImage(preset.url)}
-                                    className={cn(
-                                        "relative aspect-video rounded-lg overflow-hidden border transition-all cursor-pointer group p-0 bg-black/40 outline-none",
-                                        coverImage === preset.url ? "border-primary-container ring-1 ring-primary-container" : "border-black/10 dark:border-white/10 hover:border-white/30"
-                                    )}
-                                >
-                                    <img src={preset.url} alt={preset.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                                    <span className="absolute bottom-0 inset-x-0 bg-black/70 p-1 text-[9px] text-white truncate text-center font-mono">
-                                        {preset.name}
-                                    </span>
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                </div>
+                <EventBannerPicker
+                    variant="compact"
+                    category={category}
+                    title={title || 'Event cover'}
+                    previewUrl={bannerPreviewUrl}
+                    selectedPresetUrl={bannerPreset}
+                    onFileSelect={setBannerFile}
+                    onPresetSelect={setBannerPreset}
+                    onRemove={removeBanner}
+                    inputTestId="event-banner-input"
+                />
             </div>
             {/* Master Event Form */}
             <form onSubmit={handleCreate} className="space-y-6 font-sans">
@@ -456,9 +347,11 @@ export function CreateEventPage() {
                                     maxLength={100}
                                     className="w-full bg-background border border-input rounded-xl pl-10 pr-4 py-2.5 text-sm text-text-primary focus:border-primary focus:outline-none transition-colors font-sans font-semibold"
                                     placeholder="e.g. Climate Action Townhall 2026..."
-                                    required
                                 />
                             </div>
+                            {hasAttemptedSubmit && errors.title && (
+                                <p className="text-xs font-semibold text-rose-500">{errors.title}</p>
+                            )}
                             <div className="flex flex-wrap items-center gap-1.5 pt-1 text-sm select-none">
                                 <span className="font-semibold text-foreground mr-1">Ideas:</span>
                                 {['Community Workshop', 'Tech Summit', 'Townhall Gathering', 'Action Rally'].map((chip) => (
@@ -507,9 +400,11 @@ export function CreateEventPage() {
                                     maxLength={2000}
                                     className="w-full bg-background border border-input rounded-xl pl-10 pr-4 py-2.5 text-lg text-text-primary focus:border-primary focus:outline-none transition-colors font-sans font-medium resize-none leading-relaxed placeholder:text-text-secondary/30"
                                     placeholder="Describe your event parameters, agenda, topics, speakers, and instructions for attendees..."
-                                    required
                                 />
                             </div>
+                            {hasAttemptedSubmit && errors.description && (
+                                <p className="text-xs font-semibold text-rose-500">{errors.description}</p>
+                            )}
                             <div className="flex justify-between items-center text-xs text-muted-foreground select-none">
                                 <span>Clear details improve attendee engagement metrics</span>
                                 <span className={cn(description.length > 1800 ? "text-amber-500 font-bold" : "")}>{description.length}/2000</span>
@@ -756,6 +651,13 @@ export function CreateEventPage() {
                                     </Popover>
                                 </div>
                             </div>
+
+                            {hasAttemptedSubmit && (errors.startDate || errors.startTime || errors.schedule) && (
+                                <p className="flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-500">
+                                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                                    <span>{errors.startDate || errors.startTime || errors.schedule}</span>
+                                </p>
+                            )}
                         </div>
                     </section>
                 </div>
@@ -794,9 +696,11 @@ export function CreateEventPage() {
                                     onChange={(e) => setLocation(e.target.value)}
                                     className="w-full bg-background border border-input rounded-xl pl-10 pr-4 py-2.5 text-sm text-text-primary focus:border-primary focus:outline-none transition-all font-sans font-medium"
                                     placeholder={formatType === 'Online' ? "https://google.com or active streaming coordinates..." : "e.g. 100 Freedom Way, Main Hall, City Center..."}
-                                    required
                                 />
                             </div>
+                            {hasAttemptedSubmit && errors.location && (
+                                <p className="text-xs font-semibold text-rose-500">{errors.location}</p>
+                            )}
 
                             {/* Interactive Quick Presets Selector Row */}
                             <div className="flex flex-wrap items-center gap-1.5 pt-1 select-none text-sm">
@@ -871,7 +775,7 @@ export function CreateEventPage() {
                     <div className="flex items-center gap-3 w-full sm:w-auto font-mono text-xs uppercase font-bold tracking-wider">
                         <button
                             type="button"
-                            onClick={() => navigate('/events')}
+                            onClick={() => requestNavigation(navigateBack)}
                             className="flex-1 sm:flex-none px-6 py-3 rounded-xl border border-input text-xs font-black text-text-secondary hover:text-text-primary dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer bg-transparent outline-none"
                         >
                             Cancel
@@ -879,18 +783,24 @@ export function CreateEventPage() {
                         <button
                             type="submit"
                             data-testid="event-submit-btn"
-                            disabled={isSubmitting || createEventMutation.isPending}
+                            disabled={isSubmitting}
                             className={cn(
                                 "flex-1 sm:flex-none px-6 py-3 rounded-xl bg-primary-container hover:brightness-105 text-white font-black text-xs shadow-md flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer border-none crimson-glow outline-none",
-                                (isSubmitting || createEventMutation.isPending) && "opacity-40 cursor-not-allowed active:scale-100"
+                                isSubmitting && "opacity-40 cursor-not-allowed active:scale-100"
                             )}
                         >
-                            <span>{isSubmitting || createEventMutation.isPending ? 'Launching Node...' : 'Launch Event'}</span>
+                            <span>{isSubmitting ? 'Launching Node...' : 'Launch Event'}</span>
                             <Rocket className="w-3.5 h-3.5 stroke-[2.5px]" />
                         </button>
                     </div>
                 </div>
             </form>
+
+            <UnsavedChangesDialog
+                open={isPromptOpen}
+                onKeepEditing={keepEditing}
+                onDiscard={discardChanges}
+            />
 
             {/* 📝 Copyright Page Footer Signature */}
             <footer className="pt-12 text-center text-xs sm:text-sm font-semibold tracking-wide text-foreground/20 pb-4 font-mono select-none pointer-events-none">

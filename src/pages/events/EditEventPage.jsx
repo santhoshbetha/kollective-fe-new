@@ -1,11 +1,12 @@
 // src/pages/events/EditEventPage.jsx
-import { useState, useEffect, useMemo } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { useEventDetailsQuery, useUpdateEvent } from '../../features/events/useEventsFeature';
+import { useEventDetailsQuery } from '../../features/events/useEventsFeature';
 import { useAuthStore } from '../../store/auth/useAuthStore';
-import { ImageUploader } from '../../components/ImageUploader';
-import { CategoryGraphic } from '../../components/CategoryGraphic';
-import { uploadProfileImageToR2 } from '../../utils/uploadMedia';
+import { useEventForm } from '../../features/events/hooks/useEventForm';
+import { useUnsavedChanges } from '../../features/events/hooks/useUnsavedChanges';
+import { EventBannerPicker } from '../../features/events/components/EventBannerPicker';
+import { UnsavedChangesDialog } from '../../features/events/components/UnsavedChangesDialog';
 import { Calendar as ShadcnCalendar } from '../../components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 import { format } from 'date-fns';
@@ -20,7 +21,6 @@ import {
     ChevronDown,
     Check,
     Globe,
-    Layers,
     Tag,
     Type,
     FileText,
@@ -86,69 +86,6 @@ const TIME_OPTIONS = (() => {
     return options;
 })();
 
-const getScheduleValidationError = ({ startDate, startTime, endDate, endTime }) => {
-    if (!startDate || !startTime) return 'Start date and time are required.';
-
-    const start = new Date(`${startDate}T${startTime}`);
-    if (Number.isNaN(start.getTime())) return 'Start date and time are invalid.';
-
-    if (endDate) {
-        const startDay = new Date(`${startDate}T00:00`);
-        const endDay = new Date(`${endDate}T00:00`);
-        if (endDay < startDay) return 'End date cannot be before the start date.';
-    }
-
-    if (endTime) {
-        const finalEndDate = endDate || startDate;
-        const end = new Date(`${finalEndDate}T${endTime}`);
-        if (Number.isNaN(end.getTime()) || end <= start) {
-            return 'End date/time must be after the start date/time.';
-        }
-    }
-
-    return '';
-};
-
-const PLACEHOLDER_COVER_URLS = new Set([
-    'https://r2.dev',
-    'https://r2.dev/',
-    'https://media.kollective.app',
-    'https://media.kollective.app/',
-    '/default-banner-bg.jpg',
-    '/default-avatar.jpg'
-]);
-
-const isUsableEventCover = (url) => {
-    if (typeof url !== 'string') return false;
-    const trimmed = url.trim();
-    if (!trimmed) return false;
-    if (['null', 'undefined'].includes(trimmed.toLowerCase())) return false;
-    return !PLACEHOLDER_COVER_URLS.has(trimmed);
-};
-
-const PRESET_COVERS = [
-    {
-        id: 'cover-1',
-        name: 'Tech Auditorium',
-        url: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1200&q=80'
-    },
-    {
-        id: 'cover-2',
-        name: 'Climate Action',
-        url: 'https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?w=1200&q=80'
-    },
-    {
-        id: 'cover-3',
-        name: 'Workshop & Collaboration',
-        url: 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=1200&q=80'
-    },
-    {
-        id: 'cover-4',
-        name: 'Technology Lab',
-        url: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=1200&q=80'
-    }
-];
-
 export function EditEventPage() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -157,111 +94,56 @@ export function EditEventPage() {
     const activeAccount = useAuthStore((state) => state.activeAccount);
 
     const { event, eventLoading, eventError } = useEventDetailsQuery(id);
-    const updateEventMutation = useUpdateEvent(id);
+    const [toastMessage, setToastMessage] = useState(null);
 
     const navigateToDetails = () => {
         navigate(`/events/${id}`, { state: routerLocation.state });
     };
 
-    // Form states
-    const [title, setTitle] = useState('');
-    const [description, setDescription] = useState('');
-    const [formatType, setFormatType] = useState('In-Person');
-    const [category, setCategory] = useState('Technology');
-    const [startDate, setStartDate] = useState('');
-    const [startTime, setStartTime] = useState('');
-    const [endDate, setEndDate] = useState('');
-    const [endTime, setEndTime] = useState('');
-    const [location, setLocation] = useState('');
-    const [capacity, setCapacity] = useState('');
-    const [coverImage, setCoverImage] = useState('');
-    const [coverPreviewError, setCoverPreviewError] = useState(false);
-    const [bannerUploaderKey, setBannerUploaderKey] = useState(0);
-    const [bannerError, setBannerError] = useState(null);
-    const [showImagePicker, setShowImagePicker] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [showScheduleError, setShowScheduleError] = useState(false);
-    const [toastMessage, setToastMessage] = useState(null);
+    const {
+        title,
+        setTitle,
+        description,
+        setDescription,
+        formatType,
+        setFormatType,
+        category,
+        setCategory,
+        startDate,
+        setStartDate,
+        startTime,
+        setStartTime,
+        endDate,
+        setEndDate,
+        endTime,
+        setEndTime,
+        location,
+        setLocation,
+        capacity,
+        setCapacity,
+        bannerPreviewUrl,
+        bannerPreset,
+        setBannerFile,
+        setBannerPreset,
+        removeBanner,
+        isDirty,
+        errors,
+        hasAttemptedSubmit,
+        isSubmitting,
+        submit
+    } = useEventForm({ mode: 'edit', initialEventData: event, eventId: id });
 
-    const scheduleError = useMemo(
-        () => getScheduleValidationError({ startDate, startTime, endDate, endTime }),
-        [startDate, startTime, endDate, endTime]
-    );
+    const { isPromptOpen, requestNavigation, keepEditing, discardChanges } = useUnsavedChanges({
+        isDirty,
+        isSubmitting
+    });
+
+    const scheduleError = errors.schedule || '';
 
     const triggerToast = (msg, type = 'error') => {
         setToastMessage({ msg, type });
         setTimeout(() => setToastMessage(null), 3500);
     };
-
-    // Pre-populate form state from event details
-    useEffect(() => {
-        if (!event) return;
-
-        /* eslint-disable react-hooks/set-state-in-effect */
-        setTitle(event.title || '');
-        setDescription(event.description || '');
-
-        // Participation format
-        const formatMap = {
-            in_person: 'In-Person',
-            online_virtual: 'Online',
-            hybrid: 'Hybrid'
-        };
-        setFormatType(formatMap[event.participation_format] || event.format || 'In-Person');
-
-        // Category
-        if (event.category) {
-            setCategory(event.category);
-        }
-
-        // Location
-        const loc = event.location_name || event.street || (typeof event.location === 'string' ? event.location : (event.location?.name || event.location?.address || ''));
-        setLocation(loc || '');
-
-        // Capacity
-        if (event.capacity) {
-            setCapacity(String(event.capacity));
-        }
-
-        // Banner Image — only use a real uploaded/custom string. Otherwise the
-        // preview falls back to the category graphic used on Discover cards.
-        const rawImage =
-            (typeof event.image === 'string' && event.image) ||
-            (typeof event.banner_url === 'string' && event.banner_url) ||
-            (typeof event.cover_image_url === 'string' && event.cover_image_url) ||
-            '';
-        const normalizedImage = isUsableEventCover(rawImage) ? rawImage : '';
-        setCoverImage(normalizedImage);
-        setCoverPreviewError(false);
-
-        // Parse Start Time and Date
-        if (event.start_time) {
-            try {
-                const sDt = new Date(event.start_time);
-                if (!isNaN(sDt.getTime())) {
-                    setStartDate(format(sDt, 'yyyy-MM-dd'));
-                    setStartTime(format(sDt, 'HH:mm'));
-                }
-            } catch (e) {
-                console.warn('Could not parse start_time:', e);
-            }
-        }
-
-        // Parse End Time and Date
-        if (event.end_time) {
-            try {
-                const eDt = new Date(event.end_time);
-                if (!isNaN(eDt.getTime())) {
-                    setEndDate(format(eDt, 'yyyy-MM-dd'));
-                    setEndTime(format(eDt, 'HH:mm'));
-                }
-            } catch (e) {
-                console.warn('Could not parse end_time:', e);
-            }
-        }
-        /* eslint-enable react-hooks/set-state-in-effect */
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [event?.id]);
 
     if (eventLoading) {
         return (
@@ -327,112 +209,19 @@ export function EditEventPage() {
     const handleUpdate = async (e) => {
         e.preventDefault();
 
-        if (bannerError) {
-            triggerToast(bannerError);
-            return;
-        }
-        if (!title.trim()) {
-            triggerToast('Event title is required.');
-            return;
-        }
-        if (!description.trim()) {
-            triggerToast('Event description is required.');
-            return;
-        }
-        if (!location.trim()) {
-            triggerToast('Event location is required.');
-            return;
-        }
+        const result = await submit();
 
-        if (scheduleError) {
-            setShowScheduleError(true);
-            triggerToast(scheduleError);
-            return;
-        }
-        setShowScheduleError(false);
-
-        const todayStr = format(new Date(), 'yyyy-MM-dd');
-
-        if (startDate < todayStr || (endDate && endDate < todayStr)) {
-            triggerToast('Event date cannot be in the past.');
-            return;
-        }
-
-        setIsSubmitting(true);
-
-        try {
-            let finalCoverUrl = coverImage || null;
-            if (coverImage && (coverImage.startsWith('data:') || coverImage instanceof File)) {
-                finalCoverUrl = await uploadProfileImageToR2(coverImage, 'event');
-            }
-
-            const formattedDate = new Date(startDate).toLocaleDateString('en-US', {
-                month: 'short', day: 'numeric', year: 'numeric',
-            });
-
-            const displayDate = `${new Date(startDate).toLocaleDateString('en-US', {
-                weekday: 'long', month: 'short', day: 'numeric',
-            })} • ${startTime} ${endTime ? `- ${endTime}` : ''}`;
-
-            let start_time = null;
-            try {
-                if (startDate && startTime) {
-                    start_time = new Date(`${startDate}T${startTime}`).toISOString();
-                }
-            } catch { start_time = null; }
-
-            let end_time = null;
-            try {
-                const finalEnd = endDate || startDate;
-                if (finalEnd && endTime) {
-                    end_time = new Date(`${finalEnd}T${endTime}`).toISOString();
-                }
-            } catch { end_time = null; }
-
-            const formatMapping = {
-                'In-Person': 'in_person',
-                'Online': 'online_virtual',
-                'Hybrid': 'hybrid',
-            };
-
-            const updatedEvent = {
-                id,
-                title: title.trim(),
-                description: description.trim(),
-                format: formatType,
-                participation_format: formatMapping[formatType] || 'in_person',
-                category,
-                target_scope: event.target_scope || event.scope || 'local',
-                organization_id: event.organization_id || event.organization?.id || null,
-                origin_state: event.origin_state,
-                origin_country: event.origin_country,
-                join_mode: event.join_mode,
-                start_time,
-                end_time,
-                date: formattedDate,
-                displayDate,
-                time: `${startTime} ${endTime ? `- ${endTime}` : ''}`,
-                location: location.trim(),
-                location_name: location.trim(),
-                street: location.trim(),
-                capacity: capacity ? parseInt(capacity, 10) : null,
-                max_participants: capacity ? parseInt(capacity, 10) : null,
-                image: finalCoverUrl,
-                banner_url: finalCoverUrl,
-                cover_image_url: finalCoverUrl,
-                image_url: finalCoverUrl,
-            };
-
-            await updateEventMutation.mutateAsync(updatedEvent);
+        if (result.ok) {
             triggerToast('Event successfully updated!', 'success');
             setTimeout(() => navigateToDetails(), 800);
-        } catch (err) {
-            console.error('Error updating event:', err);
-            triggerToast(err?.message || 'Error occurred while updating event.', 'error');
-        } finally {
-            setIsSubmitting(false);
+            return;
         }
+
+        const firstError = result.errors ? Object.values(result.errors)[0] : null;
+        if (firstError) triggerToast(firstError, 'error');
+        else if (result.message) triggerToast(result.message, 'error');
     };
+
 
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 relative space-y-8 isolate font-sans transition-colors">
@@ -453,15 +242,25 @@ export function EditEventPage() {
             <div className="flex items-center justify-between pb-4 border-b border-white/5">
                 <button
                     type="button"
-                    onClick={navigateToDetails}
+                    onClick={() => requestNavigation(navigateToDetails)}
                     className="flex items-center gap-2 text-text-secondary hover:text-text-primary transition-colors font-bold text-sm group cursor-pointer border-none bg-transparent"
                 >
                     <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
                     <span>Back to Event Details</span>
                 </button>
-                <span className="text-xs font-mono uppercase tracking-widest text-text-secondary/60">
-                    EVENT_MODIFICATION_PROTOCOL
-                </span>
+                <div className="flex items-center gap-3">
+                    <span className="text-xs font-mono uppercase tracking-widest text-text-secondary/60">
+                        EVENT_MODIFICATION_PROTOCOL
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => requestNavigation(navigateToDetails)}
+                        aria-label="Close event editor"
+                        className="p-2 rounded-xl border border-border bg-card text-text-secondary hover:text-text-primary hover:border-primary-container/40 transition-all cursor-pointer"
+                    >
+                        <X className="w-4 h-4" />
+                    </button>
+                </div>
             </div>
 
             {/* Header Title Section */}
@@ -492,6 +291,9 @@ export function EditEventPage() {
                                 placeholder="Give your event a clear, descriptive title..."
                                 className="w-full bg-surface-container-high/50 border border-white/10 rounded-xl px-4 py-3 text-text-primary placeholder:text-text-secondary/40 text-sm font-medium focus:outline-none focus:border-primary-container transition-all"
                             />
+                            {hasAttemptedSubmit && errors.title && (
+                                <p className="text-xs font-semibold text-rose-500">{errors.title}</p>
+                            )}
                         </div>
 
                         {/* Format & Category Row */}
@@ -702,14 +504,14 @@ export function EditEventPage() {
                                 </div>
                             </div>
 
-                            {showScheduleError && scheduleError && (
+                            {hasAttemptedSubmit && (errors.startDate || errors.startTime || scheduleError) && (
                                 <p
                                     role="alert"
                                     data-testid="event-schedule-error"
                                     className="flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-500"
                                 >
                                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                    <span>{scheduleError}</span>
+                                    <span>{errors.startDate || errors.startTime || scheduleError}</span>
                                 </p>
                             )}
                         </div>
@@ -729,6 +531,9 @@ export function EditEventPage() {
                                     placeholder="e.g. Austin Public Library or Online URL"
                                     className="w-full bg-surface-container-high/50 border border-white/10 rounded-xl px-4 py-2.5 text-text-primary placeholder:text-text-secondary/40 text-sm font-medium focus:outline-none focus:border-primary-container transition-all"
                                 />
+                                {hasAttemptedSubmit && errors.location && (
+                                    <p className="text-xs font-semibold text-rose-500">{errors.location}</p>
+                                )}
                             </div>
 
                             <div className="glass-panel p-6 rounded-2xl border border-white/5 space-y-3 bg-surface-container-low">
@@ -762,6 +567,9 @@ export function EditEventPage() {
                                 placeholder="Describe what attendees can expect, what to bring, and key agenda items..."
                                 className="w-full bg-surface-container-high/50 border border-white/10 rounded-xl p-4 text-text-primary placeholder:text-text-secondary/40 text-sm font-medium focus:outline-none focus:border-primary-container transition-all resize-y"
                             />
+                            {hasAttemptedSubmit && errors.description && (
+                                <p className="text-xs font-semibold text-rose-500">{errors.description}</p>
+                            )}
                         </div>
                     </div>
 
@@ -773,94 +581,17 @@ export function EditEventPage() {
                                 <span>Event Banner Graphic</span>
                             </label>
 
-                            {/* Banner Image Preview */}
-                            <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden border border-white/10 bg-black/40 shadow-inner group">
-                                {coverImage && isUsableEventCover(coverImage) && !coverPreviewError ? (
-                                    <img
-                                        src={coverImage}
-                                        alt="Event Cover Preview"
-                                        onError={() => setCoverPreviewError(true)}
-                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                    />
-                                ) : (
-                                    <CategoryGraphic
-                                        category={category}
-                                        title={title || 'Event cover'}
-                                        className="w-full h-full"
-                                    />
-                                )}
-                            </div>
-
-                            {/* Image Uploader */}
-                            <div className="pt-2">
-                                <ImageUploader
-                                    key={bannerUploaderKey}
-                                    mode="banner"
-                                    aspectRatio={16 / 9}
-                                    value=""
-                                    onChange={(newImage) => {
-                                        setCoverImage(newImage || '');
-                                        setCoverPreviewError(false);
-                                        setBannerError(null);
-                                        setBannerUploaderKey((key) => key + 1);
-                                    }}
-                                    onImageRemove={() => {
-                                        setCoverImage('');
-                                        setCoverPreviewError(false);
-                                        setBannerError(null);
-                                        setBannerUploaderKey((key) => key + 1);
-                                    }}
-                                    onError={(err) => setBannerError(err)}
-                                    acceptedFileTypes={['image/jpeg', 'image/png', 'image/webp']}
-                                    label="Upload Image"
-                                    emptyTitle="Upload Image"
-                                    emptySubtitle="PNG, JPG, or WebP"
-                                    inputTestId="event-banner-input"
-                                />
-                            </div>
-
-                            {/* Preset Covers Toggle */}
-                            <div className="pt-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowImagePicker(!showImagePicker)}
-                                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-surface-container-high/40 hover:bg-surface-container-high/70 text-text-secondary hover:text-text-primary border border-white/5 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                                >
-                                    <Layers className="w-3.5 h-3.5" />
-                                    <span>{showImagePicker ? 'Hide Preset Covers' : 'Choose from Presets'}</span>
-                                </button>
-
-                                {showImagePicker && (
-                                    <div className="grid grid-cols-2 gap-2 mt-3 animate-in fade-in duration-200">
-                                        {PRESET_COVERS.map((preset) => (
-                                            <button
-                                                key={preset.id}
-                                                type="button"
-                                                onClick={() => {
-                                                    setCoverImage(preset.url);
-                                                    setCoverPreviewError(false);
-                                                    setBannerError(null);
-                                                }}
-                                                className={cn(
-                                                    "relative rounded-xl overflow-hidden border aspect-[16/9] group cursor-pointer transition-all",
-                                                    coverImage === preset.url
-                                                        ? "border-primary-container ring-2 ring-primary-container"
-                                                        : "border-white/10 hover:border-white/30"
-                                                )}
-                                            >
-                                                <img
-                                                    src={preset.url}
-                                                    alt={preset.name}
-                                                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                                                />
-                                                <div className="absolute inset-0 bg-black/40 flex items-end p-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                    <span className="text-[10px] font-bold text-white truncate">{preset.name}</span>
-                                                </div>
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
+                            <EventBannerPicker
+                                variant="expanded"
+                                category={category}
+                                title={title || 'Event cover'}
+                                previewUrl={bannerPreviewUrl}
+                                selectedPresetUrl={bannerPreset}
+                                onFileSelect={setBannerFile}
+                                onPresetSelect={setBannerPreset}
+                                onRemove={removeBanner}
+                                inputTestId="event-banner-input"
+                            />
                         </div>
 
                         {/* Submit Action Card */}
@@ -868,10 +599,10 @@ export function EditEventPage() {
                             <button
                                 type="submit"
                                 data-testid="event-submit-btn"
-                                disabled={isSubmitting || updateEventMutation.isPending}
+                                disabled={isSubmitting}
                                 className="w-full py-3.5 px-6 rounded-xl bg-primary-container hover:brightness-110 active:scale-95 text-white font-black text-sm tracking-wide uppercase transition-all shadow-xl shadow-primary-container/20 flex items-center justify-center gap-2 cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                {isSubmitting || updateEventMutation.isPending ? (
+                                {isSubmitting ? (
                                     <>
                                         <Loader2 className="w-4 h-4 animate-spin" />
                                         <span>Saving Changes...</span>
@@ -886,7 +617,7 @@ export function EditEventPage() {
 
                             <button
                                 type="button"
-                                onClick={navigateToDetails}
+                                onClick={() => requestNavigation(navigateToDetails)}
                                 className="w-full py-2.5 px-6 rounded-xl bg-transparent hover:bg-white/5 text-text-secondary hover:text-text-primary font-bold text-xs tracking-wider uppercase transition-all border border-white/10 cursor-pointer"
                             >
                                 Cancel
@@ -895,6 +626,12 @@ export function EditEventPage() {
                     </div>
                 </div>
             </form>
+
+            <UnsavedChangesDialog
+                open={isPromptOpen}
+                onKeepEditing={keepEditing}
+                onDiscard={discardChanges}
+            />
         </div>
     );
 }

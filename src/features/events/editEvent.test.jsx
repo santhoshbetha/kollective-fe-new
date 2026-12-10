@@ -44,6 +44,11 @@ vi.mock('../../features/events/useEventsFeature', () => ({
         mutateAsync: mockUpdateMutateAsync,
         isPending: false,
     })),
+    useCreateEvent: vi.fn(() => ({
+        mutate: vi.fn(),
+        mutateAsync: vi.fn().mockResolvedValue({}),
+        isPending: false,
+    })),
     useToggleEventInterest: vi.fn(() => ({
         mutate: vi.fn(),
         isPending: false,

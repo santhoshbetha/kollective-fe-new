@@ -3,22 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useToggleEventInterest } from '../../features/events/useEventsFeature';
 import { getDisplayLocation } from '../../utils/eventUtils';
 import { CategoryGraphic } from '../../components/CategoryGraphic';
-
-const PLACEHOLDER_EVENT_BANNERS = new Set([
-    'https://r2.dev',
-    'https://r2.dev/',
-    'https://media.kollective.app',
-    'https://media.kollective.app/',
-    '/default-banner-bg.jpg'
-]);
-
-const isUsableEventBanner = (url) => {
-    if (typeof url !== 'string') return false;
-    const trimmed = url.trim();
-    if (!trimmed) return false;
-    if (['null', 'undefined'].includes(trimmed.toLowerCase())) return false;
-    return !PLACEHOLDER_EVENT_BANNERS.has(trimmed);
-};
+import { isUsableEventBanner } from '../../features/events/eventBannerPresets';
 
 export const EventCard = ({ event, onInterestToggle, isPending, returnTo }) => {
     const defaultToggleInterest = useToggleEventInterest();
