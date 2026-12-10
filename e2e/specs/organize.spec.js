@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+﻿import { test, expect } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -23,7 +23,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
  * 4. Action Card Interactive Toggles (Attend & Interested Buttons):
  *    - Locate "Attend" and "Interested" triggers directly on the cards and on the details page.
  *    - Click triggers, verify dispatch of authenticated network mutations with Bearer auth headers.
- *    - Assert visual state changes (active styling, shifting text to "Attending ✓" / "Interested ✓").
+ *    - Assert visual state changes (active styling, shifting text to "Attending âœ“" / "Interested âœ“").
  *    - Assert toggle-off state when clicked again.
  *
  * 5. Create Action Flow & Form Validation:
@@ -45,6 +45,7 @@ test.use({
     viewport: { width: 1280, height: 1800 },
 });
 
+// eslint-disable-next-line no-empty-pattern
 test.beforeEach(async ({}, testInfo) => {
     // Run only under the alice project (shared seeded DB, serial execution).
     if (testInfo.project.name !== 'alice') {
@@ -184,7 +185,14 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
         await page.getByTestId('action-date-picker').click();
         await page.getByTestId('pick-future-btn').click();
 
-        await page.getByTestId('action-time-input').fill('19:00');
+        await page.getByTestId('action-time-input').click();
+        await page.getByTestId('time-option-19-00').click();
+
+        await page.getByTestId('action-end-date-picker').click();
+        await page.getByTestId('pick-future-btn').click();
+
+        await page.getByTestId('action-end-time-input').click();
+        await page.getByTestId('time-option-21-00').click();
 
         // Submitting an online action WITHOUT any physical address succeeds perfectly
         await page.getByTestId('launch-action-btn').click();
@@ -225,10 +233,10 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
 
         // Verify request payload and Authorization Bearer header
         const attendReq = attendRes.request();
-        expect(attendReq.headers()['authorization']).toMatch(/^Bearer\s+[A-Za-z0-9_\-\.]+/);
+        expect(attendReq.headers()['authorization']).toMatch(/^Bearer\s+[A-Za-z0-9_.-]+/);
         expect(attendReq.postDataJSON()).toEqual({ status: 'Attending' });
 
-        await expect(attendBtn).toContainText('Attending ✓');
+        await expect(attendBtn).toContainText('Attending âœ“');
 
         // 2. Toggle "Attend" again -> Revert to None
         const cancelAttendPromise = page.waitForResponse(
@@ -248,10 +256,10 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
         expect(interestedRes.status()).toBe(200);
 
         const interestedReq = interestedRes.request();
-        expect(interestedReq.headers()['authorization']).toMatch(/^Bearer\s+[A-Za-z0-9_\-\.]+/);
+        expect(interestedReq.headers()['authorization']).toMatch(/^Bearer\s+[A-Za-z0-9_.-]+/);
         expect(interestedReq.postDataJSON()).toEqual({ status: 'Interested' });
 
-        await expect(interestedBtn).toContainText('Interested ✓');
+        await expect(interestedBtn).toHaveAttribute('aria-label', 'Remove saved interest');
 
         // 4. Toggle "Interested" again -> Revert
         const cancelInterestedPromise = page.waitForResponse(
@@ -260,7 +268,7 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
         await interestedBtn.click();
         const cancelInterestedRes = await cancelInterestedPromise;
         expect(cancelInterestedRes.status()).toBe(200);
-        await expect(interestedBtn).toHaveText(/Interested$/);
+        await expect(interestedBtn).toHaveAttribute('aria-label', 'Save campaign');
 
         // 5. Verify interaction inside the details page
         await card.getByTestId('action-card-body').click();
@@ -276,7 +284,7 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
         await detailsAttendBtn.click();
         const detailsAttendRes = await detailsAttendPromise;
         expect(detailsAttendRes.status()).toBe(200);
-        await expect(detailsAttendBtn).toContainText('Attending ✓');
+        await expect(detailsAttendBtn).toContainText('Attending âœ“');
 
         // Toggle off from details page
         const detailsCancelPromise = page.waitForResponse(
@@ -345,7 +353,15 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
         await page.getByTestId('address-input').fill('900 Guadalupe St, Austin, TX 78701');
         await page.getByTestId('action-date-picker').click();
         await page.getByTestId('pick-future-btn').click();
-        await page.getByTestId('action-time-input').fill('16:30');
+
+        await page.getByTestId('action-time-input').click();
+        await page.getByTestId('time-option-16-30').click();
+
+        await page.getByTestId('action-end-date-picker').click();
+        await page.getByTestId('pick-future-btn').click();
+
+        await page.getByTestId('action-end-time-input').click();
+        await page.getByTestId('time-option-18-00').click();
 
         await page.getByTestId('launch-action-btn').click();
 
@@ -362,7 +378,7 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
 
         // Assert authentic Bearer auth header and correct endpoint
         expect(capturedEndpoint).toContain('/api/v1/actions');
-        expect(capturedAuthHeader).toMatch(/^Bearer\s+[A-Za-z0-9_\-\.]+/);
+        expect(capturedAuthHeader).toMatch(/^Bearer\s+[A-Za-z0-9_.-]+/);
 
         // Backend negative check: bad request without required title/category returns 422 and generates no record
         const badPayloadResponse = await request.post('http://127.0.0.1:4002/api/v1/actions', {
