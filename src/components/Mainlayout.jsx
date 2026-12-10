@@ -20,6 +20,7 @@ import {
 import { Button } from './ui/button';
 import { DirectMessageDrawer } from '../features/conversations/DirectMessageDrawer';
 import { GlobalSearchBar } from '../features/search/GlobalSearchBar';
+import { deriveLocalAccess } from '../utils/localAccess';
 
 export const MainLayout = () => {
     const location = useLocation();
@@ -80,6 +81,8 @@ export const MainLayout = () => {
     const hasState = Boolean((userState && userState.trim()) || user?.state || user?.origin_state);
     const isOrganization = activeAccount?.type === 'organization';
     const canAccessLocalizedFeatures = hasAddressOrCoords || hasState;
+    // Local Businesses & Classifieds need BOTH a state and a street address.
+    const { canAccessLocalCommerce } = deriveLocalAccess({ user, userState, streetAddress });
     const canAccessCivicAssembly = isAuthenticated && politicalOptIn && isVouched;
 
     const navItems = [
@@ -91,8 +94,8 @@ export const MainLayout = () => {
         ...(isAuthenticated && canAccessLocalizedFeatures ? [{ name: 'My Schedule', path: '/calendar', icon: 'event_available' }] : []),
         { name: 'Polls', path: '/polls', icon: 'poll' },
         { name: 'Explore', path: '/explore', icon: 'explore' },
-        ...(isAuthenticated && canAccessLocalizedFeatures && !isOrganization ? [{ name: 'Local Businesses', path: '/businesses', icon: 'storefront' }] : []),
-        ...(isAuthenticated && canAccessLocalizedFeatures ? [{ name: 'Classifieds', path: '/classifieds', icon: 'newspaper' }] : []),
+        ...(isAuthenticated && canAccessLocalCommerce && !isOrganization ? [{ name: 'Local Businesses', path: '/businesses', icon: 'storefront' }] : []),
+        ...(isAuthenticated && canAccessLocalCommerce ? [{ name: 'Classifieds', path: '/classifieds', icon: 'newspaper' }] : []),
         ...(isAuthenticated ? [{ name: 'Organize', path: '/organize', icon: 'campaign' }] : []),
         ...(canAccessCivicAssembly ? [{ name: 'Civic Assembly', path: '/campaigns/local', icon: 'groups' }] : []),
         ...(isAuthenticated ? [{ name: 'Messages', path: '/messages', icon: 'chat' }] : []),

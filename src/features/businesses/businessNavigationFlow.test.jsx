@@ -1,20 +1,23 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import React from 'react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { BusinessCard } from './BusinessCard';
 import { LocalBusinessesPage } from '../../pages/businesses/LocalBusinessesPage';
 
 // ── Providers / data mocks ────────────────────────────────────────────────────
+const storeState = vi.hoisted(() => ({ userState: 'TX', setUserState: vi.fn() }));
+
 vi.mock('../../store/useStore', () => ({
-    useStore: (selector) => selector({ userState: 'TX', setUserState: vi.fn() })
+    useStore: (selector) => selector(storeState)
+}));
+
+const authState = vi.hoisted(() => ({
+    user: { id: 'usr-alice', username: 'alice', state: 'TX', street_address: '100 Congress Ave' },
+    activeAccount: { type: 'personal' }
 }));
 
 vi.mock('../../store/auth/useAuthStore', () => ({
-    useAuthStore: (selector) => selector({
-        user: { id: 'usr-alice', username: 'alice', state: 'TX' },
-        activeAccount: { type: 'personal' }
-    })
+    useAuthStore: (selector) => selector(authState)
 }));
 
 vi.mock('../../components/accounts/UserHoverCard', () => ({
@@ -121,6 +124,39 @@ describe('Business & Proposal Navigation Regressions', () => {
             expect(screen.getByTestId('tab-businesses-btn')).toHaveAttribute('data-state', 'active');
             expect(screen.getByTestId('tab-proposals-btn')).toHaveAttribute('data-state', 'inactive');
             expect(screen.getByTestId('businesses-feed')).toBeInTheDocument();
+        });
+    });
+
+    describe('local commerce access gate', () => {
+        const renderPage = () => render(
+            <MemoryRouter initialEntries={['/businesses']}>
+                <Routes>
+                    <Route path="/businesses" element={<LocalBusinessesPage />} />
+                </Routes>
+            </MemoryRouter>
+        );
+
+        afterEach(() => {
+            storeState.userState = 'TX';
+            authState.user = { ...authState.user, state: 'TX', street_address: '100 Congress Ave' };
+        });
+
+        it('hides the directory when the street address is missing even if state is set', () => {
+            authState.user = { ...authState.user, street_address: '' };
+
+            renderPage();
+
+            expect(screen.getByRole('heading', { name: 'Local Businesses Access Restricted' })).toBeInTheDocument();
+            expect(screen.queryByTestId('businesses-feed')).not.toBeInTheDocument();
+        });
+
+        it('hides the directory when the state is missing even if a street address is set', () => {
+            storeState.userState = '';
+            authState.user = { ...authState.user, state: '' };
+
+            renderPage();
+
+            expect(screen.getByRole('heading', { name: 'Local Businesses Access Restricted' })).toBeInTheDocument();
         });
     });
 });
