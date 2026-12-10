@@ -102,6 +102,14 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
         const virtualCard = actionCard(page, 'Digital Sovereignty Virtual Summit');
         await expect(virtualCard).toBeVisible({ timeout: 10_000 });
         await expect(virtualCard.getByTestId('action-type-badge')).toHaveText(/meeting/i);
+
+        // Issue pills filter every card into exactly one canonical bucket.
+        await page.getByTestId('issue-filter-housing').click();
+        await expect(actionCard(page, 'Emergency Housing Protest')).toBeVisible({ timeout: 10_000 });
+        await expect(actionCard(page, 'Healthcare Workers Solidarity Rally')).not.toBeVisible();
+
+        await page.getByTestId('issue-filter-all').click();
+        await expect(actionCard(page, 'Healthcare Workers Solidarity Rally')).toBeVisible({ timeout: 10_000 });
     });
 
     // =========================================================================

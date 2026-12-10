@@ -20,6 +20,12 @@ describe('category canonicalization', () => {
         expect(actionIssueKey({ metadata: { issue_category: 'civic_transparency' } })).toBe('civic_transparency');
     });
 
+    it('puts uncategorized legacy actions in the Other bucket', () => {
+        expect(actionIssueKey({ metadata: {} })).toBe('other');
+        expect(actionIssueKey(null)).toBe('other');
+        expect(resolveActionIssueCategory({ metadata: {} })).toBe('Other');
+    });
+
     it('renders the custom issue label only when Other is selected', () => {
         expect(
             resolveActionIssueCategory({

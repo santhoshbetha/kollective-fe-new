@@ -54,9 +54,11 @@ export function issueLabelFromKey(key) {
 
 export function actionIssueKey(action) {
     const meta = action?.metadata || {};
-    return issueKeyFromValue(
-        action?.issue_category || action?.issueCategory || meta.issue_category
-    );
+    const raw = action?.issue_category || action?.issueCategory || meta.issue_category;
+    const key = issueKeyFromValue(raw);
+    // Legacy actions created before issue categories existed must still belong
+    // to exactly one filter bucket. Unknown/blank values fall into "Other".
+    return key || 'other';
 }
 
 export function resolveActionIssueCategory(action) {
@@ -68,7 +70,6 @@ export function resolveActionIssueCategory(action) {
     if (actionIssueKey(action) === 'other') {
         return custom || 'Other';
     }
-
     const raw = action?.issue_category || action?.issueCategory || meta.issue_category;
     return issueLabelFromKey(issueKeyFromValue(raw)) || (raw ? String(raw) : '');
 }
