@@ -6,6 +6,9 @@ import { useOrganizeActionsQuery } from '../../features/organize/useOrganizeFeat
 import { useEventsQuery } from '../../features/events/useEventsFeature';
 import { ActionCard } from '../../features/organize/ActionCard';
 import { ScheduleWidget } from '../../components/ScheduleWidget';
+import { useAuthStore } from '../../store/auth/useAuthStore';
+import { ISSUE_CATEGORY_OPTIONS, actionIssueKey } from '../../utils/categoryUtils';
+import { buildScopeProfile, matchesUnifiedScope } from '../../utils/scopeTiers';
 import { cn } from '@/lib/utils';
 import {
     ArrowUpDown,
@@ -17,15 +20,9 @@ import {
     TrendingUp,
 } from 'lucide-react';
 
-const ISSUE_CATEGORIES = [
-    'All Issues',
-    'Infrastructure & Transit',
-    'Education',
-    'Healthcare',
-    'Environment & Water',
-    'Housing',
-    'Local Economy & Co-Ops',
-    'Civic Transparency',
+const ISSUE_FILTERS = [
+    { key: 'all', label: 'All Issues' },
+    ...ISSUE_CATEGORY_OPTIONS
 ];
 
 const GEO_TABS = [
@@ -33,7 +30,6 @@ const GEO_TABS = [
     { id: 'local', label: 'Local', testId: 'geo-tab-local' },
     { id: 'state', label: 'State', testId: 'geo-tab-state' },
     { id: 'national', label: 'National', testId: 'geo-tab-country' },
-    { id: 'world', label: 'World', testId: 'geo-tab-world' },
 ];
 
 const OrganizeGridFooter = () => (
@@ -44,12 +40,7 @@ const OrganizeGridFooter = () => (
 const organizeGridComponents = { Footer: OrganizeGridFooter };
 
 function normalizeIssueCategory(action) {
-    return (
-        action?.issue_category ||
-        action?.issueCategory ||
-        action?.metadata?.issue_category ||
-        null
-    );
+    return actionIssueKey(action);
 }
 
 function actionSupporterCount(action) {
@@ -69,6 +60,8 @@ function actionGoal(action) {
 export const OrganizePage = () => {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
+    const user = useAuthStore((state) => state.user);
+    const activeAccount = useAuthStore((state) => state.activeAccount);
 
     const requestedTab = searchParams.get('tab');
     const activeGeo = GEO_TABS.some((tab) => tab.id === requestedTab) ? requestedTab : 'local';
@@ -79,14 +72,19 @@ export const OrganizePage = () => {
             return next;
         }, { replace: true });
     };
-    const [activeIssue, setActiveIssue] = useState('All Issues');
+    const [activeIssue, setActiveIssue] = useState('all');
     const [sortBy, setSortBy] = useState('momentum');
     const [toastMessage, setToastMessage] = useState('');
     const [now] = useState(() => Date.now());
 
-    const backendScope = activeGeo === 'national' ? 'country' : activeGeo;
-    const { organizeActions = [], organizeActionsLoading } = useOrganizeActionsQuery(backendScope);
+    // Fetch the full published directory once; every scope tab is derived from
+    // the same tiering contract used by Discover Events.
+    const { organizeActions = [], organizeActionsLoading } = useOrganizeActionsQuery('all');
     const { events = [] } = useEventsQuery();
+
+    const scopeProfile = buildScopeProfile(user, activeAccount);
+    const showLocalGate = activeGeo === 'local' && !scopeProfile.hasLocalGeography;
+    const showStateGate = activeGeo === 'state' && !scopeProfile.hasState;
 
     const linkedEventCounts = useMemo(() => {
         const counts = {};
@@ -107,7 +105,8 @@ export const OrganizePage = () => {
     const filteredActions = useMemo(() => {
         const list = (organizeActions || []).filter((action) => {
             if (!action) return false;
-            if (activeIssue === 'All Issues') return true;
+            if (!matchesUnifiedScope(action, activeGeo, scopeProfile)) return false;
+            if (activeIssue === 'all') return true;
             return normalizeIssueCategory(action) === activeIssue;
         });
 
@@ -124,7 +123,7 @@ export const OrganizePage = () => {
 
             return actionSupporterCount(b) - actionSupporterCount(a);
         });
-    }, [organizeActions, activeIssue, sortBy]);
+    }, [organizeActions, activeIssue, activeGeo, sortBy, scopeProfile]);
 
     return (
         <div className="max-w-[1280px] mx-auto flex flex-col lg:flex-row gap-10 text-left">
@@ -187,19 +186,20 @@ export const OrganizePage = () => {
                             Issues
                         </span>
                         <div className="flex flex-wrap gap-1.5">
-                            {ISSUE_CATEGORIES.map((category) => (
+                            {ISSUE_FILTERS.map(({ key, label }) => (
                                 <button
-                                    key={category}
+                                    key={key}
                                     type="button"
-                                    onClick={() => setActiveIssue(category)}
+                                    data-testid={`issue-filter-${key}`}
+                                    onClick={() => setActiveIssue(key)}
                                     className={cn(
                                         'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer',
-                                        activeIssue === category
+                                        activeIssue === key
                                             ? 'border-primary-container bg-primary-container text-white shadow-sm'
                                             : 'border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/40'
                                     )}
                                 >
-                                    {category}
+                                    {label}
                                 </button>
                             ))}
                         </div>
@@ -231,6 +231,40 @@ export const OrganizePage = () => {
                         <div className="py-12 flex flex-col items-center gap-4 font-mono text-xs text-text-secondary/50 select-none">
                             <div className="w-6 h-6 rounded-full border-2 border-t-primary-container border-border animate-spin" />
                             <p className="uppercase tracking-widest animate-pulse">Loading active campaigns…</p>
+                        </div>
+                    ) : showStateGate ? (
+                        <div className="py-16 text-center bg-card border border-border rounded-2xl p-8 shadow-none dark:shadow-sm select-none space-y-3">
+                            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500">
+                                <span className="material-symbols-outlined text-2xl">map</span>
+                            </span>
+                            <h3 className="font-serif font-semibold text-foreground text-lg">State / Province Not Set</h3>
+                            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto leading-relaxed">
+                                Please set your State / Province in Settings to view state-level campaigns.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/settings?tab=index')}
+                                className="mt-2 px-6 py-2.5 bg-primary-container text-white font-bold text-sm rounded-xl hover:brightness-110 transition-all cursor-pointer border-none"
+                            >
+                                Set Your State in Settings
+                            </button>
+                        </div>
+                    ) : showLocalGate ? (
+                        <div className="py-16 text-center bg-card border border-border rounded-2xl p-8 shadow-none dark:shadow-sm select-none space-y-3">
+                            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500">
+                                <span className="material-symbols-outlined text-2xl">location_off</span>
+                            </span>
+                            <h3 className="font-serif font-semibold text-foreground text-lg">Street Address / Constituency Not Set</h3>
+                            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto leading-relaxed">
+                                Set your street address in Settings to see campaigns in your neighborhood and local constituencies.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/settings?tab=index')}
+                                className="mt-2 px-6 py-2.5 bg-primary-container text-white font-bold text-sm rounded-xl hover:brightness-110 transition-all cursor-pointer border-none"
+                            >
+                                Set Street Address in Settings
+                            </button>
                         </div>
                     ) : filteredActions.length === 0 ? (
                         <div className="py-16 text-center bg-card border border-border rounded-2xl p-8 shadow-none dark:shadow-sm select-none space-y-3">

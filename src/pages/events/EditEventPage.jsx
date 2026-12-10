@@ -26,25 +26,14 @@ import {
     FileText,
     AlertCircle,
     Loader2,
-    Save
+    Save,
+    Layers
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
-
-const CATEGORIES = [
-    'Music',
-    'Business & professional',
-    'Community & culture',
-    'Performing & visual arts',
-    'Film, media, & entertainment',
-    'Fitness & Wellness',
-    'Technology',
-    'Travel & outdoor',
-    'Charity & causes',
-    'Religion & spirituality',
-    'Family & education',
-    'Seasonal & holiday',
-    "Other"
-];
+import { EVENT_CATEGORY_OPTIONS, eventLabelFromKey } from '../../utils/categoryUtils';
+import { getStatesByCountry } from '../../utils/geoUtils';
+import { resolveUserCountry } from '../../utils/jurisdictionUtils';
+import { US_STATES } from '../../utils/eventUtils';
 
 const parseDateString = (str) => {
     if (!str) return undefined;
@@ -92,6 +81,11 @@ export function EditEventPage() {
     const routerLocation = useLocation();
     const currentUser = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
+    const userRole = String(currentUser?.type || 'citizen').toLowerCase();
+    const isCitizen = userRole === 'citizen';
+    const ownState = currentUser?.state || '';
+    const ownStateName = US_STATES[String(ownState).toUpperCase()] || ownState;
+    const stateOptions = getStatesByCountry(resolveUserCountry(currentUser));
 
     const { event, eventLoading, eventError } = useEventDetailsQuery(id);
     const [toastMessage, setToastMessage] = useState(null);
@@ -109,6 +103,8 @@ export function EditEventPage() {
         setFormatType,
         category,
         setCategory,
+        customCategory,
+        setCustomCategory,
         startDate,
         setStartDate,
         startTime,
@@ -121,6 +117,12 @@ export function EditEventPage() {
         setLocation,
         capacity,
         setCapacity,
+        scope,
+        setScope,
+        targetState,
+        setTargetState,
+        targetDistrict,
+        setTargetDistrict,
         bannerPreviewUrl,
         bannerPreset,
         setBannerFile,
@@ -336,32 +338,115 @@ export function EditEventPage() {
                                             data-testid="category-trigger"
                                             className="w-full flex items-center justify-between bg-surface-container-high/50 border border-white/10 rounded-xl px-4 py-2.5 text-text-primary text-sm font-medium hover:border-white/20 transition-all cursor-pointer"
                                         >
-                                            <span className="truncate">{category}</span>
+                                            <span className="truncate">{eventLabelFromKey(category) || 'Select category'}</span>
                                             <ChevronDown className="w-4 h-4 text-text-secondary shrink-0" />
                                         </button>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-64 max-h-60 overflow-y-auto p-1 bg-surface-container-high border border-white/10 rounded-xl shadow-xl z-50">
                                         <div className="space-y-0.5">
-                                            {CATEGORIES.map((cat) => (
+                                            {EVENT_CATEGORY_OPTIONS.map(({ key, label }) => (
                                                 <button
-                                                    key={cat}
+                                                    key={key}
                                                     type="button"
-                                                    onClick={() => setCategory(cat)}
+                                                    data-testid={`event-category-option-${key}`}
+                                                    onClick={() => setCategory(key)}
                                                     className={cn(
                                                         "w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer",
-                                                        category === cat
+                                                        category === key
                                                             ? "bg-primary-container text-white"
                                                             : "text-text-primary hover:bg-white/5"
                                                     )}
                                                 >
-                                                    <span>{cat}</span>
-                                                    {category === cat && <Check className="w-3.5 h-3.5" />}
+                                                    <span>{label}</span>
+                                                    {category === key && <Check className="w-3.5 h-3.5" />}
                                                 </button>
                                             ))}
                                         </div>
                                     </PopoverContent>
                                 </Popover>
+
+                                {category === 'other' && (
+                                    <div className="space-y-1.5">
+                                        <input
+                                            data-testid="custom-event-category-input"
+                                            type="text"
+                                            maxLength={40}
+                                            value={customCategory}
+                                            onChange={(e) => setCustomCategory(e.target.value)}
+                                            placeholder="Custom event category (required)"
+                                            className={cn(
+                                                "w-full bg-surface-container-high/50 border rounded-xl px-4 py-2.5 text-text-primary text-sm font-medium focus:outline-none focus:border-primary-container transition-all",
+                                                hasAttemptedSubmit && errors.customCategory ? "border-rose-500" : "border-white/10"
+                                            )}
+                                        />
+                                        {errors.customCategory && (
+                                            <p data-testid="custom-event-category-error" className="text-xs font-semibold text-rose-500">{errors.customCategory}</p>
+                                        )}
+                                    </div>
+                                )}
                             </div>
+                        </div>
+
+                        {/* Scope & Targeting */}
+                        <div className="glass-panel p-6 rounded-2xl border border-white/5 space-y-4 bg-surface-container-low">
+                            <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary flex items-center gap-2">
+                                <Layers className="w-4 h-4 text-primary-container" />
+                                <span>Scope &amp; Targeting</span>
+                            </label>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                {[
+                                    { id: 'local', label: 'Local' },
+                                    { id: 'state', label: 'State' },
+                                    ...(isCitizen ? [] : [{ id: 'national', label: 'National' }]),
+                                ].map((option) => (
+                                    <button
+                                        key={option.id}
+                                        type="button"
+                                        data-testid={`event-scope-${option.id}`}
+                                        onClick={() => setScope(option.id)}
+                                        className={cn(
+                                            "py-2.5 px-3 rounded-xl text-xs font-bold transition-all border cursor-pointer",
+                                            scope === option.id
+                                                ? "bg-primary-container text-white border-primary-container shadow-md shadow-primary-container/20"
+                                                : "bg-surface-container-high/30 hover:bg-surface-container-high/60 text-text-secondary border-white/5"
+                                        )}
+                                    >
+                                        {option.label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {scope === 'state' && (
+                                <select
+                                    data-testid="event-target-state-select"
+                                    value={targetState || ownStateName || ''}
+                                    disabled={isCitizen}
+                                    onChange={(e) => setTargetState(e.target.value)}
+                                    className="w-full bg-surface-container-high/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm font-semibold text-text-primary focus:outline-none focus:border-primary-container cursor-pointer disabled:opacity-60"
+                                >
+                                    <option value="">Select state / province</option>
+                                    {stateOptions.map((state) => (
+                                        <option key={state} value={state}>{state}</option>
+                                    ))}
+                                </select>
+                            )}
+
+                            {scope !== 'local' && !isCitizen && (
+                                <input
+                                    data-testid="event-target-district-input"
+                                    type="text"
+                                    value={targetDistrict}
+                                    onChange={(e) => setTargetDistrict(e.target.value)}
+                                    placeholder="Target constituency / district (optional)"
+                                    className="w-full bg-surface-container-high/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm font-medium text-text-primary focus:outline-none focus:border-primary-container"
+                                />
+                            )}
+
+                            {isCitizen && (
+                                <p data-testid="event-citizen-targeting-note" className="rounded-xl border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs font-medium text-amber-600 dark:text-amber-400">
+                                    Citizen accounts can target their own local constituencies or their own state. Nationwide and cross-district targeting is available to scholar, journalist, activist, and organization accounts.
+                                </p>
+                            )}
                         </div>
 
                         {/* Timing Matrix (Start & End) */}

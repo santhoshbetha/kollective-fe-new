@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCreateEvent, useUpdateEvent } from '../useEventsFeature';
 import { uploadProfileImageToR2 } from '../../../utils/uploadMedia';
 import { isUsableEventBanner } from '../eventBannerPresets';
+import { eventKeyFromValue } from '../../../utils/categoryUtils';
 
 export const EVENT_FORMAT_OPTIONS = [
     { id: 'in_person', label: 'In-Person' },
@@ -26,7 +27,8 @@ export const DEFAULT_EVENT_FORM = {
     title: '',
     description: '',
     format: 'in_person',
-    category: 'Technology',
+    category: 'technology',
+    customCategory: '',
     startDate: '',
     startTime: '',
     endDate: '',
@@ -34,6 +36,8 @@ export const DEFAULT_EVENT_FORM = {
     location: '',
     maxCapacity: '',
     scope: 'local',
+    targetState: '',
+    targetDistrict: '',
     hostId: 'personal'
 };
 
@@ -102,6 +106,15 @@ export const validateEventForm = (form) => {
     if (!form.startTime) errors.startTime = 'Start time is required.';
     if (!form.location.trim()) errors.location = 'Event location is required.';
 
+    if (eventKeyFromValue(form.category) === 'other') {
+        const custom = String(form.customCategory || '').trim();
+        if (!custom) {
+            errors.customCategory = 'Custom event category is required.';
+        } else if (custom.length > 40) {
+            errors.customCategory = 'Custom event category must be 40 characters or fewer.';
+        }
+    }
+
     const scheduleError = getScheduleValidationError(form);
     if (scheduleError) errors.schedule = scheduleError;
 
@@ -121,6 +134,7 @@ const hydrateEventForm = (event) => {
 
     const start = event.start_time ? new Date(event.start_time) : null;
     const end = event.end_time ? new Date(event.end_time) : null;
+    const meta = event.metadata || {};
 
     return {
         bannerUrl,
@@ -129,7 +143,10 @@ const hydrateEventForm = (event) => {
             title: event.title || '',
             description: event.description || '',
             format: normalizeFormat(event.participation_format || event.format),
-            category: event.category || DEFAULT_EVENT_FORM.category,
+            category:
+                eventKeyFromValue(event.category || meta.category) ||
+                DEFAULT_EVENT_FORM.category,
+            customCategory: event.custom_category || meta.custom_category || '',
             startDate: start && !Number.isNaN(start.getTime()) ? datePart(start) : '',
             startTime: start && !Number.isNaN(start.getTime()) ? timePart(start) : '',
             endDate: end && !Number.isNaN(end.getTime()) ? datePart(end) : '',
@@ -143,6 +160,8 @@ const hydrateEventForm = (event) => {
                 event.maxCapacity ?? event.max_capacity ?? event.capacity ?? event.max_participants
             ),
             scope: normalizeScope(event.target_scope || event.scope),
+            targetState: meta.target_state || '',
+            targetDistrict: meta.target_district || '',
             hostId: event.organization_id || event.organization?.id || 'personal'
         }
     };
@@ -187,12 +206,24 @@ const serializeEventPayload = ({ form, mode, initialEventData, bannerUrl, campai
 
     const scope = normalizeScope(form.scope);
     const targetScope = scope === 'national' ? 'country' : scope;
+    const categoryKey = eventKeyFromValue(form.category) || 'other';
+    const customCategory =
+        categoryKey === 'other' ? String(form.customCategory || '').trim() : '';
+    const targetState =
+        scope === 'state'
+            ? String(form.targetState || initialEventData?.origin_state || '').trim()
+            : '';
+    const targetDistrict =
+        scope === 'local' ? '' : String(form.targetDistrict || '').trim();
 
     const metadata = {
         ...(initialEventData?.metadata && typeof initialEventData.metadata === 'object'
             ? initialEventData.metadata
             : {}),
-        ...(campaignId ? { campaign_id: campaignId } : {})
+        ...(campaignId ? { campaign_id: campaignId } : {}),
+        custom_category: customCategory || null,
+        target_state: targetState || null,
+        target_district: targetDistrict || null
     };
 
     return {
@@ -201,7 +232,7 @@ const serializeEventPayload = ({ form, mode, initialEventData, bannerUrl, campai
         description: form.description.trim(),
         format: formatLabel,
         participation_format: EVENT_PARTICIPATION_FORMATS[form.format] || 'in_person',
-        category: form.category,
+        category: categoryKey,
         target_scope: targetScope,
         organization_id: form.hostId === 'personal' ? null : form.hostId,
         origin_state: initialEventData?.origin_state,

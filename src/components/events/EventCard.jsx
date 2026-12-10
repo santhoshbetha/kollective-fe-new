@@ -4,6 +4,7 @@ import { useToggleEventInterest } from '../../features/events/useEventsFeature';
 import { getDisplayLocation } from '../../utils/eventUtils';
 import { CategoryGraphic } from '../../components/CategoryGraphic';
 import { isUsableEventBanner } from '../../features/events/eventBannerPresets';
+import { resolveEventCategory } from '../../utils/categoryUtils';
 
 export const EventCard = ({ event, onInterestToggle, isPending, returnTo }) => {
     const defaultToggleInterest = useToggleEventInterest();
@@ -28,6 +29,7 @@ export const EventCard = ({ event, onInterestToggle, isPending, returnTo }) => {
 
     const eventImageUrl = event?.image || event?.cover_image_url || event?.banner_url;
     const hasValidImage = isUsableEventBanner(eventImageUrl) && !imgError;
+    const categoryLabel = resolveEventCategory(event);
 
     return (
         <article
@@ -45,7 +47,7 @@ export const EventCard = ({ event, onInterestToggle, isPending, returnTo }) => {
                             onError={() => setImgError(true)}
                         />
                     ) : (
-                        <CategoryGraphic category={event?.category} title={event?.title} />
+                        <CategoryGraphic category={categoryLabel} title={event?.title} />
                     )}
                     <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 z-10">
                         {isLive ? (
@@ -57,9 +59,9 @@ export const EventCard = ({ event, onInterestToggle, isPending, returnTo }) => {
                                 In-Person
                             </span>
                         )}
-                        {event?.category && (
+                        {categoryLabel && (
                             <span className="bg-black/60 text-text-secondary text-[9px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider backdrop-blur-md border border-white/10">
-                                {event.category}
+                                {categoryLabel}
                             </span>
                         )}
                     </div>

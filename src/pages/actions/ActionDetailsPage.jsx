@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useOrganizeActionsQuery, useRsvpToAction } from '../../features/organize/useOrganizeFeature';
 import { formatActionSchedule } from '../../features/organize/actionSchedule';
+import { resolveActionIssueCategory } from '../../utils/categoryUtils';
 import {
   useAddEventComment,
   useEventCommentsQuery,
@@ -232,7 +233,7 @@ export const ActionDetailsPage = () => {
     action?.supporters_count || action?.supportersCount || action?.participants_count || action?.attendeesCount || 0;
   const goal = Math.max(1, Number(action?.supporter_goal || action?.supporterGoal || SUPPORT_GOAL_FALLBACK));
   const progress = Math.min(100, Math.round((supporters / goal) * 100));
-  const issue = action?.issue_category || action?.issueCategory || action?.metadata?.issue_category;
+  const issue = resolveActionIssueCategory(action);
   const demand = action?.demand || action?.metadata?.demand;
   const scopeLabel = action?.scope || 'Local';
   const civicDiscussion = action?.civic_discussion ?? action?.metadata?.civic_discussion ?? true;

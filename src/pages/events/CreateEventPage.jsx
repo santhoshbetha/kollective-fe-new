@@ -29,22 +29,13 @@ import {
     Video
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
-
-const CATEGORIES = [
-    'Music',
-    'Business & professional',
-    'Community & culture',
-    'Performing & visual arts',
-    'Film, media, & entertainment',
-    'Fitness & Wellness',
-    'Technology',
-    'Travel & outdoor',
-    'Charity & causes',
-    'Religion & spirituality',
-    'Family & education',
-    'Seasonal & holiday',
-    "Other"
-];
+import {
+    EVENT_CATEGORY_OPTIONS,
+    eventLabelFromKey
+} from '../../utils/categoryUtils';
+import { getStatesByCountry } from '../../utils/geoUtils';
+import { resolveUserCountry } from '../../utils/jurisdictionUtils';
+import { US_STATES } from '../../utils/eventUtils';
 
 const parseDateString = (str) => {
     if (!str) return undefined;
@@ -93,6 +84,11 @@ export function CreateEventPage() {
     const [toastMessage, setToastMessage] = useState(null);
 
     const memberships = (user?.memberships || []).filter((m) => m?.status === 'active' && m?.organization);
+    const userRole = String(user?.type || 'citizen').toLowerCase();
+    const isCitizen = userRole === 'citizen';
+    const ownState = user?.state || '';
+    const ownStateName = US_STATES[String(ownState).toUpperCase()] || ownState;
+    const stateOptions = getStatesByCountry(resolveUserCountry(user));
 
     // Campaign linkage + prefills injected from the Organize campaign workspace
     const campaignId = searchParams.get('campaign_id') || '';
@@ -122,6 +118,8 @@ export function CreateEventPage() {
         setFormatType,
         category,
         setCategory,
+        customCategory,
+        setCustomCategory,
         startDate,
         setStartDate,
         startTime,
@@ -136,6 +134,10 @@ export function CreateEventPage() {
         setCapacity,
         scope,
         setScope,
+        targetState,
+        setTargetState,
+        targetDistrict,
+        setTargetDistrict,
         hostId,
         setHostId,
         bannerPreviewUrl,
@@ -267,15 +269,16 @@ export function CreateEventPage() {
                             <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground select-none font-mono">
                                 Event Scope
                             </label>
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                 {[
                                     { id: 'local', label: 'Local', desc: 'Neighborhood' },
-                                    { id: 'state', label: 'State', desc: 'Statewide' },
-                                    { id: 'national', label: 'National', desc: 'Countrywide' },
+                                    { id: 'state', label: 'State', desc: isCitizen ? 'Your state only' : 'Choose a state' },
+                                    ...(isCitizen ? [] : [{ id: 'national', label: 'National', desc: 'Countrywide' }]),
                                 ].map((option) => (
                                     <button
                                         key={option.id}
                                         type="button"
+                                        data-testid={`event-scope-${option.id}`}
                                         onClick={() => setScope(option.id)}
                                         className={cn(
                                             'rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer',
@@ -289,6 +292,48 @@ export function CreateEventPage() {
                                     </button>
                                 ))}
                             </div>
+
+                            {scope === 'state' && (
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-semibold tracking-wide text-foreground font-mono">
+                                        Target State / Province
+                                    </label>
+                                    <select
+                                        data-testid="event-target-state-select"
+                                        value={targetState || ownStateName || ''}
+                                        disabled={isCitizen}
+                                        onChange={(e) => setTargetState(e.target.value)}
+                                        className="w-full bg-card border border-border rounded-xl px-3 py-2.5 text-sm font-semibold text-text-primary focus:border-primary focus:outline-none cursor-pointer disabled:opacity-60"
+                                    >
+                                        <option value="">Select state / province</option>
+                                        {stateOptions.map((state) => (
+                                            <option key={state} value={state}>{state}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
+
+                            {scope !== 'local' && !isCitizen && (
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-semibold tracking-wide text-foreground font-mono">
+                                        Target Constituency / District <span className="text-text-secondary/60 font-normal lowercase">(optional)</span>
+                                    </label>
+                                    <input
+                                        data-testid="event-target-district-input"
+                                        type="text"
+                                        value={targetDistrict}
+                                        onChange={(e) => setTargetDistrict(e.target.value)}
+                                        placeholder="e.g. Congressional District 7"
+                                        className="w-full bg-card border border-border rounded-xl px-3 py-2.5 text-sm font-medium text-text-primary focus:border-primary focus:outline-none"
+                                    />
+                                </div>
+                            )}
+
+                            {isCitizen && (
+                                <p data-testid="event-citizen-targeting-note" className="rounded-xl border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs font-medium text-amber-600 dark:text-amber-400">
+                                    Citizen accounts can target their own local constituencies or their own state. Nationwide and cross-district targeting is available to scholar, journalist, activist, and organization accounts.
+                                </p>
+                            )}
                         </div>
 
                         <div className="space-y-2">
@@ -471,30 +516,54 @@ export function CreateEventPage() {
                                         >
                                             <span className="truncate flex items-center gap-2">
                                                 <Tag className="w-4 h-4 text-primary-container shrink-0" />
-                                                <span className="text-text-primary dark:text-white">{category || "Select category"}</span>
+                                                <span className="text-text-primary dark:text-white">{eventLabelFromKey(category) || "Select category"}</span>
                                             </span>
                                             <ChevronDown className="w-4 h-4 text-text-secondary shrink-0 ml-1" />
                                         </button>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-64 p-1 border border-input bg-white dark:bg-[#141414] shadow-2xl rounded-2xl max-h-60 overflow-y-auto custom-scrollbar z-50" align="start">
                                         <div className="flex flex-col gap-0.5 p-1 select-none font-sans font-bold">
-                                            {CATEGORIES.map((cat) => (
+                                            {EVENT_CATEGORY_OPTIONS.map(({ key, label }) => (
                                                 <button
-                                                    key={`cat-dropdown-opt-${cat}`}
+                                                    key={`cat-dropdown-opt-${key}`}
                                                     type="button"
-                                                    onClick={() => setCategory(cat)}
+                                                    data-testid={`event-category-option-${key}`}
+                                                    onClick={() => setCategory(key)}
                                                     className={cn(
                                                         "w-full px-3 py-2.5 text-xs text-left rounded-xl transition-all cursor-pointer border-none flex items-center justify-between outline-none",
-                                                        category === cat ? "bg-primary-container text-white shadow-sm" : "text-text-primary dark:text-white hover:bg-black/5 dark:hover:bg-white/5"
+                                                        category === key ? "bg-primary-container text-white shadow-sm" : "text-text-primary dark:text-white hover:bg-black/5 dark:hover:bg-white/5"
                                                     )}
                                                 >
-                                                    <span className="truncate">{cat}</span>
-                                                    {category === cat && <Check className="w-3.5 h-3.5 text-white shrink-0 ml-1 stroke-[2.5px]" />}
+                                                    <span className="truncate">{label}</span>
+                                                    {category === key && <Check className="w-3.5 h-3.5 text-white shrink-0 ml-1 stroke-[2.5px]" />}
                                                 </button>
                                             ))}
                                         </div>
                                     </PopoverContent>
                                 </Popover>
+
+                                {category === 'other' && (
+                                    <div className="space-y-1.5 pt-2">
+                                        <label className="text-xs font-semibold tracking-wide text-foreground select-none">Custom Event Category *</label>
+                                        <input
+                                            data-testid="custom-event-category-input"
+                                            type="text"
+                                            maxLength={40}
+                                            value={customCategory}
+                                            onChange={(e) => setCustomCategory(e.target.value)}
+                                            placeholder="e.g. Neighborhood Swap Meet"
+                                            className={cn(
+                                                "w-full bg-background border rounded-xl px-4 py-3 text-text-primary focus:border-primary transition-colors outline-none text-sm font-medium",
+                                                errors.customCategory ? "border-rose-500" : "border-input"
+                                            )}
+                                        />
+                                        {errors.customCategory && (
+                                            <p data-testid="custom-event-category-error" className="text-xs font-semibold text-rose-500">
+                                                {errors.customCategory}
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </section>

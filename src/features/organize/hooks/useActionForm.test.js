@@ -33,7 +33,7 @@ describe('useActionForm helpers', () => {
         });
 
         expect(hydrated.title).toBe('Emergency Housing Protest');
-        expect(hydrated.issueCategory).toBe('Housing');
+        expect(hydrated.issueCategory).toBe('housing');
         expect(hydrated.scope).toBe('state');
         expect(hydrated.supporterGoal).toBe('250');
         expect(hydrated.format).toBe('In-Person');
@@ -47,6 +47,30 @@ describe('useActionForm helpers', () => {
         const errors = validateActionStepOne({ ...DEFAULT_ACTION_FORM });
         expect(errors.title).toBeTruthy();
         expect(errors.description).toBeTruthy();
+    });
+
+    it('requires a custom label when the Other issue category is selected', () => {
+        const errors = validateActionStepOne({
+            ...DEFAULT_ACTION_FORM,
+            title: 'Library campaign',
+            description: 'Fund libraries.',
+            issueCategory: 'other',
+            customIssueCategory: ''
+        });
+
+        expect(errors.customIssueCategory).toMatch(/required/i);
+    });
+
+    it('accepts a valid custom Other category', () => {
+        const errors = validateActionStepOne({
+            ...DEFAULT_ACTION_FORM,
+            title: 'Library campaign',
+            description: 'Fund libraries.',
+            issueCategory: 'other',
+            customIssueCategory: 'Library Funding'
+        });
+
+        expect(errors).toEqual({});
     });
 
     it('rejects an end date/time that is not after the start', () => {

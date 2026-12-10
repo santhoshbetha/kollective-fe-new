@@ -5,6 +5,7 @@ import { useAuthStore } from '../../store/auth/useAuthStore';
 import { UserHoverCard } from '../../components/accounts/UserHoverCard';
 import { RoleBadge } from '../../components/accounts/RoleBadge';
 import { formatActionSchedule } from './actionSchedule';
+import { resolveActionIssueCategory } from '../../utils/categoryUtils';
 import { cn } from '@/lib/utils';
 import {
     CalendarDays,
@@ -47,7 +48,7 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
     const supporters = action?.supporters_count || action?.supportersCount || action?.participants_count || 0;
     const goal = Math.max(1, Number(action?.supporter_goal || action?.supporterGoal || SUPPORT_GOAL_FALLBACK));
     const progress = Math.min(100, Math.round((supporters / goal) * 100));
-    const issue = action?.issue_category || action?.issueCategory || action?.metadata?.issue_category;
+    const issue = resolveActionIssueCategory(action);
     const scopeLabel = action?.scope || 'Local';
 
     const triggerToast = (msg) => {

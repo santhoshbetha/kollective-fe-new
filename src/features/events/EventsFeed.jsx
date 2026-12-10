@@ -5,7 +5,9 @@ import { useEventsQuery, useToggleEventInterest, useFilterEvents } from './useEv
 import { useStore } from '../../store/useStore';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { EventCard } from '../../components/events/EventCard';
-import { getDisplayLocation, isEventInState, getEventState, normalizeState } from '../../utils/eventUtils';
+import { getDisplayLocation, isEventInState, getEventState } from '../../utils/eventUtils';
+import { EVENT_CATEGORY_FILTERS, eventCategoryKey, eventKeyFromValue } from '../../utils/categoryUtils';
+import { buildScopeProfile, matchesUnifiedScope } from '../../utils/scopeTiers';
 import { Filter, ChevronDown, Search, MapPin, Calendar as CalendarIcon, X, ArrowUpDown, Landmark, Building2, Globe2, MapPinned } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -21,13 +23,6 @@ const DISTANCE_OPTIONS = [
     { label: '100 miles', value: '100' },
 ];
 
-const EVENT_CATEGORIES = [
-    'All', 'Music', 'Business & professional', 'Food & drink', 'Community & culture',
-    'Performing & visual arts', 'Film, media, & entertainment', 'Fitness & Wellness',
-    'Technology', 'Travel & outdoor', 'Charity & causes', 'Religion & spirituality',
-    'Family & education', 'Seasonal & holiday'
-];
-
 const MONTH_NAMES = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
@@ -40,7 +35,6 @@ export function EventsFeed({ navigate }) {
 
     // 🗺️ Location & Settings Selectors
     const streetAddress = useStore((state) => state.streetAddress);
-    const userCity = useStore((state) => state.userCity);
     const currentUser = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
 
@@ -89,39 +83,10 @@ export function EventsFeed({ navigate }) {
     const hasState = Boolean(detectedUserState);
 
     const effectiveUserState = detectedUserState;
-    const effectiveUserCity =
-        currentUser?.city_name ||
-        currentUser?.city ||
-        userCity ||
-        '';
+    const scopeProfile = buildScopeProfile(currentUser, activeAccount);
 
-    // 🏛️ Resolved constituencies and a *real* street address drive the Local
-    // scope gate, mirroring the Communities page. Only the persisted user
-    // record is trusted: the Zustand store ships dev-only mock defaults
-    // (`streetAddress: '123 Market St'`) and must never unlock Local.
-    const resolvedConstituencyIds = [
-        currentUser?.district_l1_id,
-        currentUser?.district_l2_id,
-        currentUser?.district_l3_id,
-        activeAccount?.district_l1_id,
-        activeAccount?.district_l2_id,
-        activeAccount?.district_l3_id,
-    ].filter(Boolean);
-
-    const userStreetAddress =
-        currentUser?.street_address ||
-        currentUser?.street ||
-        currentUser?.address ||
-        currentUser?.political_location?.street ||
-        currentUser?.political_location?.address ||
-        activeAccount?.street_address ||
-        activeAccount?.street ||
-        activeAccount?.address ||
-        '';
-
-    const hasUserStreetAddress = Boolean(String(userStreetAddress || '').trim());
-    const hasResolvedLocalGeography =
-        hasUserStreetAddress || resolvedConstituencyIds.length > 0;
+    // 🏛️ Unified scope tiering is derived from the authenticated profile in
+    // `buildScopeProfile` (street address, city, districts, state, country).
 
     const [isSearchDropdownOpen, setIsSearchDropdownOpen] = useState(false);
     const searchContainerRef = useRef(null);
@@ -135,12 +100,14 @@ export function EventsFeed({ navigate }) {
     const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
     const [locationQuery, setLocationQuery] = useState(() => searchParams.get('loc') || '');
     const [formatFilter, setFormatFilter] = useState(() => searchParams.get('format') || 'All Events');
-    const [categoryFilter, setCategoryFilter] = useState(() => searchParams.get('category') || 'All');
+    const [categoryFilter, setCategoryFilter] = useState(
+        () => eventKeyFromValue(searchParams.get('category')) || 'all'
+    );
     const [scopeFilter, setScopeFilter] = useState(
         () => searchParams.get('tab') || searchParams.get('scope') || 'all'
     );
-    const showLocalAddressGate = scopeFilter === 'local' && !hasResolvedLocalGeography;
-    const showStateGate = scopeFilter === 'state' && !hasState;
+    const showLocalAddressGate = scopeFilter === 'local' && !scopeProfile.hasLocalGeography;
+    const showStateGate = scopeFilter === 'state' && !scopeProfile.hasState;
     const [sortBy, setSortBy] = useState(() => searchParams.get('sort') || 'soonest');
     const [isSearchExpanded, setIsSearchExpanded] = useState(false);
 
@@ -158,7 +125,7 @@ export function EventsFeed({ navigate }) {
     const [currentYear, setCurrentYear] = useState(() => new Date().getFullYear());
     const [currentMonth, setCurrentMonth] = useState(() => new Date().getMonth());
 
-    const categories = EVENT_CATEGORIES;
+    const categories = EVENT_CATEGORY_FILTERS;
     const displayMonthName = MONTH_NAMES[currentMonth];
 
     const handlePrevMonth = () => {
@@ -197,7 +164,7 @@ export function EventsFeed({ navigate }) {
 
         setOrDelete('tab', scopeFilter, 'all');
         next.delete('scope');
-        setOrDelete('category', categoryFilter, 'All');
+        setOrDelete('category', categoryFilter, 'all');
         setOrDelete('sort', sortBy, 'soonest');
         setOrDelete('format', formatFilter, 'All Events');
         setOrDelete('q', searchQuery, '');
@@ -222,7 +189,7 @@ export function EventsFeed({ navigate }) {
         const params = new URLSearchParams();
         params.set('view', viewMode);
         if (scopeFilter && scopeFilter !== 'all') params.set('tab', scopeFilter);
-        if (categoryFilter && categoryFilter !== 'All') params.set('category', categoryFilter);
+        if (categoryFilter && categoryFilter !== 'all') params.set('category', categoryFilter);
         if (sortBy && sortBy !== 'soonest') params.set('sort', sortBy);
         if (formatFilter && formatFilter !== 'All Events') params.set('format', formatFilter);
         if (searchQuery) params.set('q', searchQuery);
@@ -305,102 +272,8 @@ export function EventsFeed({ navigate }) {
         if (!activeEventsList) return [];
         const cleanQuery = searchQuery.toLowerCase().trim();
         const isOrg = activeAccount?.type === 'organization';
-        const normalizedCity = String(effectiveUserCity || '').toLowerCase().trim();
-
-        const normalizeToken = (value) =>
-            String(value || '').toLowerCase().trim().replace(/[_-]+/g, ' ');
-
-        const normalizeCountryToken = (value) => {
-            const token = normalizeToken(value);
-            if (['us', 'usa', 'u.s.', 'u.s.a.', 'united states', 'united states of america', 'america'].includes(token)) return 'us';
-            if (['in', 'india', 'republic of india', 'bharat'].includes(token)) return 'in';
-            return token;
-        };
-
-        const userCountry = normalizeCountryToken(currentUser?.country || 'US');
-        const userDistrictIds = [
-            currentUser?.district_l1_id,
-            currentUser?.district_l2_id,
-            currentUser?.district_l3_id,
-            activeAccount?.district_l1_id,
-            activeAccount?.district_l2_id,
-            activeAccount?.district_l3_id,
-        ]
-            .filter(Boolean)
-            .map(String);
-        const hasUserGeography = Boolean(hasUserStreetAddress || userDistrictIds.length);
-
-        const eventCityOf = (event) =>
-            normalizeToken(
-                event?.location?.city ||
-                event?.location?.city_name ||
-                event?.city ||
-                event?.city_name
-            );
-
-        const eventDistrictIdsOf = (event) =>
-            [
-                event?.location?.district_l1?.id,
-                event?.location?.district_l2?.id,
-                event?.location?.district_l3?.id,
-                event?.location?.district_l1,
-                event?.location?.district_l2,
-                event?.location?.district_l3,
-                event?.origin_district_l1,
-                event?.origin_district_l2,
-                event?.origin_district_l3,
-            ]
-                .filter(Boolean)
-                .map(String);
-
-        // A Local event is one the viewer can physically reach: their own city
-        // or one of their assigned legislative constituencies. City matching is
-        // only allowed once a real street address exists; otherwise a raw
-        // `location` ("San Francisco, Connecticut") must never widen the feed.
-        const isLocalEvent = (event) => {
-            if (!hasUserGeography) return false;
-
-            const city = eventCityOf(event);
-            const sameCity = Boolean(
-                hasUserStreetAddress &&
-                normalizedCity &&
-                city &&
-                city === normalizedCity
-            );
-            const sharesDistrict = eventDistrictIdsOf(event).some((id) => userDistrictIds.includes(id));
-
-            return Boolean(sameCity || sharesDistrict);
-        };
-
-        const isInUserState = (event) => {
-            if (!effectiveUserState) return false;
-            const userState = normalizeState(effectiveUserState);
-            const eventState = getEventState(event);
-            if (userState && eventState) {
-                return eventState.toUpperCase() === userState.code.toUpperCase();
-            }
-            return isEventInState(event, effectiveUserState);
-        };
-
-        const isInUserCountry = (event) => {
-            const eventCountry = normalizeCountryToken(
-                event?.origin_country || event?.country || event?.location?.country
-            );
-            return Boolean(userCountry && eventCountry && eventCountry === userCountry);
-        };
-
-        // Strict, mutually exclusive tiering:
-        //   Local    = user's city / constituencies
-        //   State    = rest of the user's state (excluding Local)
-        //   National = rest of the user's country (excluding the user's state)
-        //   All      = every event, including World/other countries
-        const matchesScope = (event) => {
-            if (scopeFilter === 'all') return true;
-            if (scopeFilter === 'local') return isLocalEvent(event);
-            if (scopeFilter === 'state') return isInUserState(event) && !isLocalEvent(event);
-            if (scopeFilter === 'national') return isInUserCountry(event) && !isInUserState(event);
-            return true;
-        };
+        const matchesScope = (event) => matchesUnifiedScope(event, scopeFilter, scopeProfile);
+        const activeCategoryKey = categoryFilter === 'all' ? null : categoryFilter;
 
         const list = activeEventsList.filter((event) => {
             const locStr = getDisplayLocation(event?.location, event) || '';
@@ -420,18 +293,6 @@ export function EventsFeed({ navigate }) {
 
             if (!matchesScope(event)) return false;
 
-            // 🎯 STRICT GEOGRAPHICAL BOUNDARY: local/state searches stay inside
-            // the user's state. All and National intentionally span the country.
-            if (
-                effectiveUserState &&
-                (scopeFilter === 'local' || scopeFilter === 'state') &&
-                (cleanQuery || !hasAddressOrCoords)
-            ) {
-                if (!isEventInState(event, effectiveUserState)) {
-                    return false;
-                }
-            }
-
             const matchesSearch = !cleanQuery ||
                 (event?.title || '').toLowerCase().includes(cleanQuery) ||
                 (event?.description || '').toLowerCase().includes(cleanQuery) ||
@@ -445,8 +306,7 @@ export function EventsFeed({ navigate }) {
             const matchesFormat = formatFilter === 'All Events' ||
                 String(event?.format || event?.participation_format || '').toLowerCase() === formatFilter.toLowerCase();
 
-            const matchesCategory = categoryFilter === 'All' ||
-                String(event?.category || '').toLowerCase() === categoryFilter.toLowerCase();
+            const matchesCategory = !activeCategoryKey || eventCategoryKey(event) === activeCategoryKey;
 
             return matchesSearch && matchesLocation && matchesFormat && matchesCategory;
         });
@@ -470,7 +330,7 @@ export function EventsFeed({ navigate }) {
             }
             return eventTimestamp(a) - eventTimestamp(b);
         });
-    }, [events, filteredEventsData, searchQuery, locationQuery, formatFilter, categoryFilter, effectiveUserState, hasAddressOrCoords, activeAccount, scopeFilter, sortBy, effectiveUserCity, currentUser, hasUserStreetAddress]);
+    }, [events, filteredEventsData, searchQuery, locationQuery, formatFilter, categoryFilter, scopeFilter, sortBy, activeAccount, scopeProfile]);
 
     const calendarDays = useMemo(() => {
         const date = new Date(currentYear, currentMonth, 1);
@@ -629,7 +489,7 @@ export function EventsFeed({ navigate }) {
                     {[
                         { id: 'all', label: 'All', Icon: Globe2 },
                         { id: 'local', label: 'Local', Icon: MapPinned },
-                        { id: 'state', label: effectiveUserState ? `State (${effectiveUserState})` : 'State', Icon: Landmark },
+                        { id: 'state', label: scopeProfile.state ? `State (${scopeProfile.state})` : 'State', Icon: Landmark },
                         { id: 'national', label: 'National', Icon: Building2 },
                     ].map(({ id, label, Icon }) => (
                         <button
@@ -853,13 +713,14 @@ export function EventsFeed({ navigate }) {
                     <div className="mt-8 select-none">
                         <label className="text-sm font-bold text-text-secondary uppercase tracking-widest block mb-4 font-mono">Event Categories</label>
                         <div className="flex flex-wrap items-center gap-2 w-full">
-                            {categories.map((cat) => {
-                                const isCatActive = categoryFilter === cat;
+                            {categories.map(({ key, label }) => {
+                                const isCatActive = categoryFilter === key;
                                 return (
                                     <button
                                         type="button"
-                                        key={cat}
-                                        onClick={() => setCategoryFilter(cat)}
+                                        key={key}
+                                        data-testid={`event-category-${key}`}
+                                        onClick={() => setCategoryFilter(key)}
                                         className={cn(
                                             "px-4 py-2 border rounded-full text-xs font-bold cursor-pointer transition-all shrink-0",
                                             isCatActive
@@ -867,7 +728,7 @@ export function EventsFeed({ navigate }) {
                                                 : "bg-surface-container-low border border-black/10 dark:border-white/10 text-text-secondary hover:border-primary-container hover:text-text-primary"
                                         )}
                                     >
-                                        {cat}
+                                        {label}
                                     </button>
                                 );
                             })}

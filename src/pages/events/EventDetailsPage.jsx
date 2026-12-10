@@ -12,6 +12,7 @@ import { getOrganizerName, getEventState } from '../../utils/eventUtils';
 import { UserHoverCard } from '../../components/accounts/UserHoverCard';
 import { CategoryGraphic } from '../../components/CategoryGraphic';
 import { EmojiSelector } from '../../components/EmojiSelector';
+import { resolveEventCategory } from '../../utils/categoryUtils';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 
 export const EventDetailsPage = () => {
@@ -60,7 +61,7 @@ export const EventDetailsPage = () => {
 
   const { events, eventsLoading } = useEventsQuery();
   const event = events?.find((e) => e.id === eventId);
-
+  const categoryLabel = resolveEventCategory(event);
   // 🔒 STATE-LEVEL GEOFENCE: the event discussion is restricted to residents of
   // the event's own state. Events without a declared state remain ungated.
   const eventState = event ? getEventState(event) : null;
@@ -336,7 +337,7 @@ export const EventDetailsPage = () => {
               </div>
             ) : (
               <div className="relative h-56 md:h-80 overflow-hidden">
-                <CategoryGraphic category={event?.category} title={event?.title} className="w-full h-full" />
+                <CategoryGraphic category={categoryLabel} title={event?.title} className="w-full h-full" />
               </div>
             )}
 
@@ -570,7 +571,7 @@ export const EventDetailsPage = () => {
                   {event?.description}
                 </p>
                 <div className="pt-4 border-t border-border text-[14px] text-text-secondary">
-                  Format: <span className="text-text-primary font-bold uppercase">{event?.format}</span> • Category: <span className="text-text-primary font-bold uppercase">{event?.category}</span>
+                  Format: <span className="text-text-primary font-bold uppercase">{event?.format}</span> • Category: <span className="text-text-primary font-bold uppercase">{categoryLabel}</span>
                 </div>
               </div>
             ) : isDiscussionLocked ? (
@@ -1004,7 +1005,7 @@ export const EventDetailsPage = () => {
                   Category
                 </span>
                 <span className="bg-surface-bright text-[14px] text-text-primary px-3 py-1 rounded-full uppercase tracking-wider font-bold border border-white/5">
-                  {event?.category}
+                  {categoryLabel}
                 </span>
               </div>
             </div>

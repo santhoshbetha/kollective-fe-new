@@ -1,4 +1,4 @@
-﻿import { test, expect } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -23,7 +23,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
  * 4. Action Card Interactive Toggles (Attend & Interested Buttons):
  *    - Locate "Attend" and "Interested" triggers directly on the cards and on the details page.
  *    - Click triggers, verify dispatch of authenticated network mutations with Bearer auth headers.
- *    - Assert visual state changes (active styling, shifting text to "Attending âœ“" / "Interested âœ“").
+ *    - Assert visual state changes (active styling, shifting text to "Attending ✓" / "Interested ✓").
  *    - Assert toggle-off state when clicked again.
  *
  * 5. Create Action Flow & Form Validation:
@@ -72,10 +72,10 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
         // Verify page heading
         await expect(page.getByRole('heading', { name: /organize action/i })).toBeVisible({ timeout: 15_000 });
 
-        // Switch to 'Country' scope to observe all pre-seeded events across geographical locations
-        const countryTab = page.getByTestId('geo-tab-country');
-        await expect(countryTab).toBeVisible({ timeout: 10_000 });
-        await countryTab.click();
+        // Switch to 'All' scope to observe all pre-seeded events across geographical locations
+        const allTab = page.getByTestId('geo-tab-all');
+        await expect(allTab).toBeVisible({ timeout: 10_000 });
+        await allTab.click();
 
         // 1. Protest: Emergency Housing Protest (Austin, TX)
         const protestCard = actionCard(page, 'Emergency Housing Protest');
@@ -111,10 +111,10 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
         await page.goto('/organize');
         await page.waitForLoadState('networkidle');
 
-        // Switch to Country tab to ensure test card is visible
-        const countryTab = page.getByTestId('geo-tab-country');
-        await expect(countryTab).toBeVisible({ timeout: 10_000 });
-        await countryTab.click();
+        // Switch to All tab to ensure test card is visible
+        const allTab = page.getByTestId('geo-tab-all');
+        await expect(allTab).toBeVisible({ timeout: 10_000 });
+        await allTab.click();
 
         const card = actionCard(page, 'Emergency Housing Protest');
         await expect(card).toBeVisible({ timeout: 10_000 });
@@ -209,10 +209,10 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
         await page.goto('/organize');
         await page.waitForLoadState('networkidle');
 
-        // Switch to Country tab to ensure we target our test card reliably
-        const countryTab = page.getByTestId('geo-tab-country');
-        await expect(countryTab).toBeVisible({ timeout: 10_000 });
-        await countryTab.click();
+        // Switch to All tab to ensure we target our test card reliably
+        const allTab = page.getByTestId('geo-tab-all');
+        await expect(allTab).toBeVisible({ timeout: 10_000 });
+        await allTab.click();
 
         const card = actionCard(page, 'Clean Energy Jobs Rally');
         await expect(card).toBeVisible({ timeout: 10_000 });
@@ -236,7 +236,7 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
         expect(attendReq.headers()['authorization']).toMatch(/^Bearer\s+[A-Za-z0-9_.-]+/);
         expect(attendReq.postDataJSON()).toEqual({ status: 'Attending' });
 
-        await expect(attendBtn).toContainText('Attending âœ“');
+        await expect(attendBtn).toContainText('Attending ✓');
 
         // 2. Toggle "Attend" again -> Revert to None
         const cancelAttendPromise = page.waitForResponse(
@@ -284,7 +284,7 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
         await detailsAttendBtn.click();
         const detailsAttendRes = await detailsAttendPromise;
         expect(detailsAttendRes.status()).toBe(200);
-        await expect(detailsAttendBtn).toContainText('Attending âœ“');
+        await expect(detailsAttendBtn).toContainText('Attending ✓');
 
         // Toggle off from details page
         const detailsCancelPromise = page.waitForResponse(
@@ -432,14 +432,14 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
         // California protest MUST NOT be visible under Texas state tab
         await expect(actionCard(page, 'Pacific Climate Action Protest')).not.toBeVisible();
 
-        // 3. Switch to 'Country' tab
-        const countryTab = page.getByTestId('geo-tab-country');
-        await countryTab.click();
+        // 3. Switch to 'National' tab
+        const nationalTab = page.getByTestId('geo-tab-country');
+        await nationalTab.click();
 
-        // All nationwide actions across Texas and California MUST be visible under Country tab
-        await expect(actionCard(page, 'Emergency Housing Protest')).toBeVisible({ timeout: 10_000 });
-        await expect(actionCard(page, 'Clean Energy Jobs Rally')).toBeVisible();
-        await expect(actionCard(page, 'Pacific Climate Action Protest')).toBeVisible();
-        await expect(actionCard(page, 'Digital Sovereignty Virtual Summit')).toBeVisible();
+        // National is the "rest of the country" tier: other states and
+        // national-targeted items, excluding the user's own state.
+        await expect(actionCard(page, 'Pacific Climate Action Protest')).toBeVisible({ timeout: 10_000 });
+        await expect(actionCard(page, 'Emergency Housing Protest')).not.toBeVisible();
+        await expect(actionCard(page, 'Clean Energy Jobs Rally')).not.toBeVisible();
     });
 });

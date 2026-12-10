@@ -2,14 +2,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCreateAction, useUpdateAction } from '../useOrganizeFeature';
 import { actionScheduleDateParts } from '../actionSchedule';
+import { issueKeyFromValue } from '../../../utils/categoryUtils';
 
 export const DEFAULT_ACTION_FORM = {
     type: 'Protest',
     title: '',
     description: '',
-    issueCategory: 'Civic Transparency',
+    issueCategory: 'civic_transparency',
+    customIssueCategory: '',
     demand: '',
     scope: 'local',
+    targetState: '',
+    targetDistrict: '',
     targetOfficial: '',
     supporterGoal: '100',
     civicDiscussion: true,
@@ -58,9 +62,15 @@ export const hydrateActionForm = (action) => {
         title: action.title || '',
         description: action.description || '',
         issueCategory:
-            action.issue_category || action.issueCategory || meta.issue_category || DEFAULT_ACTION_FORM.issueCategory,
+            issueKeyFromValue(
+                action.issue_category || action.issueCategory || meta.issue_category
+            ) || DEFAULT_ACTION_FORM.issueCategory,
+        customIssueCategory:
+            action.custom_issue_category || meta.custom_issue_category || '',
         demand: action.demand || meta.demand || '',
         scope: normalizeScope(action.target_scope || action.scope || meta.scope),
+        targetState: action.target_state || meta.target_state || '',
+        targetDistrict: action.target_district || meta.target_district || '',
         targetOfficial: action.target_official || meta.target_official || '',
         supporterGoal: String(action.supporter_goal || action.supporterGoal || meta.supporter_goal || 100),
         civicDiscussion: action.civic_discussion ?? meta.civic_discussion ?? true,
@@ -77,6 +87,16 @@ export const validateActionStepOne = (form) => {
     const errors = {};
     if (!form.title.trim()) errors.title = 'Action title is required';
     if (!form.description.trim()) errors.description = 'Core objective is required';
+
+    if (issueKeyFromValue(form.issueCategory) === 'other') {
+        const custom = String(form.customIssueCategory || '').trim();
+        if (!custom) {
+            errors.customIssueCategory = 'Custom issue category is required';
+        } else if (custom.length > 40) {
+            errors.customIssueCategory = 'Custom issue category must be 40 characters or fewer';
+        }
+    }
+
     return errors;
 };
 
@@ -131,6 +151,13 @@ const serializeActionPayload = ({ form, mode, initialActionData, creatorGeo }) =
 
     const demand = (form.demand || form.description).trim();
     const supporterGoal = parseInt(form.supporterGoal, 10) || 100;
+    const issueKey = issueKeyFromValue(form.issueCategory) || 'other';
+    const customIssueCategory =
+        issueKey === 'other' ? String(form.customIssueCategory || '').trim() : '';
+    const targetState =
+        form.scope === 'state' ? String(form.targetState || creatorGeo.state || '').trim() : '';
+    const targetDistrict =
+        form.scope === 'local' ? '' : String(form.targetDistrict || '').trim();
 
     return {
         ...(mode === 'edit' && initialActionData?.id ? { id: initialActionData.id } : {}),
@@ -140,7 +167,8 @@ const serializeActionPayload = ({ form, mode, initialActionData, creatorGeo }) =
         name: form.title.trim(),
         description: form.description.trim(),
         demand,
-        issue_category: form.issueCategory,
+        issue_category: issueKey,
+        custom_issue_category: customIssueCategory || null,
         supporter_goal: supporterGoal,
         target_official: form.targetOfficial.trim(),
         civic_discussion: form.civicDiscussion,
@@ -149,7 +177,10 @@ const serializeActionPayload = ({ form, mode, initialActionData, creatorGeo }) =
             ...(initialActionData?.metadata && typeof initialActionData.metadata === 'object'
                 ? initialActionData.metadata
                 : {}),
-            issue_category: form.issueCategory,
+            issue_category: issueKey,
+            custom_issue_category: customIssueCategory || null,
+            target_state: targetState || null,
+            target_district: targetDistrict || null,
             supporter_goal: supporterGoal,
             demand,
             target_official: form.targetOfficial.trim(),

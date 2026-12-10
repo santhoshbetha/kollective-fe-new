@@ -2,7 +2,10 @@
 import { useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth/useAuthStore';
-import { getLocalJurisdictions } from '../../utils/jurisdictionUtils';
+import { getLocalJurisdictions, resolveUserCountry } from '../../utils/jurisdictionUtils';
+import { getStatesByCountry } from '../../utils/geoUtils';
+import { US_STATES } from '../../utils/eventUtils';
+import { ISSUE_CATEGORY_OPTIONS } from '../../utils/categoryUtils';
 import { DatePicker } from '../../components/ui/date-picker';
 import { ActionTimePicker } from './components/ActionTimePicker';
 import { useActionForm } from './hooks/useActionForm';
@@ -12,15 +15,8 @@ import { formatActionScheduleRange } from './actionSchedule';
 import { cn } from "@/lib/utils";
 import { X, Building2, UserRound, Target, Landmark, Users, MessagesSquare } from 'lucide-react';
 
-const ISSUE_CATEGORIES = [
-    'Infrastructure & Transit',
-    'Education',
-    'Healthcare',
-    'Environment & Water',
-    'Housing',
-    'Local Economy & Co-Ops',
-    'Civic Transparency',
-];
+const ELEVATED_ROLE_NOTE =
+    'Nationwide and cross-district targeting is available to scholar, journalist, activist, and organization accounts.';
 
 export function ActionFormWizard({
     mode = 'create',
@@ -36,6 +32,12 @@ export function ActionFormWizard({
     const memberships = (currentUser?.memberships || []).filter((m) => m?.status === 'active' && m?.organization);
     const localJurisdictions = getLocalJurisdictions(currentUser);
     const isEdit = mode === 'edit';
+    const userRole = String(currentUser?.type || 'citizen').toLowerCase();
+    const isCitizen = userRole === 'citizen';
+    const userCountry = resolveUserCountry(currentUser);
+    const stateOptions = getStatesByCountry(userCountry);
+    const ownState = currentUser?.state || '';
+    const ownStateName = US_STATES[String(ownState).toUpperCase()] || ownState;
 
     const defaultHostId = isOrgActive ? String(activeAccount.id) : 'personal';
     const creatorGeo = {
@@ -209,23 +211,47 @@ export function ActionFormWizard({
                                             Issue Category
                                         </label>
                                         <div className="flex flex-wrap gap-1.5" data-testid="issue-category-chips">
-                                            {ISSUE_CATEGORIES.map((category) => (
+                                            {ISSUE_CATEGORY_OPTIONS.map(({ key, label }) => (
                                                 <button
-                                                    key={category}
+                                                    key={key}
                                                     type="button"
-                                                    data-testid={`issue-category-${category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
-                                                    onClick={() => handleInputChange('issueCategory', category)}
+                                                    data-testid={`issue-category-${key}`}
+                                                    onClick={() => handleInputChange('issueCategory', key)}
                                                     className={cn(
                                                         'rounded-full border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer',
-                                                        formData.issueCategory === category
+                                                        formData.issueCategory === key
                                                             ? 'border-primary-container/40 bg-primary-container/15 text-primary-container'
                                                             : 'border-border bg-surface-container-low text-text-secondary hover:text-text-primary hover:border-primary-container/30'
                                                     )}
                                                 >
-                                                    {category}
+                                                    {label}
                                                 </button>
                                             ))}
                                         </div>
+                                        {formData.issueCategory === 'other' && (
+                                            <div className="mt-3">
+                                                <label className="block font-bold text-xs text-text-secondary uppercase tracking-wider mb-2 font-mono select-none">
+                                                    Custom Issue Category
+                                                </label>
+                                                <input
+                                                    data-testid="custom-issue-category-input"
+                                                    type="text"
+                                                    maxLength={40}
+                                                    value={formData.customIssueCategory}
+                                                    onChange={(e) => handleInputChange('customIssueCategory', e.target.value)}
+                                                    placeholder="e.g. Public Library Funding"
+                                                    className={cn(
+                                                        'w-full bg-white dark:bg-[#0d1117] border rounded-xl px-4 py-2.5 text-text-primary dark:text-white focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all text-sm font-medium',
+                                                        errors.customIssueCategory ? 'border-red-500' : 'border-black/10 dark:border-white/10'
+                                                    )}
+                                                />
+                                                {errors.customIssueCategory && (
+                                                    <p data-testid="custom-issue-category-error" className="text-red-400 text-xs font-mono font-bold mt-1.5 uppercase tracking-wide select-none">
+                                                        {errors.customIssueCategory}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Concrete civic demand */}
@@ -268,11 +294,11 @@ export function ActionFormWizard({
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-3 gap-2 select-none">
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 select-none">
                                         {[
                                             { id: 'local', label: 'Local', desc: 'Neighborhood / district' },
-                                            { id: 'state', label: 'State', desc: 'Statewide' },
-                                            { id: 'national', label: 'National', desc: 'Countrywide' },
+                                            { id: 'state', label: 'State', desc: isCitizen ? 'Your state only' : 'Choose a state' },
+                                            ...(isCitizen ? [] : [{ id: 'national', label: 'National', desc: 'Countrywide' }]),
                                         ].map((option) => (
                                             <button
                                                 key={option.id}
@@ -292,6 +318,48 @@ export function ActionFormWizard({
                                             </button>
                                         ))}
                                     </div>
+
+                                    {formData.scope === 'state' && (
+                                        <div>
+                                            <label className="block font-bold text-xs text-text-secondary uppercase tracking-wider mb-2 font-mono select-none">
+                                                Target State / Province
+                                            </label>
+                                            <select
+                                                data-testid="action-target-state-select"
+                                                value={formData.targetState || ownStateName || ''}
+                                                disabled={isEdit || isCitizen}
+                                                onChange={(e) => handleInputChange('targetState', e.target.value)}
+                                                className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:outline-none focus:border-primary-container transition-all text-sm font-semibold cursor-pointer disabled:opacity-60"
+                                            >
+                                                <option value="">Select state / province</option>
+                                                {stateOptions.map((state) => (
+                                                    <option key={state} value={state}>{state}</option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    )}
+
+                                    {formData.scope !== 'local' && !isCitizen && (
+                                        <div>
+                                            <label className="block font-bold text-xs text-text-secondary uppercase tracking-wider mb-2 font-mono select-none">
+                                                Target Constituency / District <span className="opacity-50 normal-case tracking-normal">(optional)</span>
+                                            </label>
+                                            <input
+                                                data-testid="action-target-district-input"
+                                                type="text"
+                                                value={formData.targetDistrict}
+                                                onChange={(e) => handleInputChange('targetDistrict', e.target.value)}
+                                                placeholder="e.g. State Senate District 12"
+                                                className="w-full bg-white dark:bg-[#0d1117] border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-text-primary dark:text-white focus:outline-none focus:border-primary-container transition-all text-sm font-medium"
+                                            />
+                                        </div>
+                                    )}
+
+                                    {isCitizen && (
+                                        <p data-testid="citizen-targeting-note" className="rounded-xl border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs font-medium text-amber-600 dark:text-amber-400">
+                                            Citizen accounts can target their own local constituencies or their own state. {ELEVATED_ROLE_NOTE}
+                                        </p>
+                                    )}
 
                                     {formData.scope === 'local' && localJurisdictions.items.length > 0 && (
                                         <div className="space-y-2">
