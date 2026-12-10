@@ -48,11 +48,9 @@ export function AppPreferencesForm() {
     // Zustand Political Persistence Store links
     const politicalOptIn = useStore((state) => state.politicalOptIn);
     const politicalCountry = useStore((state) => state.politicalCountry);
-    const userState = useStore((state) => state.userState);
     const setUserState = useStore((state) => state.setUserState);
     const stateUpdatedAt = useStore((state) => state.stateUpdatedAt);
     const setStateUpdatedAt = useStore((state) => state.setStateUpdatedAt);
-    const streetAddress = useStore((state) => state.streetAddress);
     const setStreetAddress = useStore((state) => state.setStreetAddress);
     const userCity = useStore((state) => state.userCity);
     const setUserCity = useStore((state) => state.setUserCity);
@@ -68,13 +66,18 @@ export function AppPreferencesForm() {
     const [localLanguage, setLocalLanguage] = useState(currentLanguage);
     const [committedTheme, setCommittedTheme] = useState(currentTheme);
     const [committedLanguage, setCommittedLanguage] = useState(currentLanguage);
-    const [selectedState, setSelectedState] = useState(userState || '');
-    const [localStreetAddress, setLocalStreetAddress] = useState(streetAddress || '');
+    const [selectedState, setSelectedState] = useState(
+        authUser?.state || authUser?.political_location?.state || ''
+    );
+    const [localStreetAddress, setLocalStreetAddress] = useState(authUser?.street_address || '');
     const [isResolvingAddress, setIsResolvingAddress] = useState(false);
     const [lookupError, setLookupError] = useState(null);
     const [stateSavedStatus, setStateSavedStatus] = useState(false);
     const [isSavingState, setIsSavingState] = useState(false);
+    const [isEditingState, setIsEditingState] = useState(false);
+    const [isResettingAddress, setIsResettingAddress] = useState(false);
     const [pendingState, setPendingState] = useState(null);
+    const [pendingUnlockLabel, setPendingUnlockLabel] = useState('');
     const [pushEnabled, setPushEnabled] = useState(true);
     const [emailEnabled, setEmailEnabled] = useState(true);
     const [repliesEnabled, setRepliesEnabled] = useState(true);
@@ -82,28 +85,59 @@ export function AppPreferencesForm() {
     const [twoFactor, setTwoFactor] = useState(false);
     const [toastMessage, setToastMessage] = useState(null);
 
-    // Calculate active state and local 30-day cooldown based on state_updated_at in profile data
-    const activeSavedState = userState || authUser?.state || authUser?.political_location?.state;
+    // Calculate active state and local 180-day cooldown based on state_updated_at in profile data
+    const activeSavedState = authUser?.state || authUser?.political_location?.state;
     const rawStateUpdatedAt = authUser?.state_updated_at || authUser?.political_location?.state_updated_at || stateUpdatedAt || authUser?.metadata?.state_updated_at;
+    const registeredCountry =
+        authUser?.country || authUser?.political_location?.country || politicalCountry || 'US';
+
+    const STATE_LOCK_DAYS = 180;
+
+    const stateUnlockDate = useMemo(() => {
+        const serverUnlock = authUser?.state_unlock_at || authUser?.political_location?.state_unlock_at;
+        if (serverUnlock) {
+            const parsed = new Date(serverUnlock);
+            if (!isNaN(parsed.getTime())) return parsed;
+        }
+        if (!rawStateUpdatedAt) return null;
+        const lastUpdate = new Date(rawStateUpdatedAt);
+        if (isNaN(lastUpdate.getTime())) return null;
+        return new Date(lastUpdate.getTime() + STATE_LOCK_DAYS * 86400 * 1000);
+    }, [authUser?.state_unlock_at, authUser?.political_location?.state_unlock_at, rawStateUpdatedAt]);
 
     const cooldownDaysRemaining = useMemo(() => {
-        if (!rawStateUpdatedAt) return 0;
-        const lastUpdate = new Date(rawStateUpdatedAt);
-        if (isNaN(lastUpdate.getTime())) return 0;
-
-        const secondsPassed = Math.floor((new Date() - lastUpdate.getTime()) / 1000);
-        const cooldownSeconds = 30 * 86400;
+        if (!stateUnlockDate) return 0;
+        const secondsPassed = Math.floor((new Date() - (stateUnlockDate.getTime() - STATE_LOCK_DAYS * 86400 * 1000)) / 1000);
+        const cooldownSeconds = STATE_LOCK_DAYS * 86400;
         if (secondsPassed >= 0 && secondsPassed < cooldownSeconds) {
             return Math.max(1, Math.ceil((cooldownSeconds - secondsPassed) / 86400));
         }
         return 0;
-    }, [rawStateUpdatedAt]);
+    }, [stateUnlockDate]);
+
+    const serverStateLocked =
+        authUser?.state_locked === true || authUser?.political_location?.state_locked === true;
+    const isStateLocked = Boolean(activeSavedState) && (serverStateLocked || cooldownDaysRemaining > 0);
+    const canEditStreetAddress = Boolean(activeSavedState);
+
+    const formattedUnlockDate = stateUnlockDate
+        ? stateUnlockDate.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+        : '';
+
+    const prospectiveUnlockLabelFor = (stateValue) => {
+        const unlock = new Date();
+        unlock.setDate(unlock.getDate() + STATE_LOCK_DAYS);
+        setPendingUnlockLabel(
+            unlock.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+        );
+        setPendingState(stateValue);
+    };
 
     // Translation interpreter
     const t = useTranslation(currentLanguage);
 
-    // Dynamic country states loaded based on selected politicalCountry
-    const states = getStatesByCountry(politicalCountry);
+    // Dynamic country states loaded from the user's registered country
+    const states = getStatesByCountry(registeredCountry);
     const districtLabels =
         politicalCountry === 'IN'
             ? { federal: 'MP Constituency', stateUpper: null, stateLower: 'MLA Constituency' }
@@ -112,9 +146,13 @@ export function AppPreferencesForm() {
         const stateToSave = stateValue || selectedState;
         if (!stateToSave) return;
 
-        // 🚨 FRONTEND DATE GUARD: Reject state change in FE directly without calling backend route if < 30 days
-        if (cooldownDaysRemaining > 0 && userState && userState !== stateToSave) {
-            setLookupError(`State change is limited to once per month. Next change available in ${cooldownDaysRemaining} day(s).`);
+        // 🚨 FRONTEND DATE GUARD: reject state changes during the 6-month lock
+        if (isStateLocked && activeSavedState && activeSavedState !== stateToSave) {
+            setLookupError(
+                `Your state is locked for 6 months. You can change it again after ${
+                    formattedUnlockDate || 'the lock window ends'
+                }.`
+            );
             setPendingState(null);
             return;
         }
@@ -124,14 +162,27 @@ export function AppPreferencesForm() {
         try {
             const response = await apiFetch('/user/location', {
                 method: 'PUT',
-                body: JSON.stringify({ state: stateToSave, country: politicalCountry || 'US' })
+                body: JSON.stringify({ state: stateToSave, country: registeredCountry || 'US' })
             });
 
             // Capture state_updated_at returned from backend or default to current ISO time
             const nowIso = response?.user?.state_updated_at || response?.state_updated_at || new Date().toISOString();
+            const unlockIso =
+                response?.user?.state_unlock_at ||
+                new Date(Date.now() + STATE_LOCK_DAYS * 86400 * 1000).toISOString();
 
             // Update local profile data to prevent changing state multiple times in the same login
-            updateActiveProfile({ state_updated_at: nowIso, state: stateToSave });
+            updateActiveProfile({
+                state_updated_at: nowIso,
+                state: stateToSave,
+                state_locked: response?.user?.state_locked ?? true,
+                state_unlock_at: unlockIso,
+                street_address: null,
+                city_name: null,
+                district_l1_id: null,
+                district_l2_id: null,
+                district_l3_id: null
+            });
             setStateUpdatedAt(nowIso);
 
             // Reset street address & resolved districts info in Zustand store on state change
@@ -146,18 +197,59 @@ export function AppPreferencesForm() {
 
             setUserState(stateToSave);
             setSelectedState(stateToSave);
+            setIsEditingState(false);
             setStateSavedStatus(true);
             setTimeout(() => setStateSavedStatus(false), 4000);
         } catch (err) {
             console.warn('Backend state location update error', err);
-            const msg = err?.message || err?.error || "State change is limited to once per month.";
+            const msg = err?.message || err?.error || "Unable to update your state right now.";
             setLookupError(msg);
         } finally {
             setIsSavingState(false);
         }
     };
 
+    const handleResetStreetAddress = async () => {
+        setIsResettingAddress(true);
+        setLookupError(null);
+
+        try {
+            await apiFetch('/user/location/reset', { method: 'POST' });
+
+            setStreetAddress('');
+            setLocalStreetAddress('');
+            setUserCity('');
+            setDistrictFields({
+                federal: null,
+                stateUpper: null,
+                stateLower: null
+            });
+
+            updateActiveProfile({
+                street_address: null,
+                city_name: null,
+                district_l1_id: null,
+                district_l2_id: null,
+                district_l3_id: null
+            });
+
+            setToastMessage({
+                type: 'success',
+                text: 'Street address and political boundaries reset.'
+            });
+            setTimeout(() => setToastMessage(null), 4000);
+        } catch (err) {
+            setLookupError(err?.message || 'Unable to reset your street address right now.');
+        } finally {
+            setIsResettingAddress(false);
+        }
+    };
+
     const handleLookupBoundaries = async () => {
+        if (!activeSavedState) {
+            setLookupError("Select and save your State / Province above before entering a Street Address.");
+            return;
+        }
         if (!localStreetAddress || !localStreetAddress.trim()) {
             setLookupError("Please enter a street address first.");
             return;
@@ -326,39 +418,41 @@ export function AppPreferencesForm() {
 
                 {/* Option Container: State/Province Selector + Auto-Save Actions Layout Grid */}
                 <div className="flex flex-col gap-3">
-                    {activeSavedState ? (
+                    {activeSavedState && !isEditingState ? (
                         <div className="p-5 bg-surface-container-high/20 border border-primary-container/20 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in duration-200">
                             <div className="flex items-start gap-3">
                                 <span className="material-symbols-outlined text-primary-container text-[24px] shrink-0 font-bold">verified_user</span>
                                 <div className="space-y-0.5">
                                     <span className="text-[14px] font-bold text-text-secondary uppercase tracking-wider block">Active Saved State / Province</span>
                                     <span className="text-lg font-black text-text-primary tracking-tight">{activeSavedState}</span>
-                                    {cooldownDaysRemaining > 0 && (
+                                    {isStateLocked && (
                                         <span className="text-sm font-semibold text-amber-500 flex items-center gap-1 mt-1.5 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded w-fit">
                                             <Lock className="w-3.5 h-3.5" />
-                                            <span>State change on cooldown (1 month limit). Available in {cooldownDaysRemaining} day(s).</span>
+                                            <span>
+                                                Locked until {formattedUnlockDate || 'the 6-month window ends'} • 6-month regional lock
+                                            </span>
                                         </span>
                                     )}
                                 </div>
                             </div>
                             <button
                                 type="button"
-                                disabled={cooldownDaysRemaining > 0}
+                                disabled={isStateLocked}
                                 onClick={() => {
-                                    if (cooldownDaysRemaining > 0) return;
-                                    setUserState('');
-                                    setSelectedState('');
+                                    if (isStateLocked) return;
+                                    setIsEditingState(true);
+                                    setSelectedState(activeSavedState || '');
                                     setStateSavedStatus(false);
                                 }}
                                 className={cn(
                                     "px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider border flex items-center justify-center gap-1.5 shrink-0 transition-all select-none outline-none font-sans cursor-pointer",
-                                    cooldownDaysRemaining > 0
+                                    isStateLocked
                                         ? "bg-white/5 text-text-secondary/30 border-transparent cursor-not-allowed opacity-40"
                                         : "bg-surface-container-high border-white/10 text-text-secondary hover:text-white hover:bg-surface-container-highest active:scale-95 shadow-sm"
                                 )}
                             >
-                                <span className="material-symbols-outlined text-[15px] font-bold">{cooldownDaysRemaining > 0 ? 'lock' : 'edit'}</span>
-                                <span>{cooldownDaysRemaining > 0 ? `Locked (${cooldownDaysRemaining}d)` : 'Change State'}</span>
+                                <span className="material-symbols-outlined text-[15px] font-bold">{isStateLocked ? 'lock' : 'edit'}</span>
+                                <span>{isStateLocked ? 'Locked' : 'Change State'}</span>
                             </button>
                         </div>
                     ) : (
@@ -371,14 +465,13 @@ export function AppPreferencesForm() {
                                     value={selectedState}
                                     onChange={(e) => {
                                         const newSt = e.target.value;
-                                        if (cooldownDaysRemaining > 0 && userState && userState !== newSt) {
-                                            setLookupError(`State change is limited to once per month. Next change available in ${cooldownDaysRemaining} day(s).`);
+                                        if (isStateLocked && activeSavedState && activeSavedState !== newSt) {
+                                            setLookupError(`Your state is locked for 6 months. You can change it again after ${formattedUnlockDate || 'the lock window ends'}.`);
                                             return;
                                         }
                                         setSelectedState(newSt);
-                                        if (newSt) setPendingState(newSt);
                                     }}
-                                    disabled={isSavingState || cooldownDaysRemaining > 0}
+                                    disabled={isSavingState || isStateLocked}
                                     className="w-full bg-white dark:bg-surface-container-low border border-white/10 dark:border-white/5 rounded-xl py-3 px-4 text-base font-bold text-text-primary focus:outline-none focus:border-primary-container cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                                 >
                                     <option value="" className="bg-white dark:bg-surface-container-low">Select your state / province</option>
@@ -388,10 +481,10 @@ export function AppPreferencesForm() {
                             <button
                                 type="button"
                                 onClick={() => {
-                                    if (cooldownDaysRemaining > 0 && userState && userState !== selectedState) return;
-                                    if (selectedState) setPendingState(selectedState);
+                                    if (isStateLocked && activeSavedState && activeSavedState !== selectedState) return;
+                                    if (selectedState) prospectiveUnlockLabelFor(selectedState);
                                 }}
-                                disabled={!selectedState || isSavingState || cooldownDaysRemaining > 0}
+                                disabled={!selectedState || isSavingState || isStateLocked}
                                 className="px-5 py-3 bg-primary-container hover:bg-primary-container/90 text-white font-black text-sm rounded-xl transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer shrink-0 w-full sm:w-auto font-sans uppercase tracking-wider select-none outline-none active:scale-95 shadow-md"
                             >
                                 <Save className="w-4 h-4" />
@@ -422,7 +515,7 @@ export function AppPreferencesForm() {
                                     <span className="material-symbols-outlined text-[22px] font-bold">warning</span>
                                 </div>
                                 <div>
-                                    <h3 className="font-black text-xl text-white tracking-tight uppercase text-sm">Confirm State Change</h3>
+                                    <h3 className="font-black text-xl text-white tracking-tight uppercase text-sm">Confirm State / Province</h3>
                                     <p className="text-sm text-text-secondary mt-0.5 font-medium">Save <strong className="text-white font-extrabold">{pendingState}</strong> to your network profile?</p>
                                 </div>
                             </div>
@@ -430,11 +523,16 @@ export function AppPreferencesForm() {
                             <div className="space-y-3 text-sm text-text-secondary leading-relaxed bg-[#1b1b1b] p-4 rounded-xl border border-white/5">
                                 <p className="flex items-start gap-2 text-text-primary font-bold">
                                     <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                                    <span>1 Month Cooldown: State changes are limited to once per month (30-day limit threshold protection).</span>
+                                    <span>
+                                        Once saved, your State / Province will be locked for 6 months
+                                        (until {pendingUnlockLabel || 'the 6-month window ends'}) to preserve regional civic
+                                        integrity. Are you sure you want to set your state to{' '}
+                                        <span className="text-white font-extrabold">{pendingState}</span>?
+                                    </span>
                                 </p>
                                 <p className="flex items-start gap-2 text-text-secondary font-medium">
                                     <span className="material-symbols-outlined text-primary-container text-[18px] shrink-0 mt-px font-bold">refresh</span>
-                                    <span>Selecting this state clears your previously saved street address, resolved city data parameters, and elective voting district boundaries.</span>
+                                    <span>Saving this state clears your previously saved street address, resolved city data parameters, and elective voting district boundaries.</span>
                                 </p>
                             </div>
 
@@ -443,7 +541,7 @@ export function AppPreferencesForm() {
                                     type="button"
                                     onClick={() => {
                                         setPendingState(null);
-                                        setSelectedState(userState || '');
+                                        setSelectedState(authUser?.state || authUser?.political_location?.state || '');
                                     }}
                                     className="px-5 py-2.5 rounded-xl border border-white/10 text-text-secondary hover:text-white hover:bg-white/5 font-bold transition-all cursor-pointer outline-none"
                                 >
@@ -483,18 +581,25 @@ export function AppPreferencesForm() {
                         <label className="text-xs font-extrabold text-text-secondary uppercase tracking-wider select-none">
                             Street Address <span className="text-text-secondary/60 font-normal lowercase">(optional)</span>
                         </label>
+                        {!canEditStreetAddress && (
+                            <p className="text-xs font-semibold text-amber-500 flex items-center gap-1.5">
+                                <span className="material-symbols-outlined text-[15px] font-bold">info</span>
+                                Select and save your State / Province above before entering a Street Address.
+                            </p>
+                        )}
                         <div className="flex flex-col sm:flex-row gap-3">
                             <input
                                 type="text"
                                 value={localStreetAddress}
                                 onChange={(e) => setLocalStreetAddress(e.target.value)}
-                                placeholder="e.g. 100 Congress Ave, Austin, TX"
-                                className="flex-1 bg-white dark:bg-surface-container-low border border-white/10 dark:border-white/5 rounded-xl py-3 px-4 text-base font-medium text-text-primary focus:outline-none focus:border-primary-container/60 transition-all placeholder:text-text-secondary/30"
+                                disabled={!canEditStreetAddress}
+                                placeholder={canEditStreetAddress ? "e.g. 100 Congress Ave, Austin, TX" : "Save your State / Province first"}
+                                className="flex-1 bg-white dark:bg-surface-container-low border border-white/10 dark:border-white/5 rounded-xl py-3 px-4 text-base font-medium text-text-primary focus:outline-none focus:border-primary-container/60 transition-all placeholder:text-text-secondary/30 disabled:opacity-40 disabled:cursor-not-allowed"
                             />
                             <button
                                 type="button"
                                 onClick={handleLookupBoundaries}
-                                disabled={isResolvingAddress || !localStreetAddress.trim()}
+                                disabled={!canEditStreetAddress || isResolvingAddress || !localStreetAddress.trim()}
                                 className="px-5 py-3 bg-surface-container-high hover:bg-surface-container-highest text-text-primary border border-white/10 dark:border-white/5 font-bold text-md rounded-xl transition-all disabled:opacity-40 flex items-center justify-center gap-2 cursor-pointer shrink-0 outline-none select-none active:scale-95 shadow-sm"
                             >
                                 {isResolvingAddress ? (
@@ -510,6 +615,17 @@ export function AppPreferencesForm() {
                                 )}
                             </button>
                         </div>
+                        {activeSavedState && (localStreetAddress || userCity || districtFederal || districtStateUpper || districtStateLower) && (
+                            <button
+                                type="button"
+                                onClick={handleResetStreetAddress}
+                                disabled={isResettingAddress}
+                                className="inline-flex w-fit items-center gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 px-4 py-2 text-xs font-bold text-rose-500 transition-colors hover:bg-rose-500/15 disabled:opacity-40"
+                            >
+                                <span className="material-symbols-outlined text-[16px] font-bold">delete_sweep</span>
+                                <span>{isResettingAddress ? 'Resetting...' : 'Reset Street Address & Boundaries'}</span>
+                            </button>
+                        )}
                         {lookupError && (
                             <p className="text-rose-400 text-xs font-semibold mt-1">{lookupError}</p>
                         )}

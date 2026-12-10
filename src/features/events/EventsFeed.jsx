@@ -39,7 +39,6 @@ export function EventsFeed({ navigate }) {
     const filterEventsMutation = useFilterEvents();
 
     // 🗺️ Location & Settings Selectors
-    const userState = useStore((state) => state.userState);
     const streetAddress = useStore((state) => state.streetAddress);
     const userCity = useStore((state) => state.userCity);
     const currentUser = useAuthStore((state) => state.user);
@@ -49,7 +48,6 @@ export function EventsFeed({ navigate }) {
         currentUser?.state?.trim() ||
         currentUser?.origin_state?.trim() ||
         currentUser?.political_location?.state?.trim() ||
-        userState?.trim() ||
         (currentUser?.location ? getEventState({ location: currentUser.location }) : null) ||
         ''
     );
@@ -89,7 +87,6 @@ export function EventsFeed({ navigate }) {
         (userLatitude !== undefined && userLatitude !== null)
     );
     const hasState = Boolean(detectedUserState);
-    const canAccessLocalizedFeatures = hasAddressOrCoords || hasState;
 
     const effectiveUserState = detectedUserState;
     const effectiveUserCity =
@@ -141,6 +138,7 @@ export function EventsFeed({ navigate }) {
     const [categoryFilter, setCategoryFilter] = useState(() => searchParams.get('category') || 'All');
     const [scopeFilter, setScopeFilter] = useState(() => searchParams.get('scope') || 'all');
     const showLocalAddressGate = scopeFilter === 'local' && !hasResolvedLocalGeography;
+    const showStateGate = scopeFilter === 'state' && !hasState;
     const [sortBy, setSortBy] = useState(() => searchParams.get('sort') || 'soonest');
     const [isSearchExpanded, setIsSearchExpanded] = useState(false);
 
@@ -234,7 +232,7 @@ export function EventsFeed({ navigate }) {
         const distVal = hasAddressOrCoords ? (newDistance !== undefined ? newDistance : selectedDistance) : null;
         const isTieredScope = scopeFilter === 'local' || scopeFilter === 'state';
         const stateVal = (isTieredScope && !hasAddressOrCoords && hasState)
-            ? (userState || currentUser?.state || currentUser?.origin_state)
+            ? (currentUser?.state || currentUser?.origin_state)
             : null;
 
         if (!dateStr && !distVal && !stateVal) {
@@ -549,22 +547,6 @@ export function EventsFeed({ navigate }) {
         toastTimeoutRef.current = setTimeout(() => setToastMessage(''), 3000);
     };
 
-    if (!canAccessLocalizedFeatures) {
-        return (
-            <div className="max-w-[700px] mx-auto my-16 p-8 bg-surface-container border border-black/10 dark:border-white/10 rounded-2xl text-center space-y-6">
-                <div className="w-16 h-16 rounded-2xl bg-primary-container/10 border border-primary-container/20 flex items-center justify-center mx-auto text-primary-container">
-                    <span className="material-symbols-outlined text-3xl">location_off</span>
-                </div>
-                <div className="space-y-2">
-                    <h2 className="text-2xl font-serif font-bold text-foreground tracking-tight">Events Access Restricted</h2>
-                    <p className="text-text-secondary text-sm">Please provide your State or Street Address in settings to unlock local event discovery.</p>
-                </div>
-                <button type="button" onClick={() => navigate('/settings?tab=index')} className="px-6 py-3 bg-primary-container text-white font-bold rounded-xl cursor-pointer border-none">
-                    Go to Settings
-                </button>
-            </div>
-        );
-    }
     return (
         <div className="p-4 bg-transparent">
             {/* 🥞 Toast Notice Banner Indicator Popup Overlay */}
@@ -949,7 +931,7 @@ export function EventsFeed({ navigate }) {
                             ) : hasState ? (
                                 <div className="flex items-center gap-1.5 bg-primary-container/5 border border-primary-container/10 px-3 py-2 rounded-xl text-xs font-bold text-primary-container font-mono">
                                     <MapPin className="w-3.5 h-3.5" />
-                                    <span>Regional Feed: {userState || currentUser?.state || currentUser?.origin_state}</span>
+                                    <span>Regional Feed: {effectiveUserState || currentUser?.state || currentUser?.origin_state}</span>
                                 </div>
                             ) : null}
 
@@ -990,7 +972,23 @@ export function EventsFeed({ navigate }) {
             {/* Events Grid Stream / Calendar Switching Section */}
             {viewMode === 'grid' && (
                 <>
-                    {showLocalAddressGate ? (
+                    {showStateGate ? (
+                        /* 🗺️ Location Gate: State / Province Verification Prompt */
+                        <div className="bg-card border border-border rounded-2xl p-10 sm:p-12 text-center shadow-sm select-none flex flex-col items-center gap-4">
+                            <span className="material-symbols-outlined text-5xl text-amber-500 mb-1">map</span>
+                            <h3 className="font-bold text-foreground text-xl">State / Province Not Set</h3>
+                            <p className="text-text-secondary text-sm max-w-md leading-relaxed">
+                                Please set your State / Province in Settings to view state-level events and civic gatherings.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/settings?tab=index')}
+                                className="mt-2 px-6 py-2.5 bg-primary-container text-white font-bold text-sm rounded-xl hover:brightness-110 transition-all cursor-pointer shadow-md border-none"
+                            >
+                                Set Your State in Settings
+                            </button>
+                        </div>
+                    ) : showLocalAddressGate ? (
                         /* 📍 Location Gate: Local Address Verification Prompt */
                         <div className="bg-card border border-border rounded-2xl p-10 sm:p-12 text-center shadow-sm select-none flex flex-col items-center gap-4">
                             <span className="material-symbols-outlined text-5xl text-amber-500 mb-1">location_off</span>
@@ -1063,7 +1061,23 @@ export function EventsFeed({ navigate }) {
                 </>
             )}
             {viewMode === 'calendar' && (
-                showLocalAddressGate ? (
+                showStateGate ? (
+                    /* 🗺️ Location Gate: State / Province Verification Prompt */
+                    <div className="bg-card border border-border rounded-2xl p-10 sm:p-12 text-center shadow-sm select-none flex flex-col items-center gap-4">
+                        <span className="material-symbols-outlined text-5xl text-amber-500 mb-1">map</span>
+                        <h3 className="font-bold text-foreground text-xl">State / Province Not Set</h3>
+                        <p className="text-text-secondary text-sm max-w-md leading-relaxed">
+                            Please set your State / Province in Settings to view state-level events and civic gatherings.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => navigate('/settings?tab=index')}
+                            className="mt-2 px-6 py-2.5 bg-primary-container text-white font-bold text-sm rounded-xl hover:brightness-110 transition-all cursor-pointer shadow-md border-none"
+                        >
+                            Set Your State in Settings
+                        </button>
+                    </div>
+                ) : showLocalAddressGate ? (
                     /* 📍 Location Gate: Local Address Verification Prompt */
                     <div className="bg-card border border-border rounded-2xl p-10 sm:p-12 text-center shadow-sm select-none flex flex-col items-center gap-4">
                         <span className="material-symbols-outlined text-5xl text-amber-500 mb-1">location_off</span>

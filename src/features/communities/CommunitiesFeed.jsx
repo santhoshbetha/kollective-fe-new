@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Virtuoso } from 'react-virtuoso';
@@ -10,6 +10,24 @@ import { usePostsStore } from '../../store/usePostsStore';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { processFeedPosts } from '../../utils/feedUtils';
 import { getFeedScrollTarget, clearFeedScrollTarget } from '../../utils/feedScrollManager';
+
+// 💀 Preserved pulse animation skeleton component
+const PostSkeleton = () => (
+    <div className="glass-card rounded-[16px] p-6 border border-white/5 animate-pulse flex flex-col gap-4">
+        <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-full bg-surface-container-highest/20"></div>
+            <div className="flex-1 space-y-2">
+                <div className="h-4 bg-surface-container-highest/20 rounded w-1/4"></div>
+                <div className="h-3 bg-surface-container-highest/10 rounded w-1/6"></div>
+            </div>
+        </div>
+        <div className="space-y-2 mt-2">
+            <div className="h-4 bg-surface-container-highest/20 rounded w-full"></div>
+            <div className="h-4 bg-surface-container-highest/20 rounded w-5/6"></div>
+        </div>
+        <div className="h-48 bg-surface-container-highest/10 rounded-xl mt-2"></div>
+    </div>
+);
 
 export function CommunitiesFeed({ countryName } = {}) {
     const navigate = useNavigate();
@@ -206,22 +224,6 @@ export function CommunitiesFeed({ countryName } = {}) {
     };
 
     // 💀 Preserved pulse animation skeleton component
-    const PostSkeleton = () => (
-        <div className="glass-card rounded-[16px] p-6 border border-white/5 animate-pulse flex flex-col gap-4">
-            <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-surface-container-highest/20"></div>
-                <div className="flex-1 space-y-2">
-                    <div className="h-4 bg-surface-container-highest/20 rounded w-1/4"></div>
-                    <div className="h-3 bg-surface-container-highest/10 rounded w-1/6"></div>
-                </div>
-            </div>
-            <div className="space-y-2 mt-2">
-                <div className="h-4 bg-surface-container-highest/20 rounded w-full"></div>
-                <div className="h-4 bg-surface-container-highest/20 rounded w-5/6"></div>
-            </div>
-            <div className="h-48 bg-surface-container-highest/10 rounded-xl mt-2"></div>
-        </div>
-    );
 
     if (status === 'pending') {
         return (
@@ -258,16 +260,16 @@ export function CommunitiesFeed({ countryName } = {}) {
                 {activeTab === 'State' && !userState ? (
                     <div className="glass-card rounded-[16px] p-12 text-center border border-white/5 bg-[#141414] flex flex-col items-center gap-4 my-2">
                         <span className="material-symbols-outlined text-5xl text-amber-500 mb-1">map</span>
-                        <h3 className="font-bold text-text-primary text-xl">State Location Not Set</h3>
+                        <h3 className="font-bold text-text-primary text-xl">State / Province Not Set</h3>
                         <p className="text-text-secondary text-sm max-w-md leading-relaxed">
-                            Please set your state location in settings to view state-level community updates and pulses.
+                            Please set your State / Province in Settings to view state-level community updates and pulses.
                         </p>
                         <button
                             type="button"
-                            onClick={() => navigate('/settings')}
+                            onClick={() => navigate('/settings?tab=index')}
                             className="mt-2 px-6 py-2.5 bg-primary-container text-white font-bold text-sm rounded-xl hover:brightness-110 transition-all cursor-pointer shadow-md border-none"
                         >
-                            Set State in Settings
+                            Set Your State in Settings
                         </button>
                     </div>
                 ) : activeTab === 'Local' && !userStreetAddress ? (
