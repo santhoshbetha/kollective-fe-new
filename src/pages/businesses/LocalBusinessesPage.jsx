@@ -8,6 +8,7 @@ import { ProposalsFeed } from '../../features/businesses/ProposalsFeed';
 import { useBusinessesQuery } from '../../features/businesses/useBusinessesFeature';
 import { useProposalsQuery } from '../../features/businesses/useProposalsFeature';
 import { isItemInScope } from '../../utils/geoUtils';
+import { deriveLocalAccess } from '../../utils/localAccess';
 import { PostAdModal } from '../../components/modals/PostAdModal';
 import { Filter, ChevronDown, Search, X, MapPin, Star, CheckCircle2, Compass } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -64,7 +65,6 @@ export const LocalBusinessesPage = () => {
     // 🗺️ Location Selectors
     const userState = useStore((state) => state.userState);
     const setUserState = useStore((state) => state.setUserState);
-    const streetAddress = useStore((state) => state.streetAddress);
     const currentUser = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
     const isOrg = activeAccount?.type === 'organization';
@@ -119,9 +119,9 @@ export const LocalBusinessesPage = () => {
         return null;
     }, [browserCoords, currentUser]);
 
-    const hasAddressOrCoords = Boolean((streetAddress && streetAddress.trim()) || currentUser?.street_address || userCoords?.latitude);
-    const hasState = Boolean(effectiveUserState);
-    const canAccessBusinesses = hasAddressOrCoords || hasState;
+    const { canAccessLocalCommerce: canAccessBusinesses } = deriveLocalAccess({
+        user: currentUser
+    });
 
     // Local businesses and co-op proposals are strictly local to the user's
     // city / local constituencies.
@@ -202,7 +202,7 @@ export const LocalBusinessesPage = () => {
                 <div className="space-y-2">
                     <h2 className="text-2xl font-serif font-bold text-foreground tracking-tight">Local Businesses Access Restricted</h2>
                     <p className="text-text-secondary text-sm leading-relaxed max-w-md mx-auto">
-                        To discover local businesses and proposals in your neighborhood, please opt-in and provide either your <span className="font-bold text-text-primary">State / Province</span> or <span className="font-bold text-text-primary">Street Address</span> in your Account Settings.
+                        To discover local businesses and proposals in your neighborhood, please opt-in and provide both your <span className="font-bold text-text-primary">State / Province</span> and <span className="font-bold text-text-primary">Street Address</span> in your Account Settings.
                     </p>
                 </div>
                 <button

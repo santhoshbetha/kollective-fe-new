@@ -23,6 +23,26 @@ const getInitialTheme = () => {
   return initial;
 };
 
+// Location identity is account-scoped profile data. It must never be restored
+// from disk, or a stale value (e.g. "TX" saved by a previous session) would
+// unlock Local Businesses / Classifieds for a user whose profile has no state.
+export const PERSISTED_LOCATION_KEYS = [
+  'userState',
+  'stateUpdatedAt',
+  'streetAddress',
+  'userCity',
+  'districtFederal',
+  'districtStateLower',
+  'districtStateUpper'
+];
+
+export const stripPersistedLocationState = (persisted) => {
+  if (!persisted || typeof persisted !== 'object') return {};
+  const next = { ...persisted };
+  PERSISTED_LOCATION_KEYS.forEach((key) => delete next[key]);
+  return next;
+};
+
 export const useStore = create(
   persist(
     immer((set) => ({
@@ -150,13 +170,21 @@ export const useStore = create(
       // =========================================================================
       politicalOptIn: false,
       politicalCountry: 'US', // 'US' | 'CA' | 'GB' | 'IN' | 'MX' | 'AR' | 'BR' | 'CO' | 'CL' | 'VE' | 'PE' | 'EC' | 'UY' | 'PY' | 'BO' | 'HN' | 'NI' | 'CR' | 'PA' | 'DO' | 'PR'
-      userState: import.meta.env.DEV ? 'CA' : '',
+      userState: '',
       stateUpdatedAt: null,
-      streetAddress: import.meta.env.DEV ? '123 Market St' : '',
-      userCity: import.meta.env.DEV ? 'San Francisco' : '',
+      streetAddress: '',
+      userCity: '',
       districtFederal: '',
       districtStateLower: '',
       districtStateUpper: '',
+
+      // Clears all account-scoped location mirrors. Called on logout and
+      // whenever the authenticated identity changes.
+      resetLocationAccess: () => set((state) => {
+        PERSISTED_LOCATION_KEYS.forEach((key) => {
+          state[key] = key === 'stateUpdatedAt' ? null : '';
+        });
+      }),
 
       setUserState: (userState) => set((state) => {
         state.userState = userState;
@@ -201,6 +229,11 @@ export const useStore = create(
     {
       name: 'kollective-app-state-matrix',
       storage: createJSONStorage(() => localStorage),
+      version: 2,
+
+      // Drop location keys persisted by older builds so they can never unlock
+      // location-gated features after logout / account switching.
+      migrate: (persisted) => stripPersistedLocationState(persisted),
 
       // 🎯 Select exactly what keys cross the storage matrix down into local storage disk blocks
       partialize: (state) => ({
@@ -209,14 +242,7 @@ export const useStore = create(
         homeFeedTab: state.homeFeedTab,
         communitiesTab: state.communitiesTab,
         politicalOptIn: state.politicalOptIn,
-        politicalCountry: state.politicalCountry,
-        userState: state.userState,
-        stateUpdatedAt: state.stateUpdatedAt,
-        streetAddress: state.streetAddress,
-        userCity: state.userCity,
-        districtFederal: state.districtFederal,
-        districtStateLower: state.districtStateLower,
-        districtStateUpper: state.districtStateUpper
+        politicalCountry: state.politicalCountry
       }),
     }
   )

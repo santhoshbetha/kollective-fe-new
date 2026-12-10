@@ -3,9 +3,9 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { VirtuosoGrid } from 'react-virtuoso';
 import { PostAdModal } from '../components/modals/PostAdModal';
-import { useStore } from '../store/useStore';
 import { useAuthStore } from '../store/auth/useAuthStore';
 import { apiFetch } from '../api/apiClient';
+import { deriveLocalAccess } from '../utils/localAccess';
 import {
     ArrowLeft,
     Search,
@@ -153,14 +153,12 @@ export const ClassifiedsDirectoryPage = () => {
     const [selectedAd, setSelectedAd] = useState(null);
 
     // 🗺️ Location Selectors Mapping Store Channels
-    const userState = useStore((state) => state.userState);
-    const streetAddress = useStore((state) => state.streetAddress);
     const currentUser = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
 
-    const hasAddressOrCoords = Boolean((streetAddress && streetAddress.trim()) || currentUser?.street_address || currentUser?.latitude);
-    const hasState = Boolean((userState && userState.trim()) || currentUser?.state || currentUser?.origin_state);
-    const canAccessClassifieds = hasAddressOrCoords || hasState || activeAccount?.type === 'organization' || Boolean(currentUser);
+    const { canAccessLocalCommerce: canAccessClassifieds } = deriveLocalAccess({
+        user: currentUser
+    });
 
     const isOrg = activeAccount?.type === 'organization';
     const isOrgNonAdmin = isOrg && !['admin', 'owner', 'lead_organizer'].includes(activeAccount?.role?.toLowerCase());
@@ -256,7 +254,7 @@ export const ClassifiedsDirectoryPage = () => {
                 <div className="space-y-2">
                     <h2 className="text-2xl font-black text-[#2c221a] dark:text-[#e8e4d9] tracking-tight">Local Classifieds Access Restricted</h2>
                     <p className="text-[#6e5d4f] dark:text-[#a8a090] text-sm leading-relaxed max-w-md mx-auto font-sans font-medium">
-                        To discover local classified advertisements in your neighborhood, please opt-in and provide either your <span className="font-bold text-[#2c221a] dark:text-[#e8e4d9]">State / Province</span> or <span className="font-bold text-[#2c221a] dark:text-[#e8e4d9]">Street Address</span> in your Account Settings.
+                        To discover local classified advertisements in your neighborhood, please opt-in and provide both your <span className="font-bold text-[#2c221a] dark:text-[#e8e4d9]">State / Province</span> and <span className="font-bold text-[#2c221a] dark:text-[#e8e4d9]">Street Address</span> in your Account Settings.
                     </p>
                 </div>
                 <button
