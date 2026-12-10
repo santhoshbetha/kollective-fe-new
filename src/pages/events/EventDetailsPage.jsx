@@ -20,13 +20,13 @@ export const EventDetailsPage = () => {
   const location = useLocation();
 
   const handleBackToEvents = () => {
-    if (typeof window !== 'undefined' && (window.history.state?.idx ?? 0) > 0) {
-      navigate(-1);
+    if (location.state?.returnTo) {
+      navigate(location.state.returnTo);
       return;
     }
 
     const fallbackView = location.state?.fromView === 'calendar' ? 'calendar' : 'grid';
-    navigate(location.state?.returnTo || `/events?view=${fallbackView}`);
+    navigate(`/events?view=${fallbackView}`);
   };
 
   const currentUser = useAuthStore((state) => state.user);
@@ -301,7 +301,7 @@ export const EventDetailsPage = () => {
           <button
             type="button"
             data-testid="edit-event-btn"
-            onClick={() => navigate(`/events/${eventId}/edit`)}
+            onClick={() => navigate(`/events/${eventId}/edit`, { state: location.state })}
             className="flex items-center gap-1.5 px-4 py-2 bg-primary-container text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:brightness-110 active:scale-95 transition-all cursor-pointer border-none shadow-md shadow-primary-container/20"
           >
             <span className="material-symbols-outlined text-sm">edit</span>
@@ -524,7 +524,7 @@ export const EventDetailsPage = () => {
                   <button
                     type="button"
                     data-testid="edit-event-action-btn"
-                    onClick={() => navigate(`/events/${eventId}/edit`)}
+                    onClick={() => navigate(`/events/${eventId}/edit`, { state: location.state })}
                     className="p-3 bg-primary-container/10 hover:bg-primary-container/20 text-primary-container rounded-xl border border-primary-container/30 transition-all cursor-pointer flex items-center gap-1.5 font-bold text-xs"
                     title="Edit Event"
                   >

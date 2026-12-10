@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import React from 'react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EventDetailsPage } from '../../pages/events/EventDetailsPage';
 import { EditEventPage } from '../../pages/events/EditEventPage';
 
 let mockAuthUser = { id: 'usr-alice-1', username: 'alice' };
+let mockUpdateMutateAsync = vi.fn();
 let mockEventData = {
     id: 'event-101',
     created_by: 'usr-alice-1',
@@ -41,6 +41,7 @@ vi.mock('../../features/events/useEventsFeature', () => ({
     })),
     useUpdateEvent: vi.fn(() => ({
         mutate: vi.fn(),
+        mutateAsync: mockUpdateMutateAsync,
         isPending: false,
     })),
     useToggleEventInterest: vi.fn(() => ({
@@ -83,6 +84,7 @@ describe('Event Editing Feature Test Suite', () => {
             defaultOptions: { queries: { retry: false } },
         });
         mockAuthUser = { id: 'usr-alice-1', username: 'alice' };
+        mockUpdateMutateAsync = vi.fn().mockResolvedValue({});
     });
 
     it('renders Edit Event button on EventDetailsPage for the organizer', () => {
@@ -135,6 +137,75 @@ describe('Event Editing Feature Test Suite', () => {
         expect(screen.getByTestId('event-location-input')).toHaveValue('Austin Public Library');
         expect(screen.getByTestId('event-capacity-input')).toHaveValue(100);
         expect(screen.getByTestId('event-submit-btn')).toBeInTheDocument();
+    });
+
+    it('falls back to the category banner when the event has no uploaded image', () => {
+        render(
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter initialEntries={['/events/event-101/edit']}>
+                    <Routes>
+                        <Route path="/events/:id/edit" element={<EditEventPage />} />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>
+        );
+
+        expect(screen.queryByAltText('Event Cover Preview')).not.toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Decentralized Web Summit' })).toBeInTheDocument();
+    });
+
+    it('blocks saving when the end time is before the start time', async () => {
+        render(
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter initialEntries={['/events/event-101/edit']}>
+                    <Routes>
+                        <Route path="/events/:id/edit" element={<EditEventPage />} />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>
+        );
+
+        fireEvent.click(screen.getByTestId('end-time-trigger'));
+        fireEvent.click(await screen.findByText('12:00 AM'));
+        fireEvent.click(screen.getByTestId('event-submit-btn'));
+
+        expect(await screen.findByTestId('event-schedule-error')).toHaveTextContent(
+            /End date\/time must be after the start date\/time/i
+        );
+        expect(mockUpdateMutateAsync).not.toHaveBeenCalled();
+    });
+
+    it('submits updated event data through the update mutation', async () => {
+        const futureStart = new Date(Date.now() + 7 * 86400000);
+        futureStart.setMinutes(0, 0, 0);
+        const futureEnd = new Date(futureStart.getTime() + 3 * 3600000);
+
+        mockEventData = {
+            ...mockEventData,
+            start_time: futureStart.toISOString(),
+            end_time: futureEnd.toISOString(),
+        };
+
+        render(
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter initialEntries={['/events/event-101/edit']}>
+                    <Routes>
+                        <Route path="/events/:id/edit" element={<EditEventPage />} />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>
+        );
+
+        fireEvent.click(screen.getByTestId('event-submit-btn'));
+
+        await waitFor(() => expect(mockUpdateMutateAsync).toHaveBeenCalled());
+
+        const payload = mockUpdateMutateAsync.mock.calls[0][0];
+        expect(payload.title).toBe('Decentralized Web Summit');
+        expect(payload.description).toBe(
+            'A deep dive into distributed systems and local governance.'
+        );
+        expect(payload.location_name).toBe('Austin Public Library');
     });
 
     it('displays Authorization Restricted notice on EditEventPage for non-organizers', () => {

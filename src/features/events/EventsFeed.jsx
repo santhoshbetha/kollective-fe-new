@@ -136,7 +136,9 @@ export function EventsFeed({ navigate }) {
     const [locationQuery, setLocationQuery] = useState(() => searchParams.get('loc') || '');
     const [formatFilter, setFormatFilter] = useState(() => searchParams.get('format') || 'All Events');
     const [categoryFilter, setCategoryFilter] = useState(() => searchParams.get('category') || 'All');
-    const [scopeFilter, setScopeFilter] = useState(() => searchParams.get('scope') || 'all');
+    const [scopeFilter, setScopeFilter] = useState(
+        () => searchParams.get('tab') || searchParams.get('scope') || 'all'
+    );
     const showLocalAddressGate = scopeFilter === 'local' && !hasResolvedLocalGeography;
     const showStateGate = scopeFilter === 'state' && !hasState;
     const [sortBy, setSortBy] = useState(() => searchParams.get('sort') || 'soonest');
@@ -193,7 +195,8 @@ export function EventsFeed({ navigate }) {
             else next.delete(key);
         };
 
-        setOrDelete('scope', scopeFilter, 'all');
+        setOrDelete('tab', scopeFilter, 'all');
+        next.delete('scope');
         setOrDelete('category', categoryFilter, 'All');
         setOrDelete('sort', sortBy, 'soonest');
         setOrDelete('format', formatFilter, 'All Events');
@@ -218,7 +221,7 @@ export function EventsFeed({ navigate }) {
     const buildReturnTo = () => {
         const params = new URLSearchParams();
         params.set('view', viewMode);
-        if (scopeFilter && scopeFilter !== 'all') params.set('scope', scopeFilter);
+        if (scopeFilter && scopeFilter !== 'all') params.set('tab', scopeFilter);
         if (categoryFilter && categoryFilter !== 'All') params.set('category', categoryFilter);
         if (sortBy && sortBy !== 'soonest') params.set('sort', sortBy);
         if (formatFilter && formatFilter !== 'All Events') params.set('format', formatFilter);
@@ -1038,6 +1041,7 @@ export function EventsFeed({ navigate }) {
                                     <div className="h-full animate-in fade-in duration-150">
                                         <EventCard
                                             event={event}
+                                            returnTo={buildReturnTo()}
                                             onInterestToggle={handleInterestToggle}
                                             isPending={interestMutation.isPending}
                                         />

@@ -4,10 +4,30 @@ import { useToggleEventInterest } from '../../features/events/useEventsFeature';
 import { getDisplayLocation } from '../../utils/eventUtils';
 import { CategoryGraphic } from '../../components/CategoryGraphic';
 
-export const EventCard = ({ event, onInterestToggle, isPending }) => {
+const PLACEHOLDER_EVENT_BANNERS = new Set([
+    'https://r2.dev',
+    'https://r2.dev/',
+    'https://media.kollective.app',
+    'https://media.kollective.app/',
+    '/default-banner-bg.jpg'
+]);
+
+const isUsableEventBanner = (url) => {
+    if (typeof url !== 'string') return false;
+    const trimmed = url.trim();
+    if (!trimmed) return false;
+    if (['null', 'undefined'].includes(trimmed.toLowerCase())) return false;
+    return !PLACEHOLDER_EVENT_BANNERS.has(trimmed);
+};
+
+export const EventCard = ({ event, onInterestToggle, isPending, returnTo }) => {
     const defaultToggleInterest = useToggleEventInterest();
     const navigate = useNavigate();
     const [imgError, setImgError] = useState(false);
+
+    const handleOpenEvent = () => {
+        navigate(`/events/${event?.id}`, returnTo ? { state: { returnTo } } : undefined);
+    };
 
     const handleInterestClick = (e) => {
         e.stopPropagation();
@@ -22,11 +42,11 @@ export const EventCard = ({ event, onInterestToggle, isPending }) => {
     const displayLocation = getDisplayLocation(event?.location, event);
 
     const eventImageUrl = event?.image || event?.cover_image_url || event?.banner_url;
-    const hasValidImage = eventImageUrl && !imgError;
+    const hasValidImage = isUsableEventBanner(eventImageUrl) && !imgError;
 
     return (
         <article
-            onClick={() => navigate(`/events/${event?.id}`)}
+            onClick={handleOpenEvent}
             className="event-card group bg-card border border-border rounded-2xl shadow-none dark:shadow-sm hover:border-primary/40 dark:hover:shadow-md transition-all duration-200 overflow-hidden cursor-pointer flex flex-col justify-between h-full"
         >
             <div>
