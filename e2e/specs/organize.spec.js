@@ -142,6 +142,8 @@ test.describe.serial('Organize Actions Feature Lifecycle', () => {
         await expect(page.getByTestId('action-location')).toBeVisible();
         await expect(page.getByTestId('action-description')).toBeVisible();
         await expect(page.getByTestId('action-description')).not.toBeEmpty();
+        await expect(page.getByTestId('action-organizer-avatar')).toBeVisible();
+        await expect(page.getByTestId('action-roster-avatar')).toBeVisible();
 
         // Verify back button cleanly navigates back to Organize directory
         const backBtn = page.getByTestId('back-to-organize-btn');

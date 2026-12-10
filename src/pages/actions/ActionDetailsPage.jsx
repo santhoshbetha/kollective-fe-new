@@ -12,6 +12,7 @@ import {
 } from '../../features/events/useEventsFeature';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { UserHoverCard } from '../../components/accounts/UserHoverCard';
+import { UserAvatar } from '../../components/accounts/UserAvatar';
 import { RoleBadge } from '../../components/accounts/RoleBadge';
 import { getOrganizerName } from '../../utils/eventUtils';
 import { cn } from '@/lib/utils';
@@ -78,11 +79,11 @@ function DiscussionComment({ comment, depth = 0, onReply, onLike, likePending })
     <div className={cn('space-y-2', depth > 0 && 'ml-3 sm:ml-5 border-l border-border pl-3 sm:pl-4')}>
       <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
         <div className="flex items-start gap-2.5">
-          <img
-            src={author.avatar_url || '/default-avatar.jpg'}
-            alt=""
-            className="w-8 h-8 rounded-full object-cover border border-border shrink-0"
-            onError={(e) => { e.target.onerror = null; e.target.src = '/default-avatar.jpg'; }}
+          <UserAvatar
+            user={author}
+            name={getOrganizerName(author)}
+            className="w-8 h-8"
+            showStatus={false}
           />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -381,6 +382,14 @@ export const ActionDetailsPage = () => {
 
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-text-secondary">
           <span>Initiated by</span>
+          <span data-testid="action-organizer-avatar">
+            <UserAvatar
+              user={author}
+              name={getOrganizerName(author)}
+              className="w-7 h-7"
+              showStatus={false}
+            />
+          </span>
           <UserHoverCard author={author}>
             <span data-testid="action-organizer" className="text-primary-container font-bold hover:underline cursor-pointer">
               {getOrganizerName(author)}
@@ -539,12 +548,14 @@ export const ActionDetailsPage = () => {
               Organizer Roster
             </h3>
             <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-container-low p-3">
-              <img
-                src={author?.avatar_url || author?.avatar || '/default-avatar.jpg'}
-                alt=""
-                className="w-10 h-10 rounded-full object-cover border border-border shrink-0"
-                onError={(e) => { e.target.onerror = null; e.target.src = '/default-avatar.jpg'; }}
-              />
+              <span data-testid="action-roster-avatar">
+                <UserAvatar
+                  user={author}
+                  name={getOrganizerName(author)}
+                  className="w-10 h-10"
+                  showStatus={false}
+                />
+              </span>
               <div className="min-w-0">
                 <p className="text-base font-black text-text-primary truncate">{getOrganizerName(author)}</p>
                 <p className="text-xs text-text-secondary truncate">
