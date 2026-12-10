@@ -5,7 +5,7 @@ import { BusinessCard } from './BusinessCard';
 import { LocalBusinessesPage } from '../../pages/businesses/LocalBusinessesPage';
 
 // ── Providers / data mocks ────────────────────────────────────────────────────
-const storeState = vi.hoisted(() => ({ userState: 'TX', setUserState: vi.fn() }));
+const storeState = vi.hoisted(() => ({ userState: 'TX', streetAddress: '', setUserState: vi.fn() }));
 
 vi.mock('../../store/useStore', () => ({
     useStore: (selector) => selector(storeState)
@@ -138,10 +138,12 @@ describe('Business & Proposal Navigation Regressions', () => {
 
         afterEach(() => {
             storeState.userState = 'TX';
+            storeState.streetAddress = '';
             authState.user = { ...authState.user, state: 'TX', street_address: '100 Congress Ave' };
         });
 
-        it('hides the directory when the street address is missing even if state is set', () => {
+        it('hides the directory when the profile street address is missing, even if a stale store address exists', () => {
+            storeState.streetAddress = '123 Market St';
             authState.user = { ...authState.user, street_address: '' };
 
             renderPage();
@@ -150,8 +152,8 @@ describe('Business & Proposal Navigation Regressions', () => {
             expect(screen.queryByTestId('businesses-feed')).not.toBeInTheDocument();
         });
 
-        it('hides the directory when the state is missing even if a street address is set', () => {
-            storeState.userState = '';
+        it('hides the directory when the profile state is missing, even if the store still says TX', () => {
+            storeState.userState = 'TX';
             authState.user = { ...authState.user, state: '' };
 
             renderPage();

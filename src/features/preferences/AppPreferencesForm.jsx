@@ -265,6 +265,13 @@ export function AppPreferencesForm() {
                 stateUpper: result.districtStateUpper,
                 stateLower: result.districtStateLower
             });
+            // Mirror the resolved address onto the authenticated profile so the
+            // access gates (profile-driven) open immediately, without a reload.
+            updateActiveProfile({
+                street_address: result.address,
+                city_name: result.city,
+                state: result.state || selectedState
+            });
             if (selectedState !== result.state && result.state) {
                 setUserState(result.state);
                 setSelectedState(result.state);
@@ -572,7 +579,7 @@ export function AppPreferencesForm() {
                                 Optional: Add Street Address for Local Features &amp; Boundaries
                             </p>
                             <p className="text-text-secondary text-md font-medium leading-relaxed">
-                                Adding your street address is optional. Providing it allows our backend to automatically resolve your exact city and political voting districts, granting you access to location-based posts, local business directory, and community classifieds.
+                                Adding your street address is optional. It is required, together with your State / Province, to unlock the local business directory and community classifieds. Providing it also lets our backend automatically resolve your exact city and political voting districts.
                             </p>
                         </div>
                     </div>
@@ -631,7 +638,7 @@ export function AppPreferencesForm() {
                         )}
                     </div>
                     {/* Display Resolved Backend Boundaries & Unlocked Access privilege cards */}
-                    {(userCity || districtFederal) && (
+                    {(activeSavedState && authUser?.street_address && (userCity || districtFederal)) && (
                         <div className="p-4 bg-card dark:bg-[#0c1017] border border-border dark:border-white/10 rounded-xl space-y-3 mt-2 animate-in fade-in duration-200">
                             <div className="flex items-center justify-between border-b border-border dark:border-white/5 pb-2 select-none">
                                 <div className="flex items-center gap-2">

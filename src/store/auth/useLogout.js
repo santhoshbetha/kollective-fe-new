@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from './useAuthStore';
+import { useStore } from '../useStore';
 import { useTimelineBufferStore } from '../useTimelineBufferStore';
 import { apiFetch } from '../../api/apiClient';
 
@@ -24,12 +25,15 @@ export function useLogout() {
         logoutTimerRef.current = setTimeout(async () => {
             try {
                 await apiFetch('/api/users/logout', { method: 'DELETE' });
-            } catch (e) {
+            } catch {
                 // Silently continue client-side cleanup even if server request fails
             }
 
             // 1. Clear layout arrays and pending server streams
             clearBuffer();
+
+            // Never let one account's saved location leak into the next session.
+            useStore.getState().resetLocationAccess?.();
 
             // 2. Clear state, which causes useTimelineSocket's cleanup to run and disconnect the socket
             clearSession();

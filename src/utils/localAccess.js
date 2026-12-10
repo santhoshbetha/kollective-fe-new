@@ -2,16 +2,20 @@
 
 /**
  * Local commerce (Local Businesses + Classifieds) requires BOTH a state and a
- * street address on the current identity. A state alone or a coordinate alone
- * is not enough to unlock hyper-local directories.
+ * street address saved on the authenticated profile.
+ *
+ * Only the profile is trusted here. Persisted UI/store drafts (and coordinates)
+ * must never unlock these directories: a stale localStorage value from a
+ * previous session previously leaked access to users whose profile had no
+ * state/address.
  */
-export function deriveLocalAccess({ user, userState, streetAddress } = {}) {
-    const address = String(streetAddress || user?.street_address || '').trim();
-    const state = String(userState || user?.state || user?.origin_state || '').trim();
+export function deriveLocalAccess({ user } = {}) {
+    const hasStreetAddress = String(user?.street_address || '').trim().length > 0;
+    const hasState = String(user?.state || '').trim().length > 0;
 
     return {
-        hasStreetAddress: address.length > 0,
-        hasState: state.length > 0,
-        canAccessLocalCommerce: address.length > 0 && state.length > 0,
+        hasStreetAddress,
+        hasState,
+        canAccessLocalCommerce: hasStreetAddress && hasState,
     };
 }

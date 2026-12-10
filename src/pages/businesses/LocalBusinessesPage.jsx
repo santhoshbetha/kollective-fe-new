@@ -65,7 +65,6 @@ export const LocalBusinessesPage = () => {
     // 🗺️ Location Selectors
     const userState = useStore((state) => state.userState);
     const setUserState = useStore((state) => state.setUserState);
-    const streetAddress = useStore((state) => state.streetAddress);
     const currentUser = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
     const isOrg = activeAccount?.type === 'organization';
@@ -121,9 +120,7 @@ export const LocalBusinessesPage = () => {
     }, [browserCoords, currentUser]);
 
     const { canAccessLocalCommerce: canAccessBusinesses } = deriveLocalAccess({
-        user: currentUser,
-        userState: effectiveUserState,
-        streetAddress
+        user: currentUser
     });
 
     // Local businesses and co-op proposals are strictly local to the user's

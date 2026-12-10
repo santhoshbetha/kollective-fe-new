@@ -3,7 +3,6 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { VirtuosoGrid } from 'react-virtuoso';
 import { PostAdModal } from '../components/modals/PostAdModal';
-import { useStore } from '../store/useStore';
 import { useAuthStore } from '../store/auth/useAuthStore';
 import { apiFetch } from '../api/apiClient';
 import { deriveLocalAccess } from '../utils/localAccess';
@@ -154,15 +153,11 @@ export const ClassifiedsDirectoryPage = () => {
     const [selectedAd, setSelectedAd] = useState(null);
 
     // 🗺️ Location Selectors Mapping Store Channels
-    const userState = useStore((state) => state.userState);
-    const streetAddress = useStore((state) => state.streetAddress);
     const currentUser = useAuthStore((state) => state.user);
     const activeAccount = useAuthStore((state) => state.activeAccount);
 
     const { canAccessLocalCommerce: canAccessClassifieds } = deriveLocalAccess({
-        user: currentUser,
-        userState,
-        streetAddress
+        user: currentUser
     });
 
     const isOrg = activeAccount?.type === 'organization';
