@@ -48,8 +48,6 @@ export const DEFAULT_MOCK_USER = {
     name: 'Julian Thorne1',
     username: 'j_thorne',
     handle: '@j_thorne',
-    state: 'CA',
-    street_address: '123 Market St',
     avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDDkj_L45i8SmnUNelsTSM7xt_t_GV39eYINp6PEQVVLlXUxSvJaNjQYzESvNDMuqrIwONlm6hWBLqOoS8riEyh-1rKUOHRC9C0nsco1tez2QwPMohMyfQvIRlEG3LSpzE_csuDr2MokaO0fyDbrBtLG8zyRK0UE4YoMGHfKU7mmL9pHuChnByhBWfv5g3nPIU3ijvm7g9FXRvV2fzc5TP7CmY_3iFzk73u23dxjIYRKOVsoB-DnXNeLelemr06EtW5rrGyER3EA6c',
     email: 'j_thorne@kollective.social',
     role: 'root_admin',
@@ -85,6 +83,21 @@ export const DEFAULT_MOCK_USER = {
 };
 
 const EXPLICIT_LOGOUT_KEY = 'kollective_explicit_logout';
+
+// Older dev builds injected these mock values into real signed-in users,
+// which unlocked location-only features without a saved address. They are
+// never valid persisted identity, so hydration strips them.
+export const LEGACY_INJECTED_MOCK_LOCATION = {
+    state: 'CA',
+    streetAddress: '123 Market St'
+};
+
+export const isLegacyInjectedMockLocation = (user) =>
+    Boolean(
+        user &&
+        String(user.state || '').trim().toUpperCase() === LEGACY_INJECTED_MOCK_LOCATION.state &&
+        String(user.street_address || '').trim() === LEGACY_INJECTED_MOCK_LOCATION.streetAddress
+    );
 
 const getInitialAuthState = () => {
     if (typeof localStorage === 'undefined') {
@@ -395,12 +408,26 @@ export const useAuthStore = create(
                             };
                         }
 
-                        if (isDev && currentState.user && !currentState.user.state) {
-                            updates.user = {
-                                ...(updates.user || currentState.user),
-                                state: DEFAULT_MOCK_USER.state,
-                                street_address: (updates.user || currentState.user).street_address || DEFAULT_MOCK_USER.street_address
+                        const targetUserForCleanup = updates.user || currentState.user;
+                        if (isLegacyInjectedMockLocation(targetUserForCleanup)) {
+                            const cleaned = {
+                                ...targetUserForCleanup,
+                                state: null,
+                                street_address: null
                             };
+                            updates.user = cleaned;
+                            updates.activeAccount =
+                                currentState.activeAccount?.type === 'organization'
+                                    ? currentState.activeAccount
+                                    : buildPersonalAccount(cleaned);
+
+                            if (typeof localStorage !== 'undefined') {
+                                try {
+                                    localStorage.setItem('auth_user', JSON.stringify(cleaned));
+                                } catch {
+                                    // Ignore storage failures.
+                                }
+                            }
                         }
 
                         // Base determination targeting sub-profile resolution layers
