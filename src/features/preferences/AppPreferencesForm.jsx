@@ -632,35 +632,35 @@ export function AppPreferencesForm() {
                     </div>
                     {/* Display Resolved Backend Boundaries & Unlocked Access privilege cards */}
                     {(userCity || districtFederal) && (
-                        <div className="p-4 bg-[#141414] dark:bg-[#0c1017] border border-white/10 rounded-xl space-y-3 mt-2 animate-in fade-in duration-200">
-                            <div className="flex items-center justify-between border-b border-white/5 pb-2 select-none">
+                        <div className="p-4 bg-card dark:bg-[#0c1017] border border-border dark:border-white/10 rounded-xl space-y-3 mt-2 animate-in fade-in duration-200">
+                            <div className="flex items-center justify-between border-b border-border dark:border-white/5 pb-2 select-none">
                                 <div className="flex items-center gap-2">
-                                    <span className="material-symbols-outlined text-emerald-400 text-[18px] font-bold">verified</span>
-                                    <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400 font-mono">
+                                    <span className="material-symbols-outlined text-emerald-600 dark:text-emerald-400 text-[18px] font-bold">verified</span>
+                                    <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-mono">
                                         Resolved Backend Boundaries
                                     </span>
                                 </div>
-                                <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">BE Synchronized</span>
+                                <span className="text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">BE Synchronized</span>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-sans select-none">
-                                <div className="p-3 bg-black/20 dark:bg-black/40 border border-white/5 rounded-lg text-left">
-                                    <span className="text-text-secondary block font-bold text-[10px] uppercase mb-0.5 tracking-wider">Resolved City</span>
-                                    <span className="font-extrabold text-text-primary text-sm tracking-tight flex items-center gap-1">📍 {userCity || 'Not resolved'}</span>
+                                <div className="p-3 bg-muted/50 dark:bg-black/40 border border-border dark:border-white/5 rounded-lg text-left">
+                                    <span className="text-muted-foreground block font-bold text-[10px] uppercase mb-0.5 tracking-wider">Resolved City</span>
+                                    <span className="font-extrabold text-foreground text-sm tracking-tight flex items-center gap-1">📍 {userCity || 'Not resolved'}</span>
                                 </div>
-                                <div className="p-3 bg-black/20 dark:bg-black/40 border border-white/5 rounded-lg text-left">
-                                    <span className="text-text-secondary block font-bold text-[10px] uppercase mb-0.5 tracking-wider">{districtLabels.federal || 'Federal District'}</span>
-                                    <span className="font-extrabold text-text-primary text-sm tracking-tight flex items-center gap-1"> 🏛️ {districtFederal || 'Not resolved'}</span>
+                                <div className="p-3 bg-muted/50 dark:bg-black/40 border border-border dark:border-white/5 rounded-lg text-left">
+                                    <span className="text-muted-foreground block font-bold text-[10px] uppercase mb-0.5 tracking-wider">{districtLabels.federal || 'Federal District'}</span>
+                                    <span className="font-extrabold text-foreground text-sm tracking-tight flex items-center gap-1"> 🏛️ {districtFederal || 'Not resolved'}</span>
                                 </div>
                                 {districtLabels.stateUpper && (
-                                    <div className="p-3 bg-black/20 dark:bg-black/40 border border-white/5 rounded-lg text-left">
-                                        <span className="text-text-secondary block font-bold text-[10px] uppercase mb-0.5 tracking-wider">{districtLabels.stateUpper}</span>
-                                        <span className="font-extrabold text-text-primary text-sm tracking-tight flex items-center gap-1">🏛️ {districtStateUpper || 'Not resolved'}</span>
+                                    <div className="p-3 bg-muted/50 dark:bg-black/40 border border-border dark:border-white/5 rounded-lg text-left">
+                                        <span className="text-muted-foreground block font-bold text-[10px] uppercase mb-0.5 tracking-wider">{districtLabels.stateUpper}</span>
+                                        <span className="font-extrabold text-foreground text-sm tracking-tight flex items-center gap-1">🏛️ {districtStateUpper || 'Not resolved'}</span>
                                     </div>
                                 )}
-                                <div className="p-3 bg-black/20 dark:bg-black/40 border border-white/5 rounded-lg text-left">
-                                    <span className="text-text-secondary block font-bold text-[10px] uppercase mb-0.5 tracking-wider">{districtLabels.stateLower || 'State House (Lower)'}</span>
-                                    <span className="font-extrabold text-text-primary text-sm tracking-tight flex items-center gap-1">🏛️ {districtStateLower || 'Not resolved'}</span>
+                                <div className="p-3 bg-muted/50 dark:bg-black/40 border border-border dark:border-white/5 rounded-lg text-left">
+                                    <span className="text-muted-foreground block font-bold text-[10px] uppercase mb-0.5 tracking-wider">{districtLabels.stateLower || 'State House (Lower)'}</span>
+                                    <span className="font-extrabold text-foreground text-sm tracking-tight flex items-center gap-1">🏛️ {districtStateLower || 'Not resolved'}</span>
                                 </div>
                             </div>
 
@@ -688,17 +688,17 @@ export function AppPreferencesForm() {
                 </div>
 
                 {politicalOptIn && (
-                    <div className="p-5 bg-gradient-to-r from-primary-container/15 via-[#141414] to-[#111111] border border-primary-container/30 rounded-2xl space-y-3 animate-in slide-in-from-top-3 duration-200 text-left font-sans">
+                    <div className="p-5 bg-gradient-to-r from-[#CC033B]/[0.07] via-card to-card border border-[#CC033B]/25 rounded-2xl space-y-3 animate-in slide-in-from-top-3 duration-200 text-left font-sans text-foreground dark:from-[#CC033B]/15 dark:via-[#17171D] dark:to-[#17171D] dark:border-[#CC033B]/30 dark:text-foreground">
                         <div className="flex items-center justify-between select-none">
-                            <div className="flex items-center gap-2 text-primary-container font-bold text-sm">
+                            <div className="flex items-center gap-2 text-[#CC033B] dark:text-[#ff6b8e] font-bold text-sm">
                                 <span className="material-symbols-outlined text-[20px] font-bold">how_to_reg</span>
                                 <span className="uppercase tracking-wider font-mono text-xs">Vouching Verification Required</span>
                             </div>
-                            <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded border border-emerald-500/20 font-bold uppercase tracking-wider">Opt-In Active</span>
+                            <span className="text-[10px] font-mono bg-emerald-500/10 text-emerald-700 border border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 px-2.5 py-0.5 rounded font-bold uppercase tracking-wider">Opt-In Active</span>
                         </div>
 
-                        <p className="text-sm text-text-secondary leading-relaxed font-medium">
-                            Political and Civic Governance features are enabled. To protect system integrity and prevent astroturfing, please complete <strong className="text-text-primary font-black">Peer-to-Peer Vouching</strong> to access governance features including <strong className="text-text-primary font-bold">Organize</strong> and <strong className="text-text-primary font-bold">Civic Assembly</strong> (to run for office or view candidate debate videos).
+                        <p className="text-sm text-foreground/85 leading-relaxed font-medium">
+                            Political and Civic Governance features are enabled. To protect system integrity and prevent astroturfing, please complete <strong className="font-semibold text-foreground">Peer-to-Peer Vouching</strong> to access governance features including <strong className="font-semibold text-foreground">Organize</strong> and <strong className="font-semibold text-foreground">Civic Assembly</strong> (to run for office or view candidate debate videos).
                         </p>
 
                         <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 select-none">
@@ -710,7 +710,7 @@ export function AppPreferencesForm() {
                                 <span className="material-symbols-outlined text-[18px] font-bold">verified_user</span>
                                 <span>Finish Peer-to-Peer Vouching ➔</span>
                             </button>
-                            <span className="text-xs text-text-secondary/60 font-mono font-medium text-center sm:text-left">
+                            <span className="text-xs text-muted-foreground font-mono font-medium text-center sm:text-left">
                                 Unlocks Organize hubs, Civic Assembly, &amp; Candidate Desk
                             </span>
                         </div>
