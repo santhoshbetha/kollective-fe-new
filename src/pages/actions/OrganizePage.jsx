@@ -1,6 +1,6 @@
 // src/pages/actions/OrganizePage.jsx
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { VirtuosoGrid } from 'react-virtuoso';
 import { useOrganizeActionsQuery } from '../../features/organize/useOrganizeFeature';
 import { useEventsQuery } from '../../features/events/useEventsFeature';
@@ -68,8 +68,17 @@ function actionGoal(action) {
 
 export const OrganizePage = () => {
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
 
-    const [activeGeo, setActiveGeo] = useState('local');
+    const requestedTab = searchParams.get('tab');
+    const activeGeo = GEO_TABS.some((tab) => tab.id === requestedTab) ? requestedTab : 'local';
+    const setActiveGeo = (nextTab) => {
+        setSearchParams((prev) => {
+            const next = new URLSearchParams(prev);
+            next.set('tab', nextTab);
+            return next;
+        }, { replace: true });
+    };
     const [activeIssue, setActiveIssue] = useState('All Issues');
     const [sortBy, setSortBy] = useState('momentum');
     const [toastMessage, setToastMessage] = useState('');

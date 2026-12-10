@@ -1,7 +1,8 @@
 // src/pages/actions/ActionDetailsPage.jsx
 import { useMemo, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useOrganizeActionsQuery, useRsvpToAction } from '../../features/organize/useOrganizeFeature';
+import { formatActionSchedule } from '../../features/organize/actionSchedule';
 import {
   useAddEventComment,
   useEventCommentsQuery,
@@ -23,6 +24,7 @@ import {
   MapPin,
   Megaphone,
   MessageSquare,
+  Pencil,
   Plus,
   Send,
   Share2,
@@ -90,17 +92,17 @@ function DiscussionComment({ comment, depth = 0, onReply, onLike, likePending })
               </UserHoverCard>
               <RoleBadge user={author} size="xs" />
               {comment?.inserted_at && (
-                <span className="text-[10px] font-mono text-text-secondary/60">
+                <span className="text-xs font-mono text-text-secondary/60">
                   {new Date(comment.inserted_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                 </span>
               )}
             </div>
 
-            <p className="mt-1.5 text-sm text-text-primary/90 leading-relaxed whitespace-pre-line break-words">
+            <p className="mt-1.5 text-base text-text-primary/90 leading-relaxed whitespace-pre-line break-words">
               {comment?.content}
             </p>
 
-            <div className="mt-2 flex items-center gap-3 font-mono text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+            <div className="mt-2 flex items-center gap-3 font-mono text-xs font-bold uppercase tracking-wider text-text-secondary">
               <button
                 type="button"
                 disabled={likePending}
@@ -140,6 +142,8 @@ function DiscussionComment({ comment, depth = 0, onReply, onLike, likePending })
 export const ActionDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const currentUser = useAuthStore((state) => state.user);
   const activeAccount = useAuthStore((state) => state.activeAccount);
   const isOrg = activeAccount?.type === 'organization';
   const isOrgAdmin = isOrg && ['admin', 'owner'].includes(activeAccount?.role?.toLowerCase());
@@ -232,6 +236,8 @@ export const ActionDetailsPage = () => {
   const demand = action?.demand || action?.metadata?.demand;
   const scopeLabel = action?.scope || 'Local';
   const civicDiscussion = action?.civic_discussion ?? action?.metadata?.civic_discussion ?? true;
+  const creatorId = action?.created_by || action?.creator_id || action?.creatorId || action?.author?.id;
+  const isCreator = Boolean(currentUser?.id && creatorId && String(currentUser.id) === String(creatorId));
 
   const handleSupportToggle = () => {
     if (isOrgNonAdmin) return;
@@ -297,27 +303,41 @@ export const ActionDetailsPage = () => {
   };
 
   return (
-    <div className="max-w-[1000px] mx-auto px-4 md:px-0 relative pb-20 text-left">
+    <div className="max-w-[1280px] mx-auto px-4 md:px-0 relative pb-20 text-left">
       {/* Back navigation */}
       <div className="mb-5 flex items-center justify-between select-none">
         <button
           type="button"
           data-testid="back-to-organize-btn"
-          onClick={() => navigate('/organize')}
+          onClick={() => navigate(location.state?.returnTo || '/organize')}
           className="flex items-center gap-2 text-text-secondary hover:text-text-primary transition-colors font-bold text-xs uppercase tracking-wider group cursor-pointer border-none bg-transparent font-mono"
         >
           <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
           Back to Organize
         </button>
 
-        <button
-          type="button"
-          onClick={handleAmplify}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-text-secondary hover:text-primary-container hover:border-primary-container/40 transition-all cursor-pointer"
-        >
-          <Share2 className="w-3.5 h-3.5" />
-          Amplify
-        </button>
+        <div className="flex items-center gap-2">
+          {isCreator && (
+            <button
+              type="button"
+              data-testid="edit-action-btn"
+              onClick={() => navigate(`/organize/${action.id}/edit`, { state: location.state })}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-primary-container/30 bg-primary-container/10 px-3 py-2 text-xs font-black uppercase tracking-wider text-primary-container hover:bg-primary-container/15 transition-all cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              Edit Action
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleAmplify}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-black uppercase tracking-wider text-text-secondary hover:text-primary-container hover:border-primary-container/40 transition-all cursor-pointer"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            Amplify
+          </button>
+        </div>
       </div>
 
       {/* Campaign header */}
@@ -329,7 +349,7 @@ export const ActionDetailsPage = () => {
             <span
               data-testid="action-type-badge"
               className={cn(
-                'rounded-md border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider',
+                'rounded-md border px-2.5 py-1 text-xs font-black uppercase tracking-wider',
                 action?.type === 'Protest'
                   ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
                   : action?.type === 'Town Hall'
@@ -339,18 +359,18 @@ export const ActionDetailsPage = () => {
             >
               {action?.type}
             </span>
-            <span className="rounded-md border border-border bg-surface-container-low px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-text-secondary">
+            <span className="rounded-md border border-border bg-surface-container-low px-2.5 py-1 text-xs font-black uppercase tracking-wider text-text-secondary">
               {scopeLabel}
             </span>
             {issue && (
-              <span className="rounded-full border border-primary-container/25 bg-primary-container/10 px-2.5 py-1 text-[10px] font-bold text-primary-container">
+              <span className="rounded-full border border-primary-container/25 bg-primary-container/10 px-2.5 py-1 text-xs font-bold text-primary-container">
                 {issue}
               </span>
             )}
           </div>
           <div className="flex items-center gap-1.5 text-gold-muted">
             <Sparkles className="w-3.5 h-3.5" />
-            <span className="text-[10px] font-black uppercase tracking-widest font-mono">Grassroots Campaign</span>
+            <span className="text-xs font-black uppercase tracking-widest font-mono">Grassroots Campaign</span>
           </div>
         </div>
 
@@ -358,19 +378,19 @@ export const ActionDetailsPage = () => {
           {action?.title}
         </h1>
 
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-text-secondary">
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-text-secondary">
           <span>Initiated by</span>
           <UserHoverCard author={author}>
             <span data-testid="action-organizer" className="text-primary-container font-bold hover:underline cursor-pointer">
               {getOrganizerName(author)}
             </span>
           </UserHoverCard>
-          <RoleBadge user={author} size="xs" />
+          <RoleBadge user={author} size="sm" />
         </div>
 
         {/* Momentum bar */}
         <div className="mt-5 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-bold">
+          <div className="flex items-center justify-between text-sm font-bold">
             <span className="inline-flex items-center gap-1.5 text-text-secondary font-mono uppercase tracking-wider">
               <Users className="w-3.5 h-3.5 text-primary-container" />
               {supporters} / {goal} supporters
@@ -449,23 +469,23 @@ export const ActionDetailsPage = () => {
         <div className="mt-5 space-y-5 animate-in fade-in duration-150">
           <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm space-y-5">
             <div>
-              <h3 className="text-[11px] font-black uppercase tracking-widest text-text-secondary font-mono mb-2">
+              <h3 className="text-xs font-black uppercase tracking-widest text-text-secondary font-mono mb-2">
                 The Issue
               </h3>
-              <p data-testid="action-description" className="text-text-primary/90 text-sm sm:text-base leading-relaxed whitespace-pre-line">
+              <p data-testid="action-description" className="text-text-primary/90 text-base leading-relaxed whitespace-pre-line">
                 {description}
               </p>
             </div>
 
             {demand && (
               <div className="rounded-xl border border-primary-container/20 bg-primary-container/5 p-4">
-                <h3 className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-primary-container font-mono mb-1.5">
+                <h3 className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-primary-container font-mono mb-1.5">
                   <Target className="w-3.5 h-3.5" />
                   The Demand
                 </h3>
-                <p className="text-text-primary text-sm leading-relaxed whitespace-pre-line">{demand}</p>
+                <p className="text-text-primary text-base leading-relaxed whitespace-pre-line">{demand}</p>
                 {action?.target_official && (
-                  <p className="mt-2 text-[11px] text-text-secondary font-medium">
+                  <p className="mt-2 text-xs text-text-secondary font-medium">
                     Targeted at <span className="font-bold text-text-primary">{action.target_official}</span>
                   </p>
                 )}
@@ -476,17 +496,17 @@ export const ActionDetailsPage = () => {
               <div className="flex items-start gap-2.5">
                 <CalendarDays className="w-4 h-4 text-primary-container mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-[10px] uppercase font-black text-text-secondary tracking-wider font-mono">Date</p>
-                  <p data-testid="action-time" className="text-sm font-bold text-text-primary mt-0.5">
-                    {action?.time || 'Date TBD'}
+                  <p className="text-xs uppercase font-black text-text-secondary tracking-wider font-mono">Date</p>
+                  <p data-testid="action-time" className="text-base font-bold text-text-primary mt-0.5">
+                    {formatActionSchedule(action)}
                   </p>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-primary-container mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-[10px] uppercase font-black text-text-secondary tracking-wider font-mono">Location</p>
-                  <p data-testid="action-location" className="text-sm font-bold text-text-primary mt-0.5">
+                  <p className="text-xs uppercase font-black text-text-secondary tracking-wider font-mono">Location</p>
+                  <p data-testid="action-location" className="text-base font-bold text-text-primary mt-0.5">
                     {action?.location || 'Location TBA'}
                   </p>
                 </div>
@@ -513,7 +533,7 @@ export const ActionDetailsPage = () => {
 
           {/* Organizer roster */}
           <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <h3 className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-text-secondary font-mono mb-3">
+            <h3 className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-text-secondary font-mono mb-3">
               <Users className="w-3.5 h-3.5 text-primary-container" />
               Organizer Roster
             </h3>
@@ -525,8 +545,8 @@ export const ActionDetailsPage = () => {
                 onError={(e) => { e.target.onerror = null; e.target.src = '/default-avatar.jpg'; }}
               />
               <div className="min-w-0">
-                <p className="text-sm font-black text-text-primary truncate">{getOrganizerName(author)}</p>
-                <p className="text-[11px] text-text-secondary truncate">
+                <p className="text-base font-black text-text-primary truncate">{getOrganizerName(author)}</p>
+                <p className="text-xs text-text-secondary truncate">
                   {author?.handle || (author?.username ? `@${author.username}` : 'Campaign lead')}
                 </p>
               </div>
@@ -536,7 +556,7 @@ export const ActionDetailsPage = () => {
 
           {/* RSVP controls retained for event logistics */}
           <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-            <p className="text-[10px] font-black uppercase tracking-widest text-text-secondary font-mono mb-2.5">
+            <p className="text-xs font-black uppercase tracking-widest text-text-secondary font-mono mb-2.5">
               Event logistics
             </p>
             <div className="flex flex-col sm:flex-row gap-2.5">
@@ -593,15 +613,15 @@ export const ActionDetailsPage = () => {
 
       {/* DISCUSSION & CONSENSUS */}
       {activeTab === 'discussion' && (
-        <div className="mt-5 space-y-4 animate-in fade-in duration-150">
+        <div data-testid="discussion-section" className="mt-5 space-y-4 animate-in fade-in duration-150">
           <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm">
             <div className="flex items-center justify-between gap-2 mb-3">
-              <h3 className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-text-secondary font-mono">
+              <h3 className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-text-secondary font-mono">
                 <MessageSquare className="w-3.5 h-3.5 text-primary-container" />
                 Civic Assembly
               </h3>
               <span className={cn(
-                'rounded-full border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider font-mono',
+                'rounded-full border px-2 py-0.5 text-xs font-black uppercase tracking-wider font-mono',
                 civicDiscussion
                   ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                   : 'border-border bg-surface-container-low text-text-secondary'
@@ -610,12 +630,12 @@ export const ActionDetailsPage = () => {
               </span>
             </div>
 
-            <p className="text-xs text-text-secondary leading-relaxed mb-3">
+            <p className="text-sm text-text-secondary leading-relaxed mb-3">
               Debate the demand, surface evidence, and endorse constructive proposals. Verified scholars and journalists are highlighted.
             </p>
 
             {replyTarget && (
-              <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-primary-container/20 bg-primary-container/5 px-3 py-1.5 text-[10px] font-bold text-primary-container">
+              <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-primary-container/20 bg-primary-container/5 px-3 py-1.5 text-xs font-bold text-primary-container">
                 <span className="truncate">Replying to {replyTarget.author?.name || 'citizen'}</span>
                 <button
                   type="button"
@@ -633,7 +653,7 @@ export const ActionDetailsPage = () => {
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
                 rows={3}
-                className="w-full bg-surface-container-low border border-border rounded-xl px-3.5 py-2.5 text-sm text-text-primary focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all resize-none"
+                className="w-full bg-surface-container-low border border-border rounded-xl px-3.5 py-2.5 text-base text-text-primary focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all resize-none"
                 placeholder={civicDiscussion ? 'Add your perspective, evidence, or proposal…' : 'Discussion is disabled for this campaign.'}
                 disabled={!civicDiscussion || addCommentMutation.isPending}
               />
@@ -642,7 +662,7 @@ export const ActionDetailsPage = () => {
                   type="submit"
                   data-testid="campaign-comment-submit"
                   disabled={!civicDiscussion || !commentText.trim() || addCommentMutation.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary-container px-4 py-2 text-[10px] font-black uppercase tracking-wider text-white hover:brightness-110 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed border-none"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary-container px-4 py-2 text-xs font-black uppercase tracking-wider text-white hover:brightness-110 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed border-none"
                 >
                   <Send className="w-3.5 h-3.5" />
                   {addCommentMutation.isPending ? 'Posting…' : replyTarget ? 'Post Reply' : 'Post Contribution'}
@@ -678,11 +698,11 @@ export const ActionDetailsPage = () => {
         <div className="mt-5 space-y-4 animate-in fade-in duration-150">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-primary-container/20 bg-card p-4 shadow-sm">
             <div>
-              <h3 className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-text-secondary font-mono">
+              <h3 className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-text-secondary font-mono">
                 <CalendarDays className="w-3.5 h-3.5 text-primary-container" />
                 Organizing Events
               </h3>
-              <p className="text-xs text-text-secondary mt-1">
+              <p className="text-sm text-text-secondary mt-1">
                 Turn this campaign into a rally, town hall, or volunteer meetup.
               </p>
             </div>

@@ -17,7 +17,7 @@ export function UnsavedChangesDialog({ open, onKeepEditing, onDiscard }) {
 
                 <div className="px-6 py-5">
                     <p className="text-sm font-medium leading-relaxed text-muted-foreground dark:text-neutral-300">
-                        You have unsaved event changes. If you leave now, your edits will be lost.
+                        You have unsaved changes. If you leave now, your work will be lost.
                     </p>
                 </div>
 

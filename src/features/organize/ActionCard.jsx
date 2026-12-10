@@ -1,9 +1,10 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useRsvpToAction } from './useOrganizeFeature';
 import { getOrganizerName } from '../../utils/eventUtils';
 import { useAuthStore } from '../../store/auth/useAuthStore';
 import { UserHoverCard } from '../../components/accounts/UserHoverCard';
 import { RoleBadge } from '../../components/accounts/RoleBadge';
+import { formatActionSchedule } from './actionSchedule';
 import { cn } from '@/lib/utils';
 import {
     CalendarDays,
@@ -32,6 +33,7 @@ function categoryStyle(issue) {
 export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) => {
     const rsvpMutation = useRsvpToAction();
     const navigate = useNavigate();
+    const location = useLocation();
     const activeAccount = useAuthStore((state) => state.activeAccount);
     const isOrg = activeAccount?.type === 'organization';
     const isOrgAdmin = isOrg && ['admin', 'owner'].includes(activeAccount?.role?.toLowerCase());
@@ -63,7 +65,11 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                 : 'bg-primary-container/10 text-primary-container border-primary-container/20';
 
     const handleNavigateToDetails = () => {
-        if (action?.id) navigate(`/organize/${action.id}`);
+        if (action?.id) {
+            navigate(`/organize/${action.id}`, {
+                state: { returnTo: `${location.pathname}${location.search}` }
+            });
+        }
     };
 
     const handleSupport = (e) => {
@@ -92,15 +98,15 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                     <div className="flex flex-wrap items-center gap-1.5 font-mono">
                         <span
                             data-testid="action-type-badge"
-                            className={cn('rounded-md border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider', typeBadgeStyles)}
+                            className={cn('rounded-md border px-2.5 py-1 text-xs font-black uppercase tracking-wider', typeBadgeStyles)}
                         >
                             {action?.type || 'Action'}
                         </span>
-                        <span className="rounded-md border border-border bg-surface-container-low px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-text-secondary">
+                        <span className="rounded-md border border-border bg-surface-container-low px-2.5 py-1 text-xs font-black uppercase tracking-wider text-text-secondary">
                             {scopeLabel}
                         </span>
                         {issue && (
-                            <span className={cn('rounded-full border px-2 py-0.5 text-[9px] font-bold', categoryStyle(issue))}>
+                            <span className={cn('rounded-full border px-2.5 py-1 text-xs font-bold', categoryStyle(issue))}>
                                 {issue}
                             </span>
                         )}
@@ -131,18 +137,18 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                     >
                         {action?.title}
                     </h3>
-                    <p className="mt-1.5 text-sm sm:text-[15px] text-foreground/85 leading-relaxed line-clamp-3">
+                    <p className="mt-1.5 text-base text-foreground/85 leading-relaxed line-clamp-3">
                         {action?.demand || action?.description}
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground font-medium">
+                <div className="flex flex-wrap items-center gap-2 text-base text-muted-foreground font-medium">
                     <span className="inline-flex items-center gap-1 min-w-0" data-testid="action-time">
-                        <CalendarDays className="w-3.5 h-3.5 text-primary-container shrink-0" />
-                        <span className="truncate">{action?.time || 'Date TBD'}</span>
+                        <CalendarDays className="w-4 h-4 text-primary-container shrink-0" />
+                        <span className="truncate">{formatActionSchedule(action)}</span>
                     </span>
                     <span className="inline-flex items-center gap-1 min-w-0" data-testid="action-location">
-                        <MapPin className="w-3.5 h-3.5 text-primary-container shrink-0" />
+                        <MapPin className="w-4 h-4 text-primary-container shrink-0" />
                         <span className="truncate">{action?.location || 'Local district'}</span>
                     </span>
                 </div>
@@ -150,7 +156,7 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                 <div className="flex items-center gap-2 min-w-0 overflow-hidden rounded-xl border border-border bg-muted/50 px-2.5 py-2">
                     <div className="min-w-0 flex-1 overflow-hidden">
                         <UserHoverCard author={author}>
-                            <span className="block min-w-0 truncate text-sm text-muted-foreground">
+                            <span className="block min-w-0 truncate text-base text-muted-foreground">
                                 Organized by{' '}
                                 <span className="inline-block max-w-full align-bottom truncate min-w-0 font-semibold text-foreground hover:underline">
                                     {author?.name || getOrganizerName(author)}
@@ -158,11 +164,11 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                             </span>
                         </UserHoverCard>
                     </div>
-                    <RoleBadge user={author} size="xs" className="shrink-0 ml-auto" />
+                    <RoleBadge user={author} size="sm" className="shrink-0 ml-auto" />
                 </div>
 
                 <div className="space-y-2">
-                    <div className="flex items-center justify-between text-sm font-medium">
+                    <div className="flex items-center justify-between text-base font-medium">
                         <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                             <Users className="w-4 h-4 text-primary-container" />
                             {supporters} / {goal} supporters
@@ -178,7 +184,7 @@ export const ActionCard = ({ action, setToastMessage, linkedEventsCount = 0 }) =
                         />
                     </div>
                     {linkedEventsCount > 0 && (
-                        <p className="inline-flex items-center gap-1 text-xs font-mono font-bold uppercase tracking-wider text-text-secondary">
+                        <p className="inline-flex items-center gap-1 text-sm font-mono font-bold uppercase tracking-wider text-text-secondary">
                             <Megaphone className="w-3 h-3 text-primary-container" />
                             {linkedEventsCount} linked {linkedEventsCount === 1 ? 'rally / town hall' : 'rallies / town halls'}
                         </p>

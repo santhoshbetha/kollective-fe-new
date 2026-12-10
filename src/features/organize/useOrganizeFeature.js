@@ -184,6 +184,53 @@ export function useRsvpToAction() {
 }
 
 /**
+ * 📡 Hook A3: Fetches a single Organize action by id.
+ */
+export function useActionDetailsQuery(actionId) {
+    const { data, isPending, error } = useQuery({
+        queryKey: ['organize', 'action', actionId],
+        enabled: Boolean(actionId),
+        queryFn: async () => {
+            const res = await apiFetch(`/actions/${actionId}`);
+            return res?.data || res?.action || res;
+        },
+        staleTime: 30 * 1000,
+        gcTime: 5 * 60 * 1000,
+    });
+
+    return {
+        action: data || null,
+        actionLoading: isPending,
+        actionError: error,
+    };
+}
+
+/**
+ * ✏️ Hook C2: Updates an existing Organize action.
+ */
+export function useUpdateAction(actionId) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (actionData) => {
+            const payload = actionData?.event ? actionData : { event: actionData };
+
+            const res = await apiFetch(`/actions/${actionId}`, {
+                method: 'PUT',
+                body: JSON.stringify(payload)
+            });
+
+            return res?.data || res;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['organize', 'actions'] });
+            queryClient.invalidateQueries({ queryKey: ['organize', 'action', actionId] });
+            queryClient.invalidateQueries({ queryKey: ['schedule'] });
+        },
+    });
+}
+
+/**
  * 📝 Hook C: Dispatches a brand new initiative configuration to your Elixir storage layer
  */
 export function useCreateAction() {

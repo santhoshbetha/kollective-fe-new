@@ -8,6 +8,7 @@ import { HomePage } from './pages/posts/HomePage';
 import { CommunitiesPage } from './pages/posts/CommunitiesPage';
 import { OrganizePage } from './pages/actions/OrganizePage';
 import { CreateActionPage } from './pages/actions/CreateActionPage';
+import { EditActionPage } from './pages/actions/EditActionPage';
 import { ActionDetailsPage } from './pages/actions/ActionDetailsPage';
 import { PostDetailsPage } from './pages/posts/PostDetailsPage';
 import { EventsPage } from './pages/events/EventsPage';
@@ -192,6 +193,7 @@ export default function App() {
                   {/* Organize Flow */}
                   <Route path="/organize" element={<OrganizePage />} />
                   <Route path="/organize/create" element={<CreateActionPage />} />
+                  <Route path="/organize/:id/edit" element={<EditActionPage />} />
                   <Route path="/organize/:id" element={<ActionDetailsPage />} />
 
                   {/* Account Management */}
