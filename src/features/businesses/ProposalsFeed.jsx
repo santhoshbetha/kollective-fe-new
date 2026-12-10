@@ -127,7 +127,7 @@ export function ProposalsFeed({
     }
 
     return (
-        <div className="space-y-8 pb-20 relative w-full">
+        <div className="space-y-4 pb-20 relative w-full">
             {header}
 
             {/* Suggested focus areas & anti-monopoly guidance */}

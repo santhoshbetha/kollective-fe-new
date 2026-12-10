@@ -221,7 +221,7 @@ export const LocalBusinessesPage = () => {
 
     return (
         <div className="max-w-[1280px] mx-auto flex flex-col gap-12 pb-20 w-full relative">
-            <div className="w-full flex flex-col gap-6">
+            <div className="w-full flex flex-col gap-4">
                 {/* Compact high-trust directory header */}
                 <div className="mb-5 space-y-3">
                     <div className="flex flex-wrap items-center gap-2">
@@ -314,7 +314,7 @@ export const LocalBusinessesPage = () => {
                 </div>
 
                 {/* Collapsible Search & Filter Accordion Card */}
-                <section className={cn("mb-8 bg-card border border-border rounded-2xl shadow-none dark:shadow-sm font-sans transition-all", isSearchExpanded ? "overflow-visible" : "overflow-hidden")}>
+                <section className={cn("bg-card border border-border rounded-2xl shadow-none dark:shadow-sm font-sans transition-all", isSearchExpanded ? "overflow-visible" : "overflow-hidden")}>
                     {/* Accordion Trigger Header */}
                     <button
                         type="button"
