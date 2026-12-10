@@ -95,7 +95,7 @@ export const ProfilePage = () => {
     }
 
     return (
-        <div className="max-w-3xl mx-auto flex flex-col gap-6 pb-20 w-full relative animate-in fade-in duration-300">
+        <div className="max-w-3xl mx-auto flex flex-col gap-3 pb-20 w-full relative animate-in fade-in duration-300">
 
             {/* 🏙️ PANORAMIC HEADER BANNER FRAME MATRIX */}
             <div className="w-full rounded-2xl border border-white/5 overflow-hidden relative shadow-md select-none">
@@ -153,7 +153,7 @@ export const ProfilePage = () => {
             </div>
 
             {/* 📝 METADATA BLOCK PROFILE FIELDS INFORMATION CARD */}
-            <div className="px-4 space-y-3 mt-2 flex flex-col">
+            <div className="px-4 space-y-3 flex flex-col">
                 <div>
                     <div className="flex items-center gap-1.5 flex-wrap">
                         <h1 className="text-2xl sm:text-3xl font-serif font-semibold text-text-primary tracking-tight">{profile.name}</h1>
@@ -219,7 +219,7 @@ export const ProfilePage = () => {
                         <FollowedTagsList />
                     </div>
                 ) : (
-                    <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-2.5">
                         <PinnedPostsSection
                             accountId={profile.id}
                             isOwnProfile={isOwnProfile}

@@ -1,5 +1,5 @@
 // src/features/profile/ProfileFeed.jsx
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Virtuoso } from 'react-virtuoso';
 import { Link } from 'react-router-dom';
 import { PostCard } from '../../components/posts/PostCard';
@@ -74,7 +74,7 @@ export function ProfileFeed({ username }) {
     }
 
     return (
-        <div className="w-full flex flex-col gap-4 mt-2">
+        <div className="w-full flex flex-col gap-2.5">
             {/* 🧭 Local View Filter Tab Row Panel */}
             <div className="flex border-b border-white/5 bg-surface-container-lowest/30 p-1 rounded-xl select-none">
                 {['Posts', 'Posts & Replies', 'Media', 'Voices'].map((tab) => (

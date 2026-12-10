@@ -441,10 +441,10 @@ export function UserProfilePage() {
   return (
     <div className="max-w-7xl mx-auto flex gap-16 p-4 bg-transparent">
       {/* Left Main Axis Column Container */}
-      <div className="flex-1 flex flex-col gap-6 max-w-3xl">
+      <div className="flex-1 flex flex-col gap-3 max-w-3xl">
 
         {/* Back Button Action Header Row */}
-        <div className="flex items-center gap-3 pb-4 border-b border-border mb-2">
+        <div className="flex items-center gap-3 pb-3 border-b border-border">
           <button
             type="button"
             onClick={handleBack}
@@ -871,7 +871,7 @@ export function UserProfilePage() {
         )}
 
         {/* Navigation Section Tabs layout bar */}
-        <div className="flex flex-wrap items-center gap-1.5 mt-4 w-full rounded-2xl border border-border bg-card p-1.5 shadow-sm">
+        <div className="flex flex-wrap items-center gap-1.5 w-full rounded-2xl border border-border bg-card p-1.5 shadow-sm">
           {profileTabs.map((tab) => {
             const isTabTargetReplies = tab === 'Posts & Replies' || tab === 'Posts & replies';
             const isActive = activeTab === tab || (isTabTargetReplies && activeTab === 'Replies');
@@ -898,7 +898,7 @@ export function UserProfilePage() {
           })}
         </div>
         {/* Sub-reply dynamic lists stream or organization panel lists core wrapper viewports */}
-        <div className="timeline flex flex-col gap-6 mt-2">
+        <div className="timeline flex flex-col gap-3">
           {/* 🚀 ROSTER ACTION INTERCEPT: If connectionView is armed, mount the vertical directory stack */}
           {connectionView ? (
             <div className="flex flex-col gap-2">
