@@ -140,7 +140,7 @@ export const LandingPage = () => {
                         <img
                             alt="Collective Power Graphic"
                             className="w-full h-full object-cover"
-                            src={!isLight ? '/people-light-bg.png' : '/people-dark-bg.png'}
+                            src={'/people-light-bg.png'}
                         />
                         <div className={cn(
                             "absolute inset-0",

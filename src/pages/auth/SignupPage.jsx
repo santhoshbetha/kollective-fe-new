@@ -15,13 +15,24 @@ const DEMOCRATIC_COUNTRIES = [
     "Cyprus", "Czechia", "Denmark", "Dominican Republic", "Ecuador", "Estonia",
     "Finland", "France", "Georgia", "Germany", "Ghana", "Greece", "Guyana",
     "Honduras", "Iceland", "India", "Indonesia", "Ireland", "Italy",
-    "Jamaica", "Japan", "Latvia", "Lithuania", "Luxembourg", "Malaysia", "Malta",
+    "Jamaica", "Japan", "Latvia", "Lithuania", "Luxembourg", "Malaysia", "Malta", "Mexico",
     "Mauritius", "Moldova", "Mongolia", "Montenegro", "Namibia", "Netherlands",
     "New Zealand", "North Macedonia", "Norway", "Panama", "Paraguay", "Peru",
     "Philippines", "Poland", "Portugal", "Romania", "Senegal", "Serbia", "Singapore",
     "Slovakia", "Slovenia", "South Africa", "South Korea", "Spain", "Sri Lanka",
     "Suriname", "Sweden", "Switzerland", "Taiwan", "Thailand", "Trinidad and Tobago",
     "United Kingdom", "United States", "Uruguay"
+];
+
+const SUPPORTED_COUNTRIES = [
+    "Australia",
+    "Brazil",
+    "Canada",
+    "Germany",
+    "India",
+    "Mexico",
+    "United Kingdom",
+    "United States"
 ];
 
 const MONTH_OPTIONS = [
@@ -597,7 +608,7 @@ export const SignupPage = () => {
                                     className="w-full px-4 py-2.5 bg-[var(--surface-container)]/40 rounded-xl border border-outline-variant text-sm text-text-primary outline-none focus:border-[#c2185b] focus:ring-2 focus:ring-[#c2185b]/20 transition-all cursor-pointer"
                                 >
                                     <option value="" disabled>Select your country</option>
-                                    {DEMOCRATIC_COUNTRIES.map((country) => (
+                                    {SUPPORTED_COUNTRIES.map((country) => (
                                         <option key={country} value={country}>
                                             {country}
                                         </option>
