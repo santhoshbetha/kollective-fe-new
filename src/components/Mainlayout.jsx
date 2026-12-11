@@ -237,9 +237,9 @@ export const MainLayout = () => {
 
             {/* 📱 Mobile Drawer backdrop sliding overlay */}
             {mobileMenuOpen && (
-                <div className="fixed inset-0 z-50 flex md:hidden">
+                <div className="fixed inset-0 z-[60] flex md:hidden">
                     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
-                    <aside className="relative flex flex-col w-72 max-w-xs bg-surface-container-lowest h-full p-6 text-text-primary border-r border-white/5 animate-in slide-in-from-left duration-300">
+                    <aside className="relative flex flex-col w-72 max-w-xs bg-surface-container-lowest h-[100dvh] max-h-[100dvh] overflow-y-auto overscroll-contain p-6 pb-24 text-text-primary border-r border-white/5 animate-in slide-in-from-left duration-300">
                         <div className="mb-8 flex items-center justify-between">
                             <div onClick={() => navigate('/')} className="flex items-center">
                                 <img src="/Shield&WINGS.png" alt="Kollective Logo" className="h-12 w-auto" />
@@ -248,7 +248,7 @@ export const MainLayout = () => {
                                     Kollective
                                 </span>
                             </div>
-                            <button onClick={() => setMobileMenuOpen(false)}>
+                            <button onClick={() => setMobileMenuOpen(false)} aria-label="Close navigation menu" className="flex h-10 w-10 items-center justify-center rounded-lg">
                                 <span className="material-symbols-outlined">close</span>
                             </button>
                         </div>
@@ -258,7 +258,7 @@ export const MainLayout = () => {
                                 <Link
                                     key={item.name}
                                     to={item.path}
-                                    className={`flex items-center gap-4 rounded-xl px-4 py-3 text-sm ${currentPath === item.path
+                                    className={`flex min-h-[44px] items-center gap-4 rounded-xl px-4 py-3 text-sm ${currentPath === item.path
                                         ? 'text-text-primary bg-surface-container-high/40 border-r-4 border-primary-container font-bold'
                                         : 'text-text-secondary hover:text-text-primary font-semibold'
                                         }`}
@@ -289,11 +289,20 @@ export const MainLayout = () => {
                                         className="w-10 h-10"
                                         showStatus={false}
                                     />
-                                    <div className="overflow-hidden">
+                                    <div className="overflow-hidden min-w-0">
                                         <p className="font-bold text-sm truncate text-text-primary">{activeAccount?.name || user.name}</p>
                                         <p data-testid="own-handle" className="text-xs text-text-secondary truncate">{activeAccount?.handle || user.handle}</p>
                                     </div>
                                 </div>
+                                <button
+                                    type="button"
+                                    data-testid="mobile-drawer-logout-btn"
+                                    onClick={handleLogoutClick}
+                                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-bold text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer"
+                                >
+                                    <span className="material-symbols-outlined text-[20px]">logout</span>
+                                    Log out
+                                </button>
                             </div>
                         )}
                     </aside>
@@ -304,7 +313,7 @@ export const MainLayout = () => {
             <header className="fixed top-0 w-full z-40 bg-surface/95 backdrop-blur-xl border-b border-white/5 md:ml-72 md:w-[calc(100%-16rem)]">
                 <div className="flex justify-between items-center pl-6 pr-12 h-16 w-full max-w-7xl mx-auto">
                     <div className="flex items-center gap-1 md:hidden">
-                        <button onClick={() => setMobileMenuOpen(true)} className="text-text-primary focus:outline-none">
+                        <button onClick={() => setMobileMenuOpen(true)} data-testid="mobile-menu-btn" aria-label="Open navigation menu" className="flex h-10 w-10 items-center justify-center text-text-primary focus:outline-none">
                             <span className="material-symbols-outlined">menu</span>
                         </button>
                         <div onClick={() => navigate('/')} className="flex items-center cursor-pointer">
@@ -341,37 +350,48 @@ export const MainLayout = () => {
                                 )}
                             </div>
 
-                            <div onClick={() => navigate('/calendar')} className={`cursor-pointer transition-colors ${currentPath === '/calendar' ? 'text-primary-container' : 'text-text-secondary hover:text-white'}`} title="My Schedule Calendar">
+                            <div onClick={() => navigate('/calendar')} className={`hidden sm:flex cursor-pointer transition-colors ${currentPath === '/calendar' ? 'text-primary-container' : 'text-text-secondary hover:text-white'}`} title="My Schedule Calendar">
                                 <span className="material-symbols-outlined text-[22px]">event_available</span>
                             </div>
 
-                            <div onClick={() => navigate('/settings')} className="cursor-pointer text-text-secondary hover:text-white transition-colors">
+                            <div onClick={() => navigate('/settings')} className="hidden sm:flex cursor-pointer text-text-secondary hover:text-white transition-colors h-10 w-10 items-center justify-center rounded-lg">
                                 <span className="material-symbols-outlined text-[22px]">settings</span>
                             </div>
+
+                            <button
+                                type="button"
+                                data-testid="mobile-header-logout-btn"
+                                onClick={handleLogoutClick}
+                                title="Log out"
+                                aria-label="Log out"
+                                className="md:hidden flex h-10 w-10 items-center justify-center rounded-lg text-text-secondary hover:text-rose-400 transition-colors cursor-pointer bg-transparent border-none"
+                            >
+                                <span className="material-symbols-outlined text-[22px]">logout</span>
+                            </button>
                         </div>
                     )}
                 </div>
             </header>
 
             {/* 🖼️ Main Content Viewport */}
-            <main className={`md:ml-72 min-h-screen flex-1 ${currentPath.startsWith('/messages') ? 'pt-16 md:pt-20 pb-2 md:pb-6 px-1 sm:px-4 md:px-6' : 'pt-20 pb-24 px-6'}`}>
+            <main className={`md:ml-72 min-h-screen flex-1 ${currentPath.startsWith('/messages') ? 'pt-16 md:pt-20 pb-2 md:pb-6 px-1 sm:px-4 md:px-6' : 'pt-20 pb-24 md:pb-8 px-4 sm:px-6'}`}>
                 {/* Render nested child view routes dynamically via React Router v7 */}
                 <Outlet />
             </main>
 
             {/* 📱 Mobile Bottom Navigation Menu */}
             {!currentPath.startsWith('/messages') && (
-                <nav className="fixed bottom-0 w-full bg-surface/90 backdrop-blur-xl border-t border-white/5 md:hidden z-50 flex justify-around items-center h-16">
+                <nav className="fixed bottom-0 w-full bg-surface/90 backdrop-blur-xl border-t border-white/5 md:hidden z-40 flex justify-around items-center h-16">
                 <Link
                     to="/home"
-                    className={`flex flex-col items-center gap-0.5 ${currentPath === '/home' ? 'text-primary-container font-bold' : 'text-text-secondary'}`}
+                    className={`flex min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 ${currentPath === '/home' ? 'text-primary-container font-bold' : 'text-text-secondary'}`}
                 >
                     <span className="material-symbols-outlined" style={{ fontVariationSettings: currentPath === '/home' ? "'FILL' 1" : "'FILL' 0" }}>home</span>
                     <span className="text-[14px]">Home</span>
                 </Link>
                 <Link
                     to="/explore"
-                    className={`flex flex-col items-center gap-0.5 ${currentPath === '/explore' ? 'text-primary-container font-bold' : 'text-text-secondary'}`}
+                    className={`flex min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 ${currentPath === '/explore' ? 'text-primary-container font-bold' : 'text-text-secondary'}`}
                 >
                     <span className="material-symbols-outlined">explore</span>
                     <span className="text-[14px]">Explore</span>
@@ -388,14 +408,14 @@ export const MainLayout = () => {
 
                 <Link
                     to="/communities"
-                    className={`flex flex-col items-center gap-0.5 ${currentPath === '/communities' ? 'text-primary-container font-bold' : 'text-text-secondary'}`}
+                    className={`flex min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 ${currentPath === '/communities' ? 'text-primary-container font-bold' : 'text-text-secondary'}`}
                 >
                     <span className="material-symbols-outlined" style={{ fontVariationSettings: currentPath === '/communities' ? "'FILL' 1" : "'FILL' 0" }}>groups</span>
                     <span className="text-[14px]">Circles</span>
                 </Link>
                 <Link
                     to="/organize"
-                    className={`flex flex-col items-center gap-0.5 ${currentPath === '/organize' ? 'text-primary-container font-bold' : 'text-text-secondary'}`}
+                    className={`flex min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 ${currentPath === '/organize' ? 'text-primary-container font-bold' : 'text-text-secondary'}`}
                 >
                     <span className="material-symbols-outlined" style={{ fontVariationSettings: currentPath === '/organize' ? "'FILL' 1" : "'FILL' 0" }}>campaign</span>
                     <span className="text-[14px]">Organize</span>
@@ -483,7 +503,7 @@ export const MainLayout = () => {
             ) */}
             {/* 🍞 Real-Time Floating Popup Toast Alerts Wrapper */}
             {latestNotification && (
-                <div className="fixed bottom-6 right-6 z-[9999] bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 p-4 rounded-xl shadow-2xl flex items-center gap-3 animate-in slide-in-from-bottom-4 max-w-sm text-left">
+                <div className="fixed bottom-24 right-4 md:bottom-6 md:right-6 z-[9999] bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 p-4 rounded-xl shadow-2xl flex items-center gap-3 animate-in slide-in-from-bottom-4 max-w-sm text-left">
                     <img
                         src={latestNotification.actor_avatar || latestNotification.user?.avatar || "https://abs.twimg.com/sticky/default_profile_images/default_profile_normal.png"}
                         className="w-9 h-9 rounded-full object-cover shrink-0"

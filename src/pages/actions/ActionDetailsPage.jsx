@@ -376,7 +376,7 @@ export const ActionDetailsPage = () => {
           </div>
         </div>
 
-        <h1 className="mt-3 font-headline-lg text-2xl sm:text-3xl md:text-4xl font-extrabold text-text-primary leading-tight tracking-tight">
+        <h1 className="mt-3 font-headline-lg text-2xl sm:text-3xl md:text-4xl font-extrabold text-text-primary leading-tight tracking-tight break-words">
           {action?.title}
         </h1>
 

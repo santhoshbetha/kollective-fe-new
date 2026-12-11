@@ -311,7 +311,7 @@ export function AppPreferencesForm() {
             {/* 🚀 TOAST ALERTS OVERLAY SYSTEM */}
             {toastMessage && (
                 <div className={cn(
-                    "fixed bottom-6 right-6 p-4 rounded-xl border flex items-center gap-3 text-sm font-bold shadow-2xl z-50 animate-in slide-in-from-bottom-4 duration-200",
+                    "fixed bottom-24 right-4 md:bottom-6 md:right-6 p-4 rounded-xl border flex items-center gap-3 text-sm font-bold shadow-2xl z-50 animate-in slide-in-from-bottom-4 duration-200",
                     toastMessage.type === 'success'
                         ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
                         : "bg-rose-500/10 border-rose-500/20 text-rose-400"

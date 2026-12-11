@@ -342,10 +342,9 @@ export const EventDetailsPage = () => {
             )}
 
             <div className="p-6 md:p-8">
-              <div className="flex justify-between items-start mb-6 gap-4">
-                <div>
-                  <h2 className="text-2xl md:text-3xl font-serif font-bold text-foreground mb-4 leading-tight">
-                    {event?.title}
+              <div className="flex justify-between items-start mb-6 gap-4 min-w-0">
+                <div className="min-w-0">
+                  <h2 className="text-2xl md:text-3xl font-serif font-bold text-foreground mb-4 leading-tight break-words">                    {event?.title}
                   </h2>
                   <div className="flex items-center gap-2.5 text-text-secondary">
                     <UserHoverCard author={event?.organizer || event?.author || event?.user || { name: organizerName, username: organizerName }}>

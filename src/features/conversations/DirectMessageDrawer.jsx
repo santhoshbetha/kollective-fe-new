@@ -535,7 +535,7 @@ export function DirectMessageDrawer() {
     };
 
     return (
-        <div className="pointer-events-none fixed bottom-0 right-2 z-40 flex max-w-full items-end gap-3 overflow-hidden p-1 sm:right-4">
+        <div data-testid="messaging-dock" className="pointer-events-none fixed bottom-20 right-2 z-30 flex max-w-full items-end gap-3 overflow-hidden p-1 md:bottom-0 sm:right-4">
             {!isMessagesRoute &&
                 !isDockCollapsed &&
                 activeChats.map((chat, idx) => {

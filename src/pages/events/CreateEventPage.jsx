@@ -580,7 +580,7 @@ export function CreateEventPage() {
                         </div>
 
                         <div className="space-y-4 text-left">
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 {/* Start Date Selector */}
                                 <div className="space-y-1.5 font-mono">
                                     <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground select-none">Start Date *</label>
@@ -650,7 +650,7 @@ export function CreateEventPage() {
                                     </Popover>
                                 </div>
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 {/* End Date Selector */}
                                 <div className="space-y-1.5 font-mono">
                                     <label className="text-xs sm:text-sm font-semibold tracking-wide text-foreground select-none">End Date</label>
