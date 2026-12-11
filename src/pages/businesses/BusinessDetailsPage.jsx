@@ -8,12 +8,13 @@ import { UserHoverCard } from '../../components/accounts/UserHoverCard';
 import {
     ArrowLeft, Loader2, AlertCircle, CheckCircle2,
     Heart, Share2, MapPin, Phone, Mail, Globe, Clock,
-    Calendar, Users, Building2, Edit3, X, Copy, Check,
-    ExternalLink, Maximize2, MessageSquare, Image as ImageIcon
+    Calendar, Users, Building2, Edit3, X, Maximize2, MessageSquare,
+    Image as ImageIcon
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { EntityCoverFallback, hasEntityCover } from '../../utils/entityCovers';
 import { shareEntity } from '../../utils/entityShare';
+import { BusinessContactModal } from '../../features/businesses/components/BusinessContactModal';
 
 const CATEGORY_LABELS = {
     food_beverage: 'Food & Beverage',
@@ -50,22 +51,11 @@ export const BusinessDetailsPage = () => {
     const [imgError, setImgError] = useState(false);
     const [selectedPreviewImage, setSelectedPreviewImage] = useState(null);
     const [isContactModalOpen, setIsContactModalOpen] = useState(false);
-    const [copiedField, setCopiedField] = useState(null);
     const [toastMessage, setToastMessage] = useState(null);
 
     const triggerToast = (msg, type = 'info') => {
         setToastMessage({ msg, type });
         setTimeout(() => setToastMessage(null), 3000);
-    };
-
-    const copyToClipboard = async (text, fieldName) => {
-        try {
-            await navigator.clipboard.writeText(text);
-            setCopiedField(fieldName);
-            setTimeout(() => setCopiedField(null), 2000);
-        } catch (err) {
-            console.error('Clipboard copy failed:', err);
-        }
     };
 
     if (businessLoading) {
@@ -465,137 +455,11 @@ export const BusinessDetailsPage = () => {
                 </div>
             </div>
 
-            {/* Interactive Contact Business Modal Dialog */}
-            {isContactModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div data-testid="contact-modal" className="bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-6 shadow-2xl relative text-left font-sans">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2 font-mono">
-                                <Phone className="w-5 h-5 text-primary-container" />
-                                <h3 className="text-base font-black uppercase tracking-wider text-text-primary dark:text-white">
-                                    Contact {business.name}
-                                </h3>
-                            </div>
-                            <button
-                                onClick={() => setIsContactModalOpen(false)}
-                                className="p-2 rounded-xl text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer bg-transparent border-none"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-
-                        <div className="space-y-4">
-                            {/* Phone */}
-                            <div className="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5 space-y-1">
-                                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-text-secondary block">Phone</span>
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="font-mono text-sm font-bold text-text-primary dark:text-white">{phoneText}</span>
-                                    <div className="flex items-center gap-1.5">
-                                        <button
-                                            type="button"
-                                            onClick={() => copyToClipboard(phoneText, 'phone')}
-                                            className="px-2.5 py-1 text-xs rounded-lg border border-black/10 dark:border-white/10 text-text-secondary hover:text-text-primary transition-all font-mono cursor-pointer bg-transparent flex items-center gap-1"
-                                            title="Copy Phone"
-                                        >
-                                            {copiedField === 'phone' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                                            <span>{copiedField === 'phone' ? 'Copied' : 'Copy'}</span>
-                                        </button>
-                                        {phoneText !== 'N/A' && (
-                                            <a
-                                                href={`tel:${phoneText}`}
-                                                className="px-3 py-1 bg-primary-container text-white text-xs font-mono font-bold rounded-lg hover:brightness-110 transition-all no-underline flex items-center gap-1"
-                                            >
-                                                <Phone className="w-3 h-3" />
-                                                <span>Call</span>
-                                            </a>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Email */}
-                            <div className="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5 space-y-1">
-                                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-text-secondary block">Email</span>
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="font-mono text-xs font-bold text-text-primary dark:text-white truncate max-w-[200px]" title={emailText}>{emailText}</span>
-                                    <div className="flex items-center gap-1.5">
-                                        <button
-                                            type="button"
-                                            onClick={() => copyToClipboard(emailText, 'email')}
-                                            className="px-2.5 py-1 text-xs rounded-lg border border-black/10 dark:border-white/10 text-text-secondary hover:text-text-primary transition-all font-mono cursor-pointer bg-transparent flex items-center gap-1"
-                                            title="Copy Email"
-                                        >
-                                            {copiedField === 'email' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                                            <span>{copiedField === 'email' ? 'Copied' : 'Copy'}</span>
-                                        </button>
-                                        {emailText !== 'N/A' && (
-                                            <a
-                                                href={`mailto:${emailText}`}
-                                                className="px-3 py-1 bg-primary-container text-white text-xs font-mono font-bold rounded-lg hover:brightness-110 transition-all no-underline flex items-center gap-1"
-                                            >
-                                                <Mail className="w-3 h-3" />
-                                                <span>Email</span>
-                                            </a>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Website */}
-                            <div className="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5 space-y-1">
-                                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-text-secondary block">Website</span>
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="font-mono text-xs font-bold text-text-primary dark:text-white truncate max-w-[200px]" title={websiteText}>{websiteText}</span>
-                                    <a
-                                        href={websiteText.startsWith('http') ? websiteText : `https://${websiteText}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="px-3 py-1 bg-black/10 dark:bg-white/10 text-text-primary dark:text-white text-xs font-mono font-bold rounded-lg hover:bg-black/20 dark:hover:bg-white/20 transition-all no-underline flex items-center gap-1"
-                                    >
-                                        <ExternalLink className="w-3 h-3" />
-                                        <span>Visit</span>
-                                    </a>
-                                </div>
-                            </div>
-
-                            {/* Address */}
-                            <div className="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5 space-y-1">
-                                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-text-secondary block">Location Coordinates</span>
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-medium text-text-primary dark:text-white truncate max-w-[200px]" title={addressText}>{addressText}</span>
-                                    <div className="flex items-center gap-1.5">
-                                        <button
-                                            type="button"
-                                            onClick={() => copyToClipboard(addressText, 'address')}
-                                            className="px-2.5 py-1 text-xs rounded-lg border border-black/10 dark:border-white/10 text-text-secondary hover:text-text-primary transition-all font-mono cursor-pointer bg-transparent flex items-center gap-1"
-                                            title="Copy Address"
-                                        >
-                                            {copiedField === 'address' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                                            <span>{copiedField === 'address' ? 'Copied' : 'Copy'}</span>
-                                        </button>
-                                        <a
-                                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressText)}`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="px-3 py-1 bg-black/10 dark:bg-white/10 text-text-primary dark:text-white text-xs font-mono font-bold rounded-lg hover:bg-black/20 dark:hover:bg-white/20 transition-all no-underline flex items-center gap-1"
-                                        >
-                                            <MapPin className="w-3 h-3" />
-                                            <span>Map</span>
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <button
-                            onClick={() => setIsContactModalOpen(false)}
-                            className="w-full py-3 bg-black/[0.03] dark:bg-white/[0.05] hover:bg-black/10 dark:hover:bg-white/10 text-text-primary dark:text-white font-mono text-xs uppercase font-bold rounded-xl transition-all cursor-pointer border-none"
-                        >
-                            Close
-                        </button>
-                    </div>
-                </div>
-            )}
+            <BusinessContactModal
+                business={business}
+                open={isContactModalOpen}
+                onClose={() => setIsContactModalOpen(false)}
+            />
 
             {/* Lightbox / Fullscreen Image Preview Modal */}
             {selectedPreviewImage && (
