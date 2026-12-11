@@ -10,6 +10,7 @@ import {
 } from '../../features/businesses/useProposalsFeature';
 import { UserHoverCard } from '../../components/accounts/UserHoverCard';
 import { getItemState } from '../../utils/geoUtils';
+import { EntityCoverFallback, hasEntityCover } from '../../utils/entityCovers';
 
 function ProposalAvatar({ author, name, sizeClassName = 'w-8 h-8' }) {
   const avatarUrl =
@@ -118,25 +119,6 @@ export const BusinessProposalDetailsPage = () => {
     );
   }
 
-  // Category specific premium hero images
-  const getHeroImage = (cat) => {
-    switch (cat) {
-      case 'Sustainable Energy':
-      case 'sustainable_energy':
-        return 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1200&q=80';
-      case 'Agriculture':
-      case 'agriculture':
-        return 'https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&w=1200&q=80';
-      case 'Technology':
-      case 'technology':
-        return 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80';
-      case 'Infrastructure':
-      case 'infrastructure':
-      default:
-        return 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80';
-    }
-  };
-
   // 💬 DISCUSSION PIPELINE (state-gated)
   const readFileAsDataUrl = (file, setter) => {
     if (!file) return;
@@ -244,7 +226,9 @@ export const BusinessProposalDetailsPage = () => {
     ? Math.min(100, Math.round((endorsementsVal / endorsementThresholdVal) * 100))
     : 0;
   const locationText = proposal.location || proposal.district_l1 || proposal.address || 'Local District';
-  const categoryText = proposal.category || 'General';
+  const categoryText = proposal.category === 'other' && (proposal.custom_category || proposal.metadata?.custom_category)
+    ? (proposal.custom_category || proposal.metadata?.custom_category)
+    : proposal.category || 'General';
   const statusText = proposal.status || 'Active';
   const ownerHandle = proposal.owner_name || (typeof proposal.owner === 'string' ? proposal.owner : proposal.owner?.username) || 'proposer';
   const ownerAvatar = proposal.ownerAvatar || proposal.owner_avatar || (typeof proposal.owner === 'object' ? proposal.owner?.avatar_url : null);
@@ -326,11 +310,19 @@ export const BusinessProposalDetailsPage = () => {
 
       {/* Hero Banner Section */}
       <div className="relative w-full h-[260px] md:h-[400px] rounded-3xl overflow-hidden mb-8 border border-white/10 group shadow-2xl bg-surface-container">
-        <img
-          alt={proposalTitle}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-102"
-          src={proposal.image || proposal.profile_image_url || getHeroImage(proposal.category)}
-        />
+        {hasEntityCover(proposal.image, proposal.profile_image_url, proposal.cover_image_url) ? (
+          <img
+            alt={proposalTitle}
+            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-102"
+            src={proposal.image || proposal.profile_image_url || proposal.cover_image_url}
+          />
+        ) : (
+          <EntityCoverFallback
+            category={proposal.category === 'other' ? (proposal.custom_category || proposal.metadata?.custom_category) : proposal.category}
+            title={proposalTitle}
+            kind="proposal"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-black/20"></div>
         <div className="absolute top-6 left-6">
           <span className="bg-primary-container/95 backdrop-blur-md text-white font-bold text-sm px-4 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg border border-primary-container/20 uppercase tracking-wider">

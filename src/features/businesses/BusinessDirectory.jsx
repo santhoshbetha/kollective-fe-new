@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useState } from 'react';
 import { Search, Filter, List, MapPin, Star, ArrowDownZA, ArrowUpZA, Map } from 'lucide-react';
 import { LocalBusinessesFeed } from './LocalBusinessesFeed';
 import { InteractiveBusinessMap } from '@/components/InteractiveBusinessMap';

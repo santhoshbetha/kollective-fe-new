@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { UserHoverCard } from '../../components/accounts/UserHoverCard';
 import { RoleBadge } from '../../components/accounts/RoleBadge';
 import { useEndorseProposal } from './useProposalsFeature';
+import { EntityCoverFallback, hasEntityCover } from '../../utils/entityCovers';
 import { CheckCircle2, HeartHandshake, Users } from 'lucide-react';
 
 export const BusinessProposalCard = ({ prop, scopeLabel = 'local' }) => {
@@ -36,7 +37,8 @@ export const BusinessProposalCard = ({ prop, scopeLabel = 'local' }) => {
         (typeof prop.owner === 'object' ? prop.owner?.avatar_url : null) ||
         prop.author?.avatar_url || prop.user?.avatar || prop.user?.avatar_url;
 
-    const proposalImage = prop.image || prop.profile_image_url;
+    const proposalImage = prop.image || prop.profile_image_url || prop.cover_image_url;
+    const hasProposalImage = hasEntityCover(proposalImage);
     const proposer = prop.proposer || prop.owner || prop.user || prop.author || {
         name: ownerHandle,
         username: ownerHandle,
@@ -63,7 +65,9 @@ export const BusinessProposalCard = ({ prop, scopeLabel = 'local' }) => {
                             </span>
                         </div>
                         <span className="text-[12px] font-extrabold uppercase tracking-wider text-text-secondary/70 truncate">
-                            {String(prop.category || 'General').replace(/_/g, ' ')}
+                            {prop.category === 'other' && (prop.custom_category || prop.metadata?.custom_category)
+                                ? (prop.custom_category || prop.metadata?.custom_category)
+                                : String(prop.category || 'General').replace(/_/g, ' ')}
                         </span>
                         <span className="rounded-md border border-border bg-surface-container-low px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-text-secondary shrink-0">
                             {scopeBadgeLabel}
@@ -75,9 +79,9 @@ export const BusinessProposalCard = ({ prop, scopeLabel = 'local' }) => {
                     </span>
                 </div>
 
-                {/* Optional Proposal Image Banner */}
-                {proposalImage && (
-                    <div className="aspect-video w-full rounded-xl overflow-hidden mb-3 bg-black/40 border border-white/5 relative">
+                {/* Proposal Image Banner (category fallback when absent) */}
+                <div className="aspect-video w-full rounded-xl overflow-hidden mb-3 bg-black/40 border border-white/5 relative">
+                    {hasProposalImage ? (
                         <img
                             src={proposalImage}
                             alt={prop.title || prop.name}
@@ -86,8 +90,14 @@ export const BusinessProposalCard = ({ prop, scopeLabel = 'local' }) => {
                                 e.currentTarget.style.display = 'none';
                             }}
                         />
-                    </div>
-                )}
+                    ) : (
+                        <EntityCoverFallback
+                            category={prop.category === 'other' ? (prop.custom_category || prop.metadata?.custom_category) : prop.category}
+                            title={prop.title || prop.name}
+                            kind="proposal"
+                        />
+                    )}
+                </div>
 
                 {/* Title */}
                 <h2 className="font-serif text-lg sm:text-xl font-semibold text-text-primary tracking-tight group-hover:text-primary-container transition-colors line-clamp-1">

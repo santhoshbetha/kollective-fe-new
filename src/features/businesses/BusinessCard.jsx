@@ -1,7 +1,10 @@
 // src/components/BusinessCard.jsx
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CategoryGraphic } from '../../components/CategoryGraphic';
+import { EntityCoverFallback, hasEntityCover } from '../../utils/entityCovers';
+import { shareEntity } from '../../utils/entityShare';
+import { useDirectMessageStore } from '../../store/useDirectMessageStore';
+import { BusinessContactModal } from './components/BusinessContactModal';
 import { UserHoverCard } from '../../components/accounts/UserHoverCard';
 import { Star, MapPin, Clock, Phone, Globe, Share2, MessageSquare, CheckCircle2 } from 'lucide-react';
 import { cn } from "@/lib/utils";
@@ -33,8 +36,14 @@ function formatCategoryLabel(value) {
 export const BusinessCard = ({ biz }) => {
     const navigate = useNavigate();
     const [imgError, setImgError] = useState(false);
+    const [contactOpen, setContactOpen] = useState(false);
+    const [toast, setToast] = useState('');
 
-    const hasValidImage = Boolean(biz.profile_image_url || biz.image) && !imgError;
+    const coverUrl = biz.profile_image_url || biz.cover_image_url || biz.image;
+    const hasValidImage = hasEntityCover(coverUrl) && !imgError;
+    const displayCategory = biz.category === 'other' && (biz.custom_category || biz.metadata?.custom_category)
+        ? (biz.custom_category || biz.metadata?.custom_category)
+        : formatCategoryLabel(biz.category);
 
     const ownerAvatarCandidates = [
         biz.ownerAvatar,
@@ -75,10 +84,33 @@ export const BusinessCard = ({ biz }) => {
     const handleContactClick = (e) => {
         e.stopPropagation();
         e.preventDefault();
+        setContactOpen(true);
+    };
+
+    const handleMessageClick = (e) => {
+        e.stopPropagation();
+        e.preventDefault();
         const handle = resolveOwnerHandle();
-        if (handle) {
-            navigate(`/messages?user=${encodeURIComponent(handle)}`);
-        }
+        if (!handle) return;
+        useDirectMessageStore.getState().openDM({
+            id: biz.owner?.id || biz.owner_id,
+            username: handle,
+            name: biz.owner?.display_name || biz.owner?.name || handle,
+            avatar: ownerAvatarUrl
+        });
+    };
+
+    const handleShareClick = async (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        const result = await shareEntity({
+            title: biz.name,
+            text: `Check out ${biz.name} on Kollective`,
+            url: `${window.location.origin}/businesses/${biz.id}`
+        });
+        if (result.shared) setToast('Business shared!');
+        else if (result.copied) setToast('Business link copied to clipboard!');
+        setTimeout(() => setToast(''), 2200);
     };
 
     return (
@@ -99,7 +131,7 @@ export const BusinessCard = ({ biz }) => {
                         loading="lazy"
                     />
                 ) : (
-                    <CategoryGraphic category={biz.category} title={biz.name} showCategoryBadge={false} />
+                    <EntityCoverFallback category={biz.category === 'other' ? (biz.custom_category || biz.metadata?.custom_category) : biz.category} title={biz.name} kind="business" />
                 )}
 
                 {/* Status Badges Overlay System */}
@@ -139,7 +171,7 @@ export const BusinessCard = ({ biz }) => {
                             {biz.name}
                         </h3>
                         <span className="shrink-0 px-2 py-0.5 bg-primary-container/10 border border-primary-container/20 text-primary-container text-xs font-black uppercase rounded tracking-wider font-mono">
-                            {formatCategoryLabel(biz.category)}
+                            {displayCategory}
                         </span>
                     </div>
 
@@ -235,7 +267,7 @@ export const BusinessCard = ({ biz }) => {
                             <div className="flex gap-2 shrink-0 font-mono text-[10px] uppercase font-black tracking-wider select-none">
                                 <button
                                     type="button"
-                                    onClick={(e) => { e.stopPropagation(); alert(`Sharing business profile: ${biz.name}`); }}
+                                    onClick={handleShareClick}
                                     className="p-2 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/10 dark:border-white/5 text-text-secondary hover:text-text-primary dark:hover:text-white transition-colors cursor-pointer outline-none flex items-center justify-center"
                                     title="Share Enterprise node"
                                 >
@@ -245,18 +277,42 @@ export const BusinessCard = ({ biz }) => {
                                     type="button"
                                     data-testid="business-card-contact-btn"
                                     onClick={handleContactClick}
+                                    title={`Contact ${biz.name}`}
+                                    className="px-3 py-1.5 rounded-xl border border-primary-container/30 text-primary-container hover:bg-primary-container hover:text-white font-bold text-[10px] transition-all cursor-pointer flex items-center gap-1.5 outline-none font-sans uppercase tracking-normal"
+                                >
+                                    <Phone className="w-3.5 h-3.5 stroke-[2.5px]" />
+                                    <span>Contact</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    data-testid="business-card-message-btn"
+                                    onClick={handleMessageClick}
                                     disabled={!resolveOwnerHandle()}
                                     title={resolveOwnerHandle() ? `Message @${resolveOwnerHandle()}` : 'No operator handle available'}
-                                    className="px-3 py-1.5 rounded-xl border border-primary-container/30 text-primary-container hover:bg-primary-container hover:text-white font-bold text-[10px] transition-all cursor-pointer flex items-center gap-1.5 outline-none font-sans uppercase tracking-normal disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-primary-container"
+                                    className="px-3 py-1.5 rounded-xl border border-border text-text-secondary hover:text-primary-container font-bold text-[10px] transition-all cursor-pointer flex items-center gap-1.5 outline-none font-sans uppercase tracking-normal disabled:opacity-40 disabled:cursor-not-allowed"
                                 >
                                     <MessageSquare className="w-3.5 h-3.5 stroke-[2.5px]" />
-                                    <span>Contact</span>
+                                    <span>Message</span>
                                 </button>
                             </div>
                         </div>
                     );
                 })()}
             </div>
+
+            <div onClick={(e) => e.stopPropagation()}>
+                <BusinessContactModal
+                    business={biz}
+                    open={contactOpen}
+                    onClose={() => setContactOpen(false)}
+                />
+            </div>
+
+            {toast && (
+                <div className="fixed bottom-24 left-1/2 z-[90] -translate-x-1/2 rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold text-text-primary shadow-xl">
+                    {toast}
+                </div>
+            )}
         </article>
     );
 };

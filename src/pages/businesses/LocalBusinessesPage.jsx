@@ -38,7 +38,8 @@ const BUSINESS_CATEGORIES = [
     'Movers',
     'Technology',
     'Construction',
-    'Manufacturing'
+    'Manufacturing',
+    'Other'
 ];
 
 export const LocalBusinessesPage = () => {

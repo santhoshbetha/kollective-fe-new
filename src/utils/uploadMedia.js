@@ -65,9 +65,15 @@ export async function uploadProfileImageToR2(imageSource, type = 'avatar') {
 
         const filename = `${type}_${Date.now()}.${extension}`;
 
-        // 1. Request presigned upload URL from Elixir backend (/api/v1/profile/media/presign)
+        // 1. Request presigned upload URL from Elixir backend.
+        // Business/proposal media use the guarded business presign endpoint,
+        // which enforces allowed content types and the 5 MB limit.
+        const presignEndpoint =
+            type === 'business' || type === 'proposal'
+                ? '/businesses/media/presign'
+                : '/profile/media/presign';
         const presignRes = await apiFetch(
-            `/profile/media/presign?filename=${encodeURIComponent(filename)}&type=${encodeURIComponent(type)}&content_type=${encodeURIComponent(contentType)}`
+            `${presignEndpoint}?filename=${encodeURIComponent(filename)}&type=${encodeURIComponent(type)}&content_type=${encodeURIComponent(contentType)}&file_size=${encodeURIComponent(blob.size)}`
         );
 
         if (presignRes && presignRes.upload_url && presignRes.final_asset_url) {

@@ -1,6 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BusinessProposalCard } from './BusinessProposalCard';
@@ -46,6 +45,7 @@ const mockAuthState = {
 
 // Mock the proposal details query hook
 vi.mock('../../features/businesses/useProposalsFeature', () => ({
+    useCreateProposal: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
     useProposalDetailsQuery: vi.fn(() => ({
         proposal: mockProposal,
         proposalLoading: false,
@@ -174,7 +174,7 @@ describe('Business Proposals Features', () => {
     });
 
     describe('EditBusinessProposalPage Component', () => {
-        it('pre-populates form fields with existing proposal values', () => {
+        it('pre-populates form fields with existing proposal values', async () => {
             render(
                 <QueryClientProvider client={queryClient}>
                     <MemoryRouter initialEntries={['/proposals/prop-123/edit']}>
@@ -187,13 +187,9 @@ describe('Business Proposals Features', () => {
 
             expect(screen.getByRole('heading', { name: 'Edit Business Proposal' })).toBeInTheDocument();
 
-            const titleInput = screen.getByPlaceholderText(/e.g. Austin Clean Energy Cooperative/i);
-            expect(titleInput).toHaveValue('Austin Solar Microgrid Cooperative');
-
-            const descInput = screen.getByPlaceholderText(/Describe your vision/i);
-            expect(descInput).toHaveValue('A neighborhood solar energy storage network.');
-
-            expect(screen.getByTestId('submit-proposal-btn')).toBeInTheDocument();
+            expect(await screen.findByDisplayValue('Austin Solar Microgrid Cooperative')).toBeInTheDocument();
+            expect(await screen.findByDisplayValue('A neighborhood solar energy storage network.')).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: /save changes/i })).toBeInTheDocument();
         });
     });
 });

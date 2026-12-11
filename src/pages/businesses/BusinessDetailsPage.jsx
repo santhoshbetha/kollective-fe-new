@@ -12,6 +12,8 @@ import {
     ExternalLink, Maximize2, MessageSquare, Image as ImageIcon
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
+import { EntityCoverFallback, hasEntityCover } from '../../utils/entityCovers';
+import { shareEntity } from '../../utils/entityShare';
 
 const CATEGORY_LABELS = {
     food_beverage: 'Food & Beverage',
@@ -121,7 +123,18 @@ export const BusinessDetailsPage = () => {
     );
 
     // Cover Image checkpoint
-    const isCoverValid = (business.profile_image_url || business.image) && !imgError;
+    const coverUrl = business.profile_image_url || business.cover_image_url || business.image;
+    const isCoverValid = hasEntityCover(coverUrl) && !imgError;
+
+    const handleShare = async () => {
+        const result = await shareEntity({
+            title: business.name,
+            text: `Check out ${business.name} on Kollective`,
+            url: `${window.location.origin}/businesses/${business.id}`
+        });
+        if (result.shared) triggerToast('Business shared!', 'success');
+        else if (result.copied) triggerToast('Business link copied to clipboard!', 'success');
+    };
 
     // Send Message Handler
     const handleSendMessage = () => {
@@ -186,16 +199,15 @@ export const BusinessDetailsPage = () => {
                     <img
                         alt={business.name}
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.015]"
-                        src={business.profile_image_url || business.image}
+                        src={coverUrl}
                         onError={() => setImgError(true)}
                     />
                 ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-black/[0.01] dark:bg-surface-container-low text-text-secondary">
-                        <ImageIcon className="w-12 h-12 text-primary-container opacity-40 mb-2" />
-                        <span className="font-mono text-[10px] font-black uppercase tracking-widest opacity-60">
-                            {business.name}
-                        </span>
-                    </div>
+                    <EntityCoverFallback
+                        category={business.category === 'other' ? (business.custom_category || business.metadata?.custom_category) : business.category}
+                        title={business.name}
+                        kind="business"
+                    />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20 pointer-events-none"></div>
 
@@ -227,12 +239,9 @@ export const BusinessDetailsPage = () => {
                         <Heart className="w-5 h-5 fill-current" />
                     </button>
                     <button
-                        onClick={() => {
-                            navigator.clipboard.writeText(window.location.href);
-                            triggerToast('Permalink copied to clipboard!', 'info');
-                        }}
+                        onClick={handleShare}
                         className="bg-black/60 backdrop-blur-md hover:bg-neutral-900 border border-white/10 p-3 rounded-full transition-colors shadow-xl text-white outline-none cursor-pointer"
-                        title="Share Node Directory"
+                        title="Share Business"
                     >
                         <Share2 className="w-5 h-5" />
                     </button>
@@ -262,7 +271,9 @@ export const BusinessDetailsPage = () => {
                         {/* Category & Owner Indicators (Cleaned of reviews) */}
                         <div className="flex flex-wrap items-center gap-3 mb-6">
                             <span className="px-3.5 py-1 rounded-full bg-primary-container/10 text-primary-container text-xs font-bold font-mono uppercase tracking-wider border border-primary-container/20">
-                                {formatCategoryLabel(business.category)}
+                                {business.category === 'other' && (business.custom_category || business.metadata?.custom_category)
+                                    ? (business.custom_category || business.metadata?.custom_category)
+                                    : formatCategoryLabel(business.category)}
                             </span>
                             {business.sub_category && (
                                 <span className="px-3 py-1 rounded-full bg-black/5 dark:bg-white/5 text-text-secondary text-xs font-semibold font-mono capitalize">
@@ -286,11 +297,11 @@ export const BusinessDetailsPage = () => {
                             </UserHoverCard>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-8 text-text-secondary text-sm font-semibold select-none">
-                            <div className="flex items-start gap-3"><MapPin className="w-4 h-4 text-primary-container shrink-0 mt-0.5" /><span>{addressText}</span></div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8 text-text-secondary text-sm font-semibold select-none">
+                            <div className="flex items-start gap-3 min-w-0"><MapPin className="w-4 h-4 text-primary-container shrink-0 mt-0.5" /><span className="break-words">{addressText}</span></div>
                             <div className="flex items-start gap-3"><Phone className="w-4 h-4 text-primary-container shrink-0 mt-0.5" /><span className="font-mono">{phoneText}</span></div>
                             <div className="flex items-start gap-3"><Mail className="w-4 h-4 text-primary-container shrink-0 mt-0.5" /><a className="hover:text-primary font-mono transition-colors" href={`mailto:${emailText}`}>{emailText}</a></div>
-                            <div className="flex items-start gap-3"><Globe className="w-4 h-4 text-primary-container shrink-0 mt-0.5" /><a className="hover:text-primary font-mono transition-colors" href={websiteText.startsWith('http') ? websiteText : `https://${websiteText}`} target="_blank" rel="noreferrer">{websiteText}</a></div>
+                            <div className="flex items-start gap-3"><Globe className="w-4 h-4 text-primary-container shrink-0 mt-0.5" /><a className="hover:text-primary font-mono transition-colors break-all" href={websiteText.startsWith('http') ? websiteText : `https://${websiteText}`} target="_blank" rel="noreferrer">{websiteText}</a></div>
                             <div className="flex items-start gap-3"><Clock className="w-4 h-4 text-primary-container shrink-0 mt-0.5" /><span>{hoursText}</span></div>
                         </div>
                     </div>
@@ -439,10 +450,11 @@ export const BusinessDetailsPage = () => {
                         <button
                             data-testid="send-message-btn"
                             onClick={handleSendMessage}
-                            className="w-full bg-black/[0.03] dark:bg-[#222] border border-black/10 dark:border-white/10 text-text-primary dark:text-white py-3.5 rounded-2xl font-black text-xs hover:bg-black/5 dark:hover:bg-white/5 transition-all active:scale-95 cursor-pointer outline-none flex items-center justify-center gap-2"
+                            disabled={Boolean(isOwner)}
+                            className="w-full bg-black/[0.03] dark:bg-[#222] border border-black/10 dark:border-white/10 text-text-primary dark:text-white py-3.5 rounded-2xl font-black text-xs hover:bg-black/5 dark:hover:bg-white/5 transition-all active:scale-95 cursor-pointer outline-none flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <MessageSquare className="w-4 h-4 text-primary-container" />
-                            <span>Send Message</span>
+                            <span>{isOwner ? 'Your Business' : 'Send Message'}</span>
                         </button>
                     </div>
 

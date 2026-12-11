@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { BusinessCard } from './BusinessCard';
 import { LocalBusinessesPage } from '../../pages/businesses/LocalBusinessesPage';
@@ -64,7 +64,7 @@ describe('Business & Proposal Navigation Regressions', () => {
             owner_name: 'alice'
         };
 
-        it('routes to the private message module pre-configured with the operator handle', () => {
+        it('opens the shared business contact modal', () => {
             render(
                 <MemoryRouter initialEntries={['/businesses']}>
                     <Routes>
@@ -76,14 +76,16 @@ describe('Business & Proposal Navigation Regressions', () => {
 
             fireEvent.click(screen.getByTestId('business-card-contact-btn'));
 
-            expect(screen.getByTestId('location-probe')).toHaveTextContent('/messages?user=alice');
+            expect(screen.getByTestId('contact-modal')).toBeInTheDocument();
+            expect(within(screen.getByTestId('contact-modal')).getByText('Austin Coffee Co-op')).toBeInTheDocument();
         });
 
-        it('falls back to owner_name when no handle object is present', () => {
+        it('uses owner_name inside the contact modal when no handle object is present', () => {
             const stringOwnerBusiness = {
                 ...business,
                 owner: 'coop_operator',
-                owner_name: 'coop_operator'
+                owner_name: 'coop_operator',
+                phone: '512-555-0101'
             };
 
             render(
@@ -97,7 +99,8 @@ describe('Business & Proposal Navigation Regressions', () => {
 
             fireEvent.click(screen.getByTestId('business-card-contact-btn'));
 
-            expect(screen.getByTestId('location-probe')).toHaveTextContent('/messages?user=coop_operator');
+            expect(screen.getByTestId('contact-modal')).toBeInTheDocument();
+            expect(within(screen.getByTestId('contact-modal')).getByText('512-555-0101')).toBeInTheDocument();
         });
     });
 
