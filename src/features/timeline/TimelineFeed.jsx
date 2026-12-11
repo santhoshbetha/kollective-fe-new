@@ -110,6 +110,17 @@ export function TimelineFeed() {
         return getFeedScrollTarget(window.location.pathname);
     }, []);
 
+    // Sanitize persisted scroll metrics: a missing/NaN value used to feed
+    // Virtuoso an invalid offset, which surfaced as `NaN` paddingBottom.
+    const restoreCardTop =
+        typeof scrollTarget?.cardTop === 'number' && Number.isFinite(scrollTarget.cardTop)
+            ? Math.max(0, scrollTarget.cardTop)
+            : 80;
+    const restoreScrollY =
+        typeof scrollTarget?.scrollY === 'number' && Number.isFinite(scrollTarget.scrollY)
+            ? Math.max(0, scrollTarget.scrollY)
+            : undefined;
+
     // Determine target index within the filtered posts
     const targetItemIndex = useMemo(() => {
         if (!scrollTarget || !filteredPosts || filteredPosts.length === 0) return undefined;
@@ -135,7 +146,7 @@ export function TimelineFeed() {
         if (targetItemIndex !== undefined) {
             const targetId = scrollTarget.postId || scrollTarget.displayPostId;
             // The position the card had on screen before navigating (fallback to 80 if unknown)
-            const targetTop = typeof scrollTarget.cardTop === 'number' ? scrollTarget.cardTop : 80;
+            const targetTop = restoreCardTop;
 
             const alignToPost = () => {
                 const el =
@@ -197,7 +208,7 @@ export function TimelineFeed() {
                 clearTimeout(t2);
             };
         }
-    }, [targetItemIndex, scrollTarget]);
+    }, [targetItemIndex, scrollTarget, restoreCardTop, restoreScrollY]);
 
     // Reconcile background store normalization maps cleanly on data updates
     useEffect(() => {
@@ -335,17 +346,15 @@ export function TimelineFeed() {
                                     ? {
                                         index: targetItemIndex,
                                         align: 'start',
-                                        offset: -(typeof scrollTarget?.cardTop === 'number' ? scrollTarget.cardTop : 80),
+                                        offset: restoreCardTop,
                                     }
                                     : undefined
                             }
                             initialScrollTop={
-                                targetItemIndex === undefined && scrollTarget?.scrollY
-                                    ? scrollTarget.scrollY
-                                    : undefined
+                                targetItemIndex === undefined ? restoreScrollY : undefined
                             }
                             initialItemCount={
-                                targetItemIndex !== undefined || (scrollTarget?.scrollY && scrollTarget.scrollY > 0)
+                                targetItemIndex !== undefined || (restoreScrollY && restoreScrollY > 0)
                                     ? undefined
                                     : (filteredPosts.length > 0 ? Math.min(filteredPosts.length, 5) : 0)
                             }
