@@ -241,7 +241,7 @@ export const BusinessCard = ({ biz }) => {
                     ).toUpperCase();
 
                     return (
-                        <div className="flex items-center justify-between gap-2 pt-3 mt-4 border-t border-black/5 dark:border-white/5 min-w-0">
+                        <div className="flex flex-col gap-3 pt-3 mt-4 border-t border-black/5 dark:border-white/5 min-w-0 md:flex-row md:items-center md:justify-between">
                             <UserHoverCard author={biz.owner || biz.user || { name: ownerHandle, username: ownerHandle, avatar: ownerAvatarUrl }}>
                                 <div className="flex items-center gap-2.5 min-w-0 cursor-pointer select-none">
                                     <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-primary/15 border border-border text-xs font-bold text-primary select-none">
@@ -264,11 +264,11 @@ export const BusinessCard = ({ biz }) => {
                                 </div>
                             </UserHoverCard>
 
-                            <div className="flex gap-2 shrink-0 font-mono text-[10px] uppercase font-black tracking-wider select-none">
+                            <div className="flex w-full flex-wrap items-center gap-2 font-mono text-[10px] uppercase font-black tracking-wider select-none md:w-auto md:justify-end">
                                 <button
                                     type="button"
                                     onClick={handleShareClick}
-                                    className="p-2 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/10 dark:border-white/5 text-text-secondary hover:text-text-primary dark:hover:text-white transition-colors cursor-pointer outline-none flex items-center justify-center"
+                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/10 dark:border-white/5 text-text-secondary hover:text-text-primary dark:hover:text-white transition-colors cursor-pointer outline-none"
                                     title="Share Enterprise node"
                                 >
                                     <Share2 className="w-3.5 h-3.5" />
@@ -278,7 +278,7 @@ export const BusinessCard = ({ biz }) => {
                                     data-testid="business-card-contact-btn"
                                     onClick={handleContactClick}
                                     title={`Contact ${biz.name}`}
-                                    className="px-3 py-1.5 rounded-xl border border-primary-container/30 text-primary-container hover:bg-primary-container hover:text-white font-bold text-[10px] transition-all cursor-pointer flex items-center gap-1.5 outline-none font-sans uppercase tracking-normal"
+                                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border border-primary-container/30 px-2.5 text-primary-container hover:bg-primary-container hover:text-white font-bold text-[10px] transition-all cursor-pointer outline-none font-sans uppercase tracking-normal"
                                 >
                                     <Phone className="w-3.5 h-3.5 stroke-[2.5px]" />
                                     <span>Contact</span>
@@ -289,7 +289,7 @@ export const BusinessCard = ({ biz }) => {
                                     onClick={handleMessageClick}
                                     disabled={!resolveOwnerHandle()}
                                     title={resolveOwnerHandle() ? `Message @${resolveOwnerHandle()}` : 'No operator handle available'}
-                                    className="px-3 py-1.5 rounded-xl border border-border text-text-secondary hover:text-primary-container font-bold text-[10px] transition-all cursor-pointer flex items-center gap-1.5 outline-none font-sans uppercase tracking-normal disabled:opacity-40 disabled:cursor-not-allowed"
+                                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border border-border px-2.5 text-text-secondary hover:text-primary-container font-bold text-[10px] transition-all cursor-pointer outline-none font-sans uppercase tracking-normal disabled:opacity-40 disabled:cursor-not-allowed"
                                 >
                                     <MessageSquare className="w-3.5 h-3.5 stroke-[2.5px]" />
                                     <span>Message</span>

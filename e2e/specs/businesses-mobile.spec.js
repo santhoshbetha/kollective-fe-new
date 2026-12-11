@@ -18,6 +18,23 @@ const expectNoOverflow = async (page, label) => {
     expect(overflow, `${label} overflows horizontally`).toBeLessThanOrEqual(1);
 };
 
+test('business card action buttons stay inside the card at 760px', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'alice', 'Runs once with the seeded Alice session');
+    await page.setViewportSize({ width: 760, height: 800 });
+    await page.goto('/businesses', { waitUntil: 'domcontentloaded' });
+
+    const card = page.getByTestId('business-card').first();
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    const cardBox = await card.boundingBox();
+    for (const id of ['business-card-contact-btn', 'business-card-message-btn']) {
+        const button = card.getByTestId(id);
+        await expect(button).toBeVisible();
+        const box = await button.boundingBox();
+        expect(box.x + box.width).toBeLessThanOrEqual(cardBox.x + cardBox.width + 1);
+    }
+    await expectNoOverflow(page, '/businesses at 760px');
+});
+
 test('business directory, details, and forms are mobile safe', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'alice', 'Runs once with the seeded Alice session');
 
@@ -34,6 +51,12 @@ test('business directory, details, and forms are mobile safe', async ({ page }, 
 
     // Contact opens the shared contact modal from the card.
     const firstCard = page.getByTestId('business-card').first();
+    const cardBox = await firstCard.boundingBox();
+    const messageBtn = firstCard.getByTestId('business-card-message-btn');
+    await expect(messageBtn).toBeVisible();
+    const messageBox = await messageBtn.boundingBox();
+    expect(messageBox.x + messageBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width + 1);
+
     await firstCard.getByTestId('business-card-contact-btn').click();
     await expect(page.getByTestId('contact-modal')).toBeVisible();
     await page.getByRole('button', { name: /close contact information/i }).click();
