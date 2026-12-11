@@ -1,5 +1,5 @@
 // src/features/explore/ExploreFeed.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 export function ExploreFeed({ searchQuery = '', activeTab = 'all', enableCivic = false }) {
     const [joinedIds, setJoinedIds] = useState([]);
@@ -161,12 +161,12 @@ export function ExploreFeed({ searchQuery = '', activeTab = 'all', enableCivic =
                 {/* 🏛️ Grassroots Organizing Hubs & Circles */}
                 {(activeTab === 'all' || activeTab === 'organizing' || activeTab === 'businesses') && (
                     <section className="flex flex-col gap-4">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <span className="material-symbols-outlined text-primary-container">groups</span>
-                                <h2 className="font-headline-lg text-lg md:text-xl font-bold text-text-primary">Grassroots Hubs & Circles</h2>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <span className="material-symbols-outlined text-primary-container shrink-0">groups</span>
+                                <h2 className="font-headline-lg text-base sm:text-lg md:text-xl font-bold text-text-primary break-words">Grassroots Hubs &amp; Circles</h2>
                             </div>
-                            <span className="text-text-secondary text-md">{filteredHubs.length} available</span>
+                            <span className="text-text-secondary text-sm sm:text-base shrink-0">{filteredHubs.length} available</span>
                         </div>
 
                         <div className="flex flex-col gap-4">
@@ -180,40 +180,42 @@ export function ExploreFeed({ searchQuery = '', activeTab = 'all', enableCivic =
                                     return (
                                         <div
                                             key={hub.id}
-                                            className="bg-surface-container-low border border-white/5 hover:border-primary-container/30 rounded-2xl p-6 transition-all flex flex-col gap-4 group"
+                                            data-testid="explore-hub-card"
+                                            className="bg-surface-container-low border border-white/5 hover:border-primary-container/30 rounded-2xl p-4 sm:p-6 transition-all flex flex-col gap-4 group"
                                         >
-                                            <div className="flex items-start justify-between gap-4">
-                                                <div className="flex gap-4">
-                                                    <div className="w-12 h-12 rounded-xl bg-primary-container/10 border border-primary-container/20 flex items-center justify-center text-primary-container flex-shrink-0 group-hover:scale-105 transition-transform">
+                                            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 min-w-0">
+                                                <div className="flex gap-3 min-w-0">
+                                                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-primary-container/10 border border-primary-container/20 flex items-center justify-center text-primary-container shrink-0 group-hover:scale-105 transition-transform">
                                                         <span className="material-symbols-outlined text-2xl">{hub.icon}</span>
                                                     </div>
-                                                    <div>
-                                                        <div className="flex items-center gap-2">
-                                                            <h3 className="font-bold text-text-primary text-base md:text-xl group-hover:text-primary-container transition-colors">
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <h3 className="font-bold text-text-primary text-base sm:text-lg md:text-xl group-hover:text-primary-container transition-colors break-words">
                                                                 {hub.name}
                                                             </h3>
                                                             {hub.verified && (
-                                                                <span className="material-symbols-outlined text-primary-container text-sm" title="Verified Community Hub">
+                                                                <span className="material-symbols-outlined text-primary-container text-sm shrink-0" title="Verified Community Hub">
                                                                     verified
                                                                 </span>
                                                             )}
-                                                            <span className="px-2 py-0.5 rounded-md text-[14px] font-semibold bg-white/5 text-text-secondary border border-white/5">
+                                                            <span className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-md text-xs font-semibold bg-white/5 text-text-secondary border border-white/5">
                                                                 {hub.badge}
                                                             </span>
                                                         </div>
-                                                        <p className="text-text-secondary text-xl leading-relaxed mt-1">{hub.description}</p>
+                                                        <p className="text-text-secondary text-sm sm:text-base leading-relaxed mt-1 break-words">{hub.description}</p>
                                                     </div>
                                                 </div>
                                                 <button
                                                     onClick={() => handleJoinToggle(hub.id)}
-                                                    className={`px-4 py-2 font-bold rounded-xl text-xs md:text-sm hover:brightness-110 active:scale-95 transition-all flex-shrink-0 cursor-pointer ${isJoined ? 'bg-surface-container-high text-text-primary border border-white/10' : 'bg-primary-container text-white'
+                                                    data-testid={`hub-join-${hub.id}`}
+                                                    className={`w-full sm:w-auto shrink-0 min-h-[44px] px-4 py-2.5 font-bold rounded-xl text-sm hover:brightness-110 active:scale-95 transition-all cursor-pointer ${isJoined ? 'bg-surface-container-high text-text-primary border border-white/10' : 'bg-primary-container text-white'
                                                         }`}
                                                 >
                                                     {isJoined ? 'Joined' : 'Join Circle'}
                                                 </button>
                                             </div>
 
-                                            <div className="flex items-center gap-4 text-[16px] text-text-secondary border-t border-white/5 pt-3">
+                                            <div className="flex items-center gap-4 text-sm sm:text-base text-text-secondary border-t border-white/5 pt-3">
                                                 <span className="flex items-center gap-1.5 font-medium">
                                                     <span className="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
                                                     {hub.members}

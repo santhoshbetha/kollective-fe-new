@@ -143,7 +143,7 @@ export const MainLayout = () => {
                 <div className="flex flex-col gap-2 p-6 h-full">
                     {/* Logo */}
                     <div onClick={() => navigate('/')} className="mb-8 px-2 flex items-center gap-0 cursor-pointer hover:opacity-90">
-                        <img src="/Shield&WINGS.png" alt="Kollective Logo" className="h-14 w-auto" />
+                        <img src="/Shield&WINGS.png" alt="Kollective Logo" className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 object-contain" />
                         <span className="text-xl font-bold sm:inline-block bg-[#CC033B] bg-clip-text text-transparent"
                             style={{ fontSize: "28px", fontFamily: "Protest Riot, sans-serif" }}>
                             Kollective
@@ -242,7 +242,7 @@ export const MainLayout = () => {
                     <aside className="relative flex flex-col w-72 max-w-xs bg-surface-container-lowest h-[100dvh] max-h-[100dvh] overflow-y-auto overscroll-contain p-6 pb-24 text-text-primary border-r border-white/5 animate-in slide-in-from-left duration-300">
                         <div className="mb-8 flex items-center justify-between">
                             <div onClick={() => navigate('/')} className="flex items-center">
-                                <img src="/Shield&WINGS.png" alt="Kollective Logo" className="h-12 w-auto" />
+                                <img src="/Shield&WINGS.png" alt="Kollective Logo" className="h-10 w-10 shrink-0 object-contain" />
                                 <span className="text-xl font-bold sm:inline-block bg-[#CC033B] dark:text-white bg-clip-text text-transparent"
                                     style={{ fontSize: "24px", fontFamily: "Protest Riot, sans-serif" }}>
                                     Kollective
@@ -317,7 +317,7 @@ export const MainLayout = () => {
                             <span className="material-symbols-outlined">menu</span>
                         </button>
                         <div onClick={() => navigate('/')} className="flex items-center cursor-pointer">
-                            <img src="/Shield&WINGS.png" alt="Kollective Logo" className="h-12 w-auto" />
+                            <img src="/Shield&WINGS.png" alt="Kollective Logo" className="h-9 w-9 shrink-0 object-contain" />
                         </div>
                     </div>
 
