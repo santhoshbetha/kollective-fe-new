@@ -83,7 +83,7 @@ export const CommunitiesPage = () => {
                 </div>
 
                 {/* Geographic Tabs Navigation Selection Row */}
-                <div className="flex gap-3 overflow-x-auto py-0 px-1 no-scrollbar border-b border-white/5 mb-0" role="tablist">
+                <div className="flex flex-wrap gap-2 py-0 px-1 border-b border-white/5 mb-0" role="tablist">
                     {tabs.map((tab) => {
                         const isCountryTab = tab === countryName;
                         const isActive = activeTab === tab || (isCountryTab && (activeTab === 'Country' || activeTab === countryName));
@@ -93,7 +93,7 @@ export const CommunitiesPage = () => {
                                 role="tab"
                                 aria-selected={isActive}
                                 onClick={() => setActiveTab(tab)}
-                                className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap cursor-pointer border ${isActive
+                                className={`px-3.5 py-1.5 min-h-[40px] rounded-full text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${isActive
                                     ? 'bg-primary-container text-white border-primary-container shadow-sm'
                                     : 'bg-card text-muted-foreground hover:text-foreground border-border hover:border-primary/40'
                                     }`}

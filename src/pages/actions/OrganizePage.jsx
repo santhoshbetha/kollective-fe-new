@@ -156,7 +156,7 @@ export const OrganizePage = () => {
                     </div>
 
                     {/* Scope tabs */}
-                    <div className="mt-4 flex flex-nowrap gap-1.5 overflow-x-auto no-scrollbar rounded-2xl border border-border bg-card p-1.5 shadow-sm sm:flex-wrap sm:overflow-visible" role="tablist" aria-label="Campaign scope">
+                    <div className="mt-4 flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-card p-1.5 shadow-sm" role="tablist" aria-label="Campaign scope">
                         {GEO_TABS.map((tab) => (
                             <button
                                 key={tab.id}
@@ -166,7 +166,7 @@ export const OrganizePage = () => {
                                 data-testid={tab.testId}
                                 onClick={() => setActiveGeo(tab.id)}
                                 className={cn(
-                                    'rounded-xl border px-3.5 py-2 text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer shrink-0 min-h-[40px]',
+                                    'rounded-xl border px-3.5 py-2 text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer shrink-0 whitespace-nowrap min-h-[40px]',
                                     activeGeo === tab.id
                                         ? 'border-primary-container bg-primary-container text-white shadow-sm'
                                         : 'border-transparent bg-transparent text-text-secondary hover:text-text-primary hover:bg-surface-container-low'
@@ -185,7 +185,7 @@ export const OrganizePage = () => {
                             <Layers className="w-3.5 h-3.5 text-primary-container" />
                             Issues
                         </span>
-                        <div className="flex flex-nowrap gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible">
+                        <div className="flex flex-wrap items-center gap-1.5">
                             {ISSUE_FILTERS.map(({ key, label }) => (
                                 <button
                                     key={key}
@@ -193,7 +193,7 @@ export const OrganizePage = () => {
                                     data-testid={`issue-filter-${key}`}
                                     onClick={() => setActiveIssue(key)}
                                     className={cn(
-                                        'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer shrink-0 inline-flex items-center min-h-[40px]',
+                                        'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap inline-flex items-center min-h-[40px]',
                                         activeIssue === key
                                             ? 'border-primary-container bg-primary-container text-white shadow-sm'
                                             : 'border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/40'

@@ -69,13 +69,36 @@ test('Explore mobile layout at 390px', async ({ page }, testInfo) => {
 test('360px core pages have no horizontal overflow', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'alice', 'Runs once with the seeded Alice session');
 
-    for (const path of ['/polls', '/organize', '/events']) {
+    for (const path of ['/polls', '/organize', '/events', '/communities']) {
         await page.goto(path, { waitUntil: 'domcontentloaded' });
         await expect(page.locator('main')).toBeVisible({ timeout: 20_000 });
         const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth - window.innerWidth
         );
         expect(overflow, `${path} overflows horizontally`).toBeLessThanOrEqual(1);
+
+        // Every visible tab must be fully inside the viewport (wrapped, not cut off).
+        const tabBoxes = await page.locator('[role="tab"]:visible').evaluateAll((tabs) =>
+            tabs.map((tab) => {
+                const rect = tab.getBoundingClientRect();
+                return { left: rect.left, right: rect.right, text: tab.textContent?.trim() };
+            })
+        );
+        for (const tab of tabBoxes) {
+            expect(tab.left, `${path} tab "${tab.text}" clipped on the left`).toBeGreaterThanOrEqual(-1);
+            expect(tab.right, `${path} tab "${tab.text}" clipped on the right`).toBeLessThanOrEqual(
+                (await page.evaluate(() => window.innerWidth)) + 1
+            );
+        }
+
+        if (path === '/organize') {
+            const other = page.getByTestId('issue-filter-other');
+            await expect(other).toBeVisible();
+            const box = await other.boundingBox();
+            expect(box.x + box.width).toBeLessThanOrEqual(
+                (await page.evaluate(() => window.innerWidth)) + 1
+            );
+        }
     }
 });
 

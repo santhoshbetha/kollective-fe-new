@@ -485,7 +485,7 @@ export function EventsFeed({ navigate }) {
 
             {/* Scope pills + in-memory sorting: loads instantly, no Search click required */}
             <div className="mb-5 flex flex-col xl:flex-row xl:items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 shadow-none dark:shadow-sm">
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar" role="tablist" aria-label="Event scope">
+                <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Event scope">
                     {[
                         { id: 'all', label: 'All', Icon: Globe2 },
                         { id: 'local', label: 'Local', Icon: MapPinned },
@@ -499,7 +499,7 @@ export function EventsFeed({ navigate }) {
                             aria-selected={scopeFilter === id}
                             onClick={() => setScopeFilter(id)}
                             className={cn(
-                                'shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 min-h-[40px] text-sm font-medium transition-colors cursor-pointer',
+                                'shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 min-h-[40px] text-sm font-medium whitespace-nowrap transition-colors cursor-pointer',
                                 scopeFilter === id
                                     ? 'bg-primary-container text-white border-primary-container shadow-sm'
                                     : 'bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/40'
@@ -712,7 +712,7 @@ export function EventsFeed({ navigate }) {
                     {/* Taxonomy Category Tag Badges Selection Node */}
                     <div className="mt-8 select-none">
                         <label className="text-sm font-bold text-text-secondary uppercase tracking-widest block mb-4 font-mono">Event Categories</label>
-                        <div className="flex flex-nowrap items-center gap-2 w-full overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible">
+                        <div className="flex flex-wrap items-center gap-2 w-full">
                             {categories.map(({ key, label }) => {
                                 const isCatActive = categoryFilter === key;
                                 return (
@@ -722,7 +722,7 @@ export function EventsFeed({ navigate }) {
                                         data-testid={`event-category-${key}`}
                                         onClick={() => setCategoryFilter(key)}
                                         className={cn(
-                                            "px-4 py-2 min-h-[40px] border rounded-full text-xs font-bold cursor-pointer transition-all shrink-0",
+                                            "px-4 py-2 min-h-[40px] border rounded-full text-xs font-bold whitespace-nowrap cursor-pointer transition-all shrink-0",
                                             isCatActive
                                                 ? "bg-primary-container border-primary-container text-white crimson-glow"
                                                 : "bg-surface-container-low border border-black/10 dark:border-white/10 text-text-secondary hover:border-primary-container hover:text-text-primary"
