@@ -1623,7 +1623,7 @@ export const PostCard = React.memo(function PostCard({
                                         disabled={isSelf}
                                         className={cn(
                                             "reply-btn flex items-center gap-2 font-bold transition-all border-none bg-transparent",
-                                            isSelf ? "opacity-40 cursor-not-allowed" : "cursor-pointer hover:text-text-primary hover:scale-105 active:scale-95"
+                                            isSelf ? "cursor-not-allowed text-text-secondary" : "cursor-pointer hover:text-text-primary hover:scale-105 active:scale-95"
                                         )}
                                         title={isSelf ? "You cannot reply to your own post." : "Reply"}
                                     >
@@ -1934,7 +1934,7 @@ export const PostCard = React.memo(function PostCard({
                                     disabled={isSelf}
                                     className={cn(
                                         "reply-btn flex items-center gap-1.5 font-bold text-xs transition-colors bg-transparent border-none",
-                                        isSelf ? "opacity-40 cursor-not-allowed" : "hover:text-primary-container cursor-pointer"
+                                        isSelf ? "cursor-not-allowed text-text-secondary" : "hover:text-primary-container cursor-pointer"
                                     )}
                                     title={isSelf ? "You cannot reply to your own post." : "Reply"}
                                 >
@@ -1953,7 +1953,7 @@ export const PostCard = React.memo(function PostCard({
                                         isOrgNonAdmin
                                             ? "opacity-30 cursor-not-allowed"
                                             : isSelf
-                                            ? "opacity-30 cursor-not-allowed"
+                                            ? "cursor-not-allowed text-text-secondary"
                                             : isAlreadyReblogged
                                             ? "text-emerald-500 font-extrabold cursor-pointer"
                                             : "hover:text-emerald-500 cursor-pointer"

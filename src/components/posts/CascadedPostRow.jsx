@@ -1239,7 +1239,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
                                 title={isSelf ? "You cannot reply to your own post." : "Reply"}
                                 className={cn(
                                     "reply-btn flex items-center gap-1.5 text-sm bg-transparent border-none transition-colors",
-                                    isSelf ? "opacity-40 cursor-not-allowed text-text-secondary/50" : "hover:text-primary-container cursor-pointer"
+                                    isSelf ? "cursor-not-allowed text-text-secondary" : "hover:text-primary-container cursor-pointer"
                                 )}
                             >
                                 <span className="material-symbols-outlined text-[18px]">reply</span>
@@ -1253,7 +1253,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
                                 title={isSelf ? "You cannot reblog your own post" : isAlreadyReblogged ? "Already reblogged this post" : "Reblog post"}
                                 className={cn(
                                     "flex items-center gap-1.5 font-bold text-sm transition-all border-none bg-transparent shrink-0",
-                                    isSelf ? "opacity-40 cursor-not-allowed text-text-secondary/50" : isAlreadyReblogged ? "text-emerald-500 font-extrabold cursor-default opacity-90" : "text-text-secondary hover:text-emerald-500 cursor-pointer"
+                                    isSelf ? "cursor-not-allowed text-text-secondary" : isAlreadyReblogged ? "text-emerald-500 font-extrabold cursor-default opacity-90" : "text-text-secondary hover:text-emerald-500 cursor-pointer"
                                 )}
                             >
                                 <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: isAlreadyReblogged ? "'wght' 700" : "'wght' 400" }}>repeat</span>
@@ -1267,7 +1267,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
                                 title={isSelf ? "You cannot like your own post" : "Like"}
                                 className={cn(
                                     "flex items-center gap-1.5 text-sm transition-colors bg-transparent border-none",
-                                    isSelf ? "opacity-40 cursor-not-allowed text-text-secondary/50" : post?.liked ? "text-primary-container font-black cursor-pointer" : "hover:text-white cursor-pointer"
+                                    isSelf ? "cursor-not-allowed text-text-secondary" : post?.liked ? "text-primary-container font-black cursor-pointer" : "hover:text-white cursor-pointer"
                                 )}
                             >
                                 <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: post?.liked ? "'FILL' 1" : "'FILL' 0" }}>
@@ -1283,7 +1283,7 @@ export const CascadedPostRow = React.memo(function CascadedPostRow({
                                 title={isSelf ? "You cannot bookmark your own post" : "Bookmark"}
                                 className={cn(
                                     "flex items-center gap-1.5 text-sm transition-colors bg-transparent border-none ml-auto",
-                                    isSelf ? "opacity-40 cursor-not-allowed text-text-secondary/50" : post?.bookmarked ? "text-amber-500 cursor-pointer" : "hover:text-amber-500 cursor-pointer"
+                                    isSelf ? "cursor-not-allowed text-text-secondary" : post?.bookmarked ? "text-amber-500 cursor-pointer" : "hover:text-amber-500 cursor-pointer"
                                 )}
                             >
                                 <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: post?.bookmarked ? "'FILL' 1" : "'FILL' 0" }}>

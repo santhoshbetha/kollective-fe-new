@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
-import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CascadedPostRow } from './CascadedPostRow';
@@ -57,6 +56,9 @@ describe('CascadedPostRow & ThreadLine Suite', () => {
         expect(replyBtn).toBeInTheDocument();
         expect(replyBtn).toBeDisabled();
         expect(replyBtn.getAttribute('title')).toMatch(/cannot reply to your own/i);
+        // Disabled by design, but the like/reply/reblog counts must stay legible.
+        expect(replyBtn.className).not.toMatch(/opacity-(30|40)/);
+        expect(replyBtn.className).toMatch(/text-text-secondary/);
     });
 
     it('enables reply button for other users and renders thread lines on cascaded replies', () => {
