@@ -1,12 +1,13 @@
 // src/utils/mentionUtils.js
 
 const RICH_TOKEN_PATTERN =
-    /(#[a-zA-Z0-9_\u00C0-\u00FF]+|@[A-Za-z0-9_]+(?:\s+[A-Z][A-Za-z0-9_'-]+)*)/g;
+    /(#[a-zA-Z0-9_\u00C0-\u00FF]+|@[A-Za-z0-9_]+(?:\s+[A-Z][A-Za-z0-9_'-]+)+(?=\s*(?:[,:;!?.]|$))|@[A-Za-z0-9_]+)/g;
 
 /**
  * Splits post/comment text into mention, hashtag, and plain segments.
- * Mentions may include a display name with spaces ("@Julian Thorne"), so the
- * full rendered name is highlighted instead of only the first word.
+ * A display-name mention ("@Julian Thorne,") is only treated as a unit when it
+ * is terminated by punctuation or end-of-line. This prevents the next ordinary
+ * capitalized sentence word from being swallowed ("@j_thorne From 1932...").
  */
 export function splitRichTextTokens(text) {
     if (!text) return [];
