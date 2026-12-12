@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { PollCard } from '../polls/PollCard';
 import { EventCard } from '../events/EventCard';
 import { hashtagPath } from '../../features/hashtags/hashtagUtils';
-
-const HASHTAG_REGEX = /(#[a-zA-Z0-9_\u00C0-\u00FF]+)/g;
+import { splitRichTextTokens } from '../../utils/mentionUtils';
 
 export function PostContent({ post, isFocus, renderText }) {
     const navigate = useNavigate();
@@ -22,13 +21,12 @@ export function PostContent({ post, isFocus, renderText }) {
         }
     }, [post?.text, isFocus]);
 
-    // Native token parser supporting interactive hashtags and mentions without 3rd-party markdown wrappers
+    // Native token parser supporting interactive hashtags and full display-name mentions
     const renderTextTokens = (text) => {
         if (!text) return null;
-        const tokens = text.split(HASHTAG_REGEX);
-        return tokens.map((token, idx) => {
-            if (token.startsWith('#')) {
-                const tagName = token.replace('#', '').toLowerCase();
+        return splitRichTextTokens(text).map((token, idx) => {
+            if (token.type === 'hashtag') {
+                const tagName = token.value.replace('#', '').toLowerCase();
                 return (
                     <span
                         key={idx}
@@ -39,21 +37,22 @@ export function PostContent({ post, isFocus, renderText }) {
                         }}
                         className="text-primary-container font-semibold hover:underline cursor-pointer"
                     >
-                        {token}
+                        {token.value}
                     </span>
                 );
             }
 
-            return token.split(/(\s+)/).map((word, wordIdx) => {
-                if (word.startsWith('@')) {
-                    return (
-                        <span key={`${idx}-${wordIdx}`} className="text-primary-container font-black hover:underline cursor-pointer">
-                            {word}
-                        </span>
-                    );
-                }
-                return word;
-            });
+            if (token.type === 'mention') {
+                return (
+                    <span key={idx} className="text-primary-container font-black hover:underline cursor-pointer">
+                        {token.value}
+                    </span>
+                );
+            }
+
+            return token.value.split(/(\s+)/).map((word, wordIdx) => (
+                <span key={`${idx}-${wordIdx}`}>{word}</span>
+            ));
         });
     };
 
